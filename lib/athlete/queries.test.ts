@@ -25,6 +25,7 @@ import {
   logAssignment,
   fetchMyAssignments,
   fetchMyAssignmentsOrThrow,
+  fetchMyAssignmentsSinActividades,
   fetchNextScheduledDate,
   fetchNextScheduledDateOrThrow,
   fetchMyActivitiesForSummaryOrThrow,
@@ -249,6 +250,63 @@ describe("fetchMyAssignments vs OrThrow cuando falla SOLO la query de actividade
     installActivitiesFailure();
 
     await expect(fetchMyAssignmentsOrThrow()).rejects.toThrow("activities boom");
+  });
+});
+
+/**
+ * La barra lateral de escritorio pinta la sesión de hoy (título, deporte,
+ * primera línea y estado) en TODAS las pantallas: no lee actividades, y lo que
+ * devuelve es lo mismo que sale con ellas.
+ */
+describe("fetchMyAssignmentsSinActividades", () => {
+  const FILA = {
+    id: "asg-1",
+    scheduled_date: "2026-01-10",
+    scheduled_time: null,
+    status: "completed",
+    athlete_feedback: null,
+    athlete_rpe: null,
+    athlete_feeling: null,
+    custom_description: "Carrera\nRodaje suave 45'",
+    workouts: null,
+    workout_sessions: null,
+    strength_session_items: null,
+  };
+  const DIA = { from: "2026-01-10", to: "2026-01-10" };
+
+  it("lee SOLO `workout_assignments`", async () => {
+    const { from } = installPorTabla({ workout_assignments: { data: [FILA], error: null } });
+    await fetchMyAssignmentsSinActividades(DIA);
+    expect(from.mock.calls.map(([t]) => t)).toEqual(["workout_assignments"]);
+  });
+
+  it("devuelve lo mismo, campo a campo, que la lectura con actividades", async () => {
+    const actividad = {
+      id: "i1",
+      athlete_id: "ath-1",
+      type: "Run",
+      start_date_local: "2026-01-10T08:00:00+00:00",
+      moving_time_s: 2700,
+      distance_m: 9000,
+      matched_assignment_id: "asg-1",
+    };
+    installPorTabla({
+      workout_assignments: { data: [FILA], error: null },
+      intervals_activities: { data: [actividad], error: null },
+    });
+    const [sin] = await fetchMyAssignmentsSinActividades(DIA);
+    const [con] = await fetchMyAssignments(DIA);
+    expect(con.actividades_emparejadas).toHaveLength(1);
+    expect(con).toMatchObject(sin);
+    expect(Object.keys(sin).sort()).toEqual(
+      ["description", "discipline_code", "id", "scheduled_date", "status", "strength", "title"],
+    );
+  });
+
+  it("si falla la base, `[]` y queda registrado (como `fetchMyAssignments`)", async () => {
+    installChain({ data: null, error: { message: "timeout" } });
+    expect(await fetchMyAssignmentsSinActividades(DIA)).toEqual([]);
+    expect(console.error).toHaveBeenCalled();
   });
 });
 

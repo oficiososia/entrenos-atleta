@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { fetchMyAssignments } from "@/lib/athlete/queries";
+import { fetchMyAssignmentsSinActividades, type AsignacionSinActividades } from "@/lib/athlete/queries";
 import { fetchMyGoalEvents } from "@/lib/athlete/goal-events";
 import { fetchUnreadCount } from "@/lib/athlete/messages";
 import { leerNombreDelEntrenador } from "@/lib/athlete/nota-del-entrenador-queries";
@@ -19,7 +19,9 @@ import styles from "./desktop-sidebar.module.css";
  *
  * Son Server Components que el layout pasa a la barra (Client Component) como
  * huecos, cada uno en su `<Suspense>`: la navegación no espera a ninguno.
- * Solo LEEN, con las mismas consultas que ya usan Hoy y el chat.
+ * Solo LEEN, con las mismas consultas que ya usan Hoy y el chat; de la sesión,
+ * lo planificado y su estado, SIN las actividades: no pinta nada de ellas, y la
+ * barra se calcula en cada carga completa, también en el móvil, que no la enseña.
  */
 
 const DISCIPLINA: Record<string, string> = {
@@ -39,14 +41,12 @@ export async function ResumenLateral({ athleteId }: { athleteId: string }) {
   const hoy = todayIso();
   const supabase = await createClient();
   const [sesiones, eventos] = await Promise.all([
-    fetchMyAssignments({ from: hoy, to: hoy }),
+    fetchMyAssignmentsSinActividades({ from: hoy, to: hoy }),
     fetchMyGoalEvents(supabase, athleteId),
   ]);
   const hero = eventos ? carreraDelHero(eventos, hoy) : null;
   return <ResumenLateralVista hoy={hoy} sesion={sesiones[0] ?? null} hero={hero} />;
 }
-
-type SesionDelResumen = Awaited<ReturnType<typeof fetchMyAssignments>>[number];
 
 /** La vista del resumen, sin lecturas (la usan `ResumenLateral` y las pruebas). */
 export function ResumenLateralVista({
@@ -55,7 +55,7 @@ export function ResumenLateralVista({
   hero,
 }: {
   hoy: string;
-  sesion: SesionDelResumen | null;
+  sesion: AsignacionSinActividades | null;
   hero: ReturnType<typeof carreraDelHero>;
 }) {
   const dias = hero ? diasHasta(hero.carrera.event_date, hoy) : null;
