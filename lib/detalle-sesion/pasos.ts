@@ -17,6 +17,7 @@
  *
  * Puro: sin React y sin base de datos (`pasos.test.ts`).
  */
+import { duracionAlMinuto, duracionDelPaso, partesDeDuracion } from "@/lib/duracion";
 import { zoneHeight } from "@/lib/workouts/profile";
 import type { Step, Target, WorkoutStructure } from "@/lib/workouts/structure";
 
@@ -81,35 +82,8 @@ export function conGuion(texto: string): string {
   return texto.replace(/\s*[–—]\s*/g, "-");
 }
 
-const dosCifras = (n: number) => String(n).padStart(2, "0");
-
-/**
- * UNA SOLA REGLA para las duraciones de la ficha (cifras de cabecera, pasos,
- * tramos del encadenado y eje del perfil): por debajo de la hora, minutos
- * («45 min»); desde una hora, horas y minutos («1:10 h»). `alMinuto` redondea
- * (las cifras de cabecera); sin él, un paso corto conserva sus segundos
- * («45 s», «1:30 min»).
- */
-export function partesDeDuracion(segundos: number, alMinuto = false): { valor: string; unidad: "s" | "min" | "h" } {
-  const s = Math.round(segundos);
-  if (!alMinuto && s < 60) return { valor: String(s), unidad: "s" };
-  const minutos = Math.round(s / 60);
-  if (s < 3600 && !alMinuto && s % 60 !== 0) return { valor: `${Math.floor(s / 60)}:${dosCifras(s % 60)}`, unidad: "min" };
-  if (minutos < 60) return { valor: String(minutos), unidad: "min" };
-  return { valor: `${Math.floor(minutos / 60)}:${dosCifras(minutos % 60)}`, unidad: "h" };
-}
-
-/** 45 → «45 s», 600 → «10 min», 90 → «1:30 min», 3600 → «1:00 h», 4200 → «1:10 h». */
-export function duracionDelPaso(segundos: number): string {
-  const p = partesDeDuracion(segundos);
-  return `${p.valor} ${p.unidad}`;
-}
-
-/** La misma regla, redondeada al minuto: «45 min», «1:10 h». */
-export function duracionAlMinuto(segundos: number): string {
-  const p = partesDeDuracion(segundos, true);
-  return `${p.valor} ${p.unidad}`;
-}
+/** Las duraciones de la ficha son las de toda la app (`lib/duracion.ts`). */
+export { duracionAlMinuto, duracionDelPaso, partesDeDuracion };
 
 /** 400 → «400 m», 1000 → «1 km», 1500 → «1,5 km». En la piscina, siempre metros. */
 export function distanciaDelPaso(metros: number, enMetros = false): string {

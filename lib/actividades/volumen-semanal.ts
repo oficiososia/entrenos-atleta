@@ -115,9 +115,5 @@ export function volumenSemanal(actividades: readonly ActividadDeVolumen[], hoy: 
   };
 }
 
-/** «12 h 24» · «45 min» · «0 min»: horas y minutos, sin decimales. */
-export function horasYMinutos(segundos: number): string {
-  const min = Math.round(Math.max(0, segundos) / 60);
-  if (min < 60) return `${min} min`;
-  return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
-}
+/** «12:24 h» · «45 min» · «0 min»: la duración de toda la app. */
+export { duracionAlMinuto as horasYMinutos } from "@/lib/duracion";

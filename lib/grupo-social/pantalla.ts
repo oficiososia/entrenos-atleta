@@ -13,7 +13,8 @@
  * las acciones de `app/(app)/grupo/actions.ts` y `components/grupo-social/`.
  */
 
-import { formatDistance, formatDuration } from "@/lib/actividades/format";
+import { formatDistance } from "@/lib/actividades/format";
+import { duracionAlMinuto } from "@/lib/duracion";
 import {
   motivoDelError,
   type FilaFeed,
@@ -106,10 +107,10 @@ export function deporteDe(deporte: string | null | undefined): { etiqueta: strin
   return DEPORTES[deporte] ?? { etiqueta: deporte.charAt(0).toUpperCase() + deporte.slice(1), color: null };
 }
 
-/** «1h 5min · 10,2 km» (natación en metros); vacío si no hay ninguna de las dos. */
+/** «1:05 h · 10,2 km» (natación en metros); vacío si no hay ninguna de las dos. */
 export function metaDeEntreno(f: Pick<FilaFeed, "duracion_s" | "distancia_m" | "deporte">): string {
   const partes: string[] = [];
-  if (f.duracion_s != null && f.duracion_s > 0) partes.push(formatDuration(f.duracion_s));
+  if (f.duracion_s != null && f.duracion_s > 0) partes.push(duracionAlMinuto(f.duracion_s));
   if (f.distancia_m != null && f.distancia_m > 0) {
     partes.push(formatDistance(f.distancia_m, f.deporte === "natacion" ? "natacion" : null));
   }

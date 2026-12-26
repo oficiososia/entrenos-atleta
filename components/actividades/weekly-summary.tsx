@@ -5,7 +5,8 @@ import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
 import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
 import { cn } from "@/lib/utils";
 import { DISCIPLINE_META, sportToDiscipline } from "@/lib/actividades/discipline";
-import { formatDistance, formatDuration } from "@/lib/actividades/format";
+import { formatDistance } from "@/lib/actividades/format";
+import { duracionAlMinuto } from "@/lib/duracion";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
 import s from "./pantalla.module.css";
@@ -110,7 +111,7 @@ export function WeeklySummary({
         {/* KPIs principales */}
         <CifrasClave sinMarco aria-label="La semana en cifras" className="-mx-3">
           <CifraClave etiqueta="Entrenos" valor={String(totalCount)} />
-          <CifraClave etiqueta="Tiempo" valor={formatDuration(totalTime)} />
+          <CifraClave etiqueta="Tiempo" valor={duracionAlMinuto(totalTime)} />
           <CifraClave etiqueta="Desnivel" valor={`${Math.round(totalElev)} m`} />
         </CifrasClave>
 
@@ -147,7 +148,7 @@ export function WeeklySummary({
                         {formatDistance(t.distance_m, disc)}
                       </span>
                       <span className="text-[color:var(--color-border)]">·</span>
-                      <span>{formatDuration(t.time_s)}</span>
+                      <span>{duracionAlMinuto(t.time_s)}</span>
                     </div>
                   </div>
                   {/* Barra horizontal proporcional. Mide CUÁNTA distancia, no a

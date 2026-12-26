@@ -177,22 +177,6 @@ export function formatTotalDistance(m: number | null | undefined): string {
   return `${localeNumber(Math.round(km))} km`;
 }
 
-/**
- * Duraciones de TOTALES:
- *   1 800   → "30 min"
- *   13 229  → "3 h 40 min"
- *   3 450 770 → "958 h"
- */
-export function formatTotalDuration(s: number | null | undefined): string {
-  if (s == null || !Number.isFinite(s)) return DASH;
-  const total = Math.round(s);
-  if (total < 3600) return `${Math.round(total / 60)} min`;
-  const h = Math.floor(total / 3600);
-  const min = Math.floor((total % 3600) / 60);
-  if (h >= 100) return `${localeNumber(h)} h`;
-  return `${h} h ${min} min`;
-}
-
 export function formatTotalElevation(m: number | null | undefined): string {
   if (m == null || !Number.isFinite(m)) return DASH;
   return `${localeNumber(Math.round(m))} m`;

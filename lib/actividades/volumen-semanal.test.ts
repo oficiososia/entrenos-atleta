@@ -68,10 +68,10 @@ describe("volumenSemanal", () => {
 
 describe("horasYMinutos", () => {
   it("horas con sus minutos a dos cifras, y minutos solos por debajo de la hora", () => {
-    expect(horasYMinutos(12 * 3600 + 24 * 60)).toBe("12 h 24");
-    expect(horasYMinutos(9 * 3600 + 5 * 60)).toBe("9 h 05");
+    expect(horasYMinutos(12 * 3600 + 24 * 60)).toBe("12:24 h");
+    expect(horasYMinutos(9 * 3600 + 5 * 60)).toBe("9:05 h");
     expect(horasYMinutos(45 * 60)).toBe("45 min");
     expect(horasYMinutos(0)).toBe("0 min");
-    expect(horasYMinutos(3599)).toBe("1 h 00");
+    expect(horasYMinutos(3599)).toBe("1:00 h");
   });
 });

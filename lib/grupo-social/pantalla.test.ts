@@ -74,7 +74,7 @@ describe("tarjeta del feed", () => {
   });
 
   it("duración y distancia; la natación en metros", () => {
-    expect(metaDeEntreno({ duracion_s: 3900, distancia_m: 10200, deporte: "carrera" })).toBe("1h 5min · 10,2 km");
+    expect(metaDeEntreno({ duracion_s: 3900, distancia_m: 10200, deporte: "carrera" })).toBe("1:05 h · 10,2 km");
     expect(metaDeEntreno({ duracion_s: 2700, distancia_m: 2500, deporte: "natacion" })).toBe("45 min · 2500 m");
     expect(metaDeEntreno({ duracion_s: null, distancia_m: null, deporte: null })).toBe("");
   });

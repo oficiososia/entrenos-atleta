@@ -104,9 +104,9 @@ describe("las cifras de una tarjeta", () => {
   it("el reloj y las horas", () => {
     expect(reloj(59)).toBe("0:59");
     expect(reloj(3600)).toBe("1:00:00");
-    expect(horasYMinutos(35280)).toBe("9 h 48");
+    expect(horasYMinutos(35280)).toBe("9:48 h");
     expect(horasYMinutos(2700)).toBe("45 min");
-    expect(horasYMinutos(7200)).toBe("2 h");
+    expect(horasYMinutos(7200)).toBe("2:00 h");
   });
 });
 

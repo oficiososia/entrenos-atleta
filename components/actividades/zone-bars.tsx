@@ -2,7 +2,7 @@ import { Icon } from "@/components/ui/icon";
 
 import { bucketColor } from "@/lib/design/tokens";
 import { totalZoneTime, type ZoneBucket } from "@/lib/actividades/zones";
-import { formatDuration } from "@/lib/actividades/format";
+import { duracionAlMinuto } from "@/lib/duracion";
 import { CifraAnimada } from "@/components/ui/cifra-animada";
 import { EntradaDeGrafica } from "@/components/ui/entra-en-pantalla";
 import { ENTRA } from "@/lib/ui/entrada-en-pantalla";
@@ -46,7 +46,7 @@ export function ZoneBars({
           {title}
         </h3>
         <span className="text-xs text-[color:var(--color-fg-muted)]">
-          Total <CifraAnimada texto={formatDuration(total)} clave={kind} />
+          Total <CifraAnimada texto={duracionAlMinuto(total)} clave={kind} />
         </span>
       </div>
 
@@ -67,7 +67,7 @@ export function ZoneBars({
                 width: `${w}%`,
                 backgroundColor: colorOf(i),
               }}
-              title={`Z${i + 1}: ${formatDuration(b.time)}`}
+              title={`Z${i + 1}: ${duracionAlMinuto(b.time)}`}
             />
           );
         })}
@@ -108,7 +108,7 @@ export function ZoneBars({
                 />
               </span>
               <span className="w-12 text-right text-[color:var(--color-fg)]">
-                {formatDuration(t)}
+                {duracionAlMinuto(t)}
               </span>
               <span className="w-10 text-right text-[color:var(--color-fg-muted)]">
                 {pct.toFixed(0)}%

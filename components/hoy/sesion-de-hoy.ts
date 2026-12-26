@@ -4,6 +4,7 @@
  * en la cabecera y qué cifras lleva un encadenado. Nada de esto consulta: todo
  * sale de la asignación que ya trae `loadHoy`.
  */
+import { duracionDelPaso } from "@/lib/duracion";
 import { cifraDeDuracion, type CifraDeSesion } from "@/lib/workouts/cifras-de-la-sesion";
 import type { Step, WorkoutStructure } from "@/lib/workouts/structure";
 
@@ -126,7 +127,7 @@ export function conMayuscula(texto: string): string {
 
 /* ─────────────────────────────────────────────────────  La serie principal */
 
-/** «8 min», «45 s», «1 min 30 s», «1 h 15 min», «400 m», «1,5 km». */
+/** «8 min», «45 s», «1:30 min», «1:15 h», «400 m», «1,5 km». */
 export function medidaDelPaso(p: Pick<Step, "duration_s" | "distance_m">): string | null {
   if (p.distance_m != null && p.distance_m > 0) {
     return p.distance_m >= 1000
@@ -135,15 +136,7 @@ export function medidaDelPaso(p: Pick<Step, "duration_s" | "distance_m">): strin
   }
   const s = p.duration_s;
   if (s == null || s <= 0) return null;
-  if (s < 60) return `${Math.round(s)} s`;
-  if (s < 3600) {
-    const m = Math.floor(s / 60);
-    const r = Math.round(s % 60);
-    return r ? `${m} min ${r} s` : `${m} min`;
-  }
-  const h = Math.floor(s / 3600);
-  const m = Math.round((s % 3600) / 60);
-  return m ? `${h} h ${m} min` : `${h} h`;
+  return duracionDelPaso(s);
 }
 
 function zonaDe(p: Step): number | null {

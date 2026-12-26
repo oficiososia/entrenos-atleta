@@ -77,7 +77,7 @@ describe("resumenDeLaSerie", () => {
 
   it("un bloque repeat del entrenador", () => {
     const steps = [Z("Z1", 600), { type: "repeat" as const, reps: 6, children: [Z("Z5", 180), R(90)] }, Z("Z1", 300)];
-    expect(resumenDeLaSerie({ version: 1, steps } as never)).toBe("6 × 3 min en Z5 · rec. 1 min 30 s");
+    expect(resumenDeLaSerie({ version: 1, steps } as never)).toBe("6 × 3 min en Z5 · rec. 1:30 min");
   });
 
   it("sin serie repetida, null", () => {
@@ -87,7 +87,7 @@ describe("resumenDeLaSerie", () => {
 
   it("medidas", () => {
     expect(medidaDelPaso({ duration_s: 45 })).toBe("45 s");
-    expect(medidaDelPaso({ duration_s: 4500 })).toBe("1 h 15 min");
+    expect(medidaDelPaso({ duration_s: 4500 })).toBe("1:15 h");
     expect(medidaDelPaso({ distance_m: 400 })).toBe("400 m");
     expect(medidaDelPaso({ distance_m: 1500 })).toBe("1,5 km");
   });

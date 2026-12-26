@@ -422,14 +422,8 @@ export function perfilDesdeFeed(feed: readonly FilaFeed[], athleteId: string, ho
   };
 }
 
-/** 35280 → «9 h 48»; 2700 → «45 min». */
-export function horasYMinutos(segundos: number): string {
-  const t = Math.round(segundos / 60);
-  const h = Math.floor(t / 60);
-  const m = t % 60;
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, "0")}`;
-}
+/** 35280 → «9:48 h»; 2700 → «45 min»: la duración de toda la app. */
+export { duracionAlMinuto as horasYMinutos } from "@/lib/duracion";
 
 /* ───────────────────────────── Claves ───────────────────────────── */
 
