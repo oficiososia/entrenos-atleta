@@ -10,6 +10,8 @@ import { SelectorSegmentadoDeEnlaces } from "@/components/ui/selector-segmentado
 import { Cielo } from "@/components/layout/cielo";
 import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
 import { GruposDeAjustes } from "@/components/cuenta/lista-de-ajustes";
+import k from "@/components/cuenta/ajustes.module.css";
+import { EntradaDeTrazos } from "@/components/forma/entrada-de-trazos";
 
 import { AlAireLibre, type LoQueSeBusca } from "./al-aire-libre";
 import { BuscadorInstalaciones } from "./buscador-instalaciones";
@@ -145,15 +147,17 @@ export default async function DondeEntrenarPage({
               className="mt-2"
             />
 
-            {/* `key`: al cambiar de pestaña lo de debajo se monta de nuevo y entra con
-                `.aparecer` (opacidad y 4 px, que `prefers-reduced-motion` anula). */}
-            <div key={pestana} className="aparecer min-w-0">
+            {/* `key`: al cambiar de pestaña lo de debajo se monta de nuevo. Está
+                dibujado por defecto; el fundido (opacidad y 4 px, que
+                `prefers-reduced-motion` deja en fundido) solo se pone si va a
+                correr: `.panel` del kit con `EntradaDeTrazos`. */}
+            <EntradaDeTrazos como="div" key={pestana} className={`${k.panel} min-w-0`}>
               {pestana === "aire-libre" ? (
                 <AlAireLibre inicial={inicial} avisoDeHoy={avisoDeHoy} />
               ) : (
                 <BuscadorInstalaciones tipoInicial={tipoInicial ?? (sesionDentro ? "piscina" : null)} />
               )}
-            </div>
+            </EntradaDeTrazos>
           </GruposDeAjustes>
         </Page>
       </Cielo>

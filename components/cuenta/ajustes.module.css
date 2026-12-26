@@ -765,3 +765,22 @@
     transition: none;
   }
 }
+
+/* ─────────────────────────── El panel de debajo de un selector de pestañas
+ *
+ * DIBUJADO POR DEFECTO: sin nada puesto, el panel se ve entero. El fundido al
+ * cambiar de pestaña es un añadido que solo existe mientras la caja lleva
+ * `data-entrada-viva`, y ese atributo lo pone `EntradaDeTrazos`
+ * (`components/forma/entrada.ts`) únicamente si la animación va a correr: en
+ * el HTML del servidor no está, y con el reloj de las animaciones parado
+ * tampoco. Con menos movimiento `--mov-sm` vale 0 y queda el fundido. */
+@keyframes panelEntra {
+  from {
+    opacity: 0;
+    transform: translateY(var(--mov-sm));
+  }
+}
+
+.panel[data-entrada-viva] {
+  animation: panelEntra var(--dur-base) var(--ease-out);
+}
