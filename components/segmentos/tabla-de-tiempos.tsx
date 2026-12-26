@@ -23,7 +23,9 @@ import { IR_AL_DETALLE } from "@/components/layout/transiciones";
 import { Casilla } from "@/components/ui/casilla";
 import { cn } from "@/lib/utils";
 
-import styles from "./segmentos.module.css";
+import r from "@/components/rutas/rutas-ajustes.module.css";
+
+import z from "./segmentos-ajustes.module.css";
 
 /**
  * LA TABLA «TIEMPOS» de la ficha de un segmento: una fila por paso, el más
@@ -35,6 +37,10 @@ import styles from "./segmentos.module.css";
  * Las columnas sin dato en ningún paso no se pintan; en carrera, el ritmo va
  * antes que los vatios. La fecha queda fija al desplazar de lado. Con pasos de
  * más de un año, un chip por año.
+ *
+ * Con la base de iPhone de Ajustes (23-dic-2026): los chips sobre la tabla y la
+ * tabla en su tarjeta lisa (`segmentos-ajustes.module.css`), con las cifras
+ * `tabular-nums`.
  */
 const CABECERA: Record<ColumnaDeTiempos, string> = { fecha: "Fecha", tiempo: "Tiempo", ritmo: "/km", potencia: "W", fc: "FC", vam: "VAM" };
 
@@ -57,9 +63,9 @@ export function TablaDeTiempos({ pasos, deporte, mejorId }: { pasos: readonly Pa
   };
 
   return (
-    <>
+    <div className={r.pila}>
       {anos.length > 1 && (
-        <div className={styles.chips} role="group" aria-label="Año">
+        <div className={r.chips} role="group" aria-label="Año">
           {anos.map((a) => (
             <Casilla key={a} activa={ano === a} onClick={() => setAno(ano === a ? null : a)}>
               {a}
@@ -67,8 +73,8 @@ export function TablaDeTiempos({ pasos, deporte, mejorId }: { pasos: readonly Pa
           ))}
         </div>
       )}
-      <div className={styles.desliza}>
-        <table className={styles.tabla} aria-label="Tiempos">
+      <div className={cn(z.marcoDeTabla, z.desliza)}>
+        <table className={z.tablaLisa} aria-label="Tiempos">
           <thead>
             <tr>
               {columnas.map((c, i) => {
@@ -78,19 +84,15 @@ export function TablaDeTiempos({ pasos, deporte, mejorId }: { pasos: readonly Pa
                   <Fragment key={c}>
                     <th
                       scope="col"
-                      className={cn(styles.th, styles.thBoton, i === 0 && styles.fija)}
+                      className={cn(z.thQueOrdena, i === 0 && z.celdaFija)}
                       aria-sort={activa ? (orden.ascendente ? "ascending" : "descending") : undefined}
                     >
-                      <button type="button" className={styles.ordenar} aria-pressed={activa} onClick={() => setOrden((o) => alTocarLaCabecera(o, c))}>
+                      <button type="button" className={z.ordenar} aria-pressed={activa} onClick={() => setOrden((o) => alTocarLaCabecera(o, c))}>
                         {CABECERA[c]}
                         {activa && <Flecha className="size-4" aria-hidden />}
                       </button>
                     </th>
-                    {c === "tiempo" && (
-                      <th scope="col" className={styles.th}>
-                        Δ
-                      </th>
-                    )}
+                    {c === "tiempo" && <th scope="col">Δ</th>}
                   </Fragment>
                 );
               })}
@@ -101,32 +103,30 @@ export function TablaDeTiempos({ pasos, deporte, mejorId }: { pasos: readonly Pa
               const marca = marcaDelPaso(p);
               const esMejor = p.id === mejorId;
               return (
-                <tr key={p.id} className={styles.fila}>
+                <tr key={p.id} className={z.filaDeTabla}>
                   {columnas.map((c) =>
                     c === "fecha" ? (
-                      <td key={c} className={cn(styles.td, styles.fija)}>
-                        <Link href={`/actividades/${p.actividadId}`} transitionTypes={IR_AL_DETALLE} className={styles.enlaceDeFila}>
+                      <td key={c} className={z.celdaFija}>
+                        <Link href={`/actividades/${p.actividadId}`} transitionTypes={IR_AL_DETALLE} className={z.enlaceDeFila}>
                           {fechaDeTabla(p.inicioAt)}
-                          {p.indice > 1 && <span className={styles.apagado}> · {p.indice}</span>}
+                          {p.indice > 1 && <span className={z.apagado}> · {p.indice}</span>}
                         </Link>
                       </td>
                     ) : c === "tiempo" ? (
                       <Fragment key={c}>
-                        <td className={cn(styles.td, esMejor && styles.mejor)}>
+                        <td className={esMejor ? z.mejor : undefined}>
                           {reloj(p.duracionS)}
                           {marca && (
-                            <span className={styles.marca} title={marca.texto}>
+                            <span className={z.marca} title={marca.texto}>
                               <span aria-hidden>{marca.signo}</span>
                               <span className="sr-only"> ({marca.texto})</span>
                             </span>
                           )}
                         </td>
-                        <td className={cn(styles.td, styles.apagado)}>{esMejor || mejorS == null ? "—" : masQueElMejor(Math.round(p.duracionS) - Math.round(mejorS))}</td>
+                        <td className={z.apagado}>{esMejor || mejorS == null ? "—" : masQueElMejor(Math.round(p.duracionS) - Math.round(mejorS))}</td>
                       </Fragment>
                     ) : (
-                      <td key={c} className={styles.td}>
-                        {celda(p, c)}
-                      </td>
+                      <td key={c}>{celda(p, c)}</td>
                     ),
                   )}
                 </tr>
@@ -135,6 +135,6 @@ export function TablaDeTiempos({ pasos, deporte, mejorId }: { pasos: readonly Pa
           </tbody>
         </table>
       </div>
-    </>
+    </div>
   );
 }

@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ChevronRight, Download, EllipsisVertical, Share, SquarePlus } from "lucide-react";
+import { Download, EllipsisVertical, Share, SquarePlus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { buttonClassName } from "@/components/ui/button-clases";
 import { Sheet, SheetAcciones, SheetTitulo } from "@/components/ui/sheet";
-import { CLASE_FILA, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
+import { CLASE_FILA, ContenidoDeFila } from "@/components/cuenta/lista-de-ajustes";
 import { cn } from "@/lib/utils";
 import {
   detectarPlataforma,
@@ -137,17 +137,15 @@ export function DescargarApp({
         <button
           type="button"
           onClick={tocar}
-          // La fila de las listas de Ajustes, con sus mismas piezas (21-dic-2026):
-          // el icono en su cuadradito de acento como las demás filas. Antes
-          // llevaba su copia a mano y el icono salía suelto, en gris.
+          // La fila de las listas de Ajustes, con sus mismas piezas.
+          data-color="laton"
           className={cn(styles.soloEnNavegador, CLASE_FILA, "cursor-pointer")}
         >
-          <Download className={cn(f.icono, "size-5")} aria-hidden />
-          <span className={f.texto}>
-            <span className={f.titulo}>Descargar app</span>
-            <span className={f.detalle}>A pantalla completa y con avisos de entrenos y mensajes</span>
-          </span>
-          <ChevronRight className={cn(f.chevron, "size-4")} aria-hidden />
+          <ContenidoDeFila
+            icono={Download}
+            titulo="Descargar app"
+            detalle="A pantalla completa y con avisos de entrenos y mensajes"
+          />
         </button>
       )}
 

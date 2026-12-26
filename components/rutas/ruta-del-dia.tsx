@@ -1,8 +1,7 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
-import Link from "next/link";
-import { CloudRain, Flag, Moon, Wind } from "lucide-react";
+import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
+import { CloudRain, Moon, Wind } from "lucide-react";
 
 import { indexar, type PrevisionDeLaRuta } from "@/lib/meteo/rejilla-de-la-ruta";
 import {
@@ -18,18 +17,19 @@ import {
 import { instanteDeMadrid } from "@/lib/meteo/tiempo-en-ruta";
 import { VELOCIDAD_LIMITES_KMH, type RutaGuardada } from "@/lib/rutas/mis-rutas";
 import { cn } from "@/lib/utils";
-import { IR_AL_DETALLE } from "@/components/layout/transiciones";
+import k from "@/components/cuenta/ajustes.module.css";
+import { GrupoDeAjustes, GruposDeAjustes, piezasDeFormulario as pf } from "@/components/cuenta/lista-de-ajustes";
 import { TiempoSinCargar } from "@/components/meteo/aviso-del-tiempo";
-import { buttonClassName } from "@/components/ui/button-clases";
 import { DesplazableHorizontal } from "@/components/ui/desplazable-horizontal";
-import { Campo, inputClassName } from "@/components/ui/input";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 
 import { DiasDeLaRuta } from "./dias-de-la-ruta";
 import { MapaDeLaRuta } from "./mapa-de-la-ruta";
 import { PieDeLaRuta } from "./pie-de-la-ruta";
+import { SeccionDeRutas } from "./seccion";
 import { TablaDeLaRuta } from "./tabla-de-la-ruta";
 import styles from "./mis-rutas.module.css";
+import r from "./rutas-ajustes.module.css";
 
 /**
  * EL DETALLE DE UNA RUTA EN UN DÍA (`/rutas/[id]`): el atleta elige el día (un
@@ -42,8 +42,12 @@ import styles from "./mis-rutas.module.css";
  *
  * EL MAPA (fase 2, `MapaDeLaRuta`) va lo primero, entre la cabecera y los
  * controles: la ruta en el sentido elegido y una flecha de viento en cada
- * tramo de la tabla, de la misma salida que se está mirando. Debajo, «Crear
- * segmento» (`/rutas/segmentos/nuevo?ruta=…`).
+ * tramo de la tabla, de la misma salida que se está mirando. Debajo, las
+ * acciones de la ruta (`acciones`: las pone la página, que es de servidor).
+ *
+ * Con la base de iPhone de Ajustes (23-dic-2026): cada cosa bajo su rótulo
+ * gris; la salida y la velocidad, en filas de 44 con su campo a la derecha;
+ * las tablas, en su marco liso. El interior del mapa no cambia.
  */
 export function RutaDelDia({
   ruta,
@@ -54,7 +58,10 @@ export function RutaDelDia({
   prevision,
   ahoraMs,
   atribucion,
+  acciones,
 }: {
+  /** El grupo de acciones de la ruta (bajar el GPX, trazarla de nuevo, crear un segmento), bajo el mapa. */
+  acciones?: ReactNode;
   ruta: RutaGuardada;
   fecha: string;
   dias: readonly { fecha: string; href: string }[];
@@ -98,44 +105,76 @@ export function RutaDelDia({
   );
 
   return (
-    <div className={styles.columna}>
-      <MapaDeLaRuta puntos={puntos} deporte={ruta.deporte} salida={prevision ? analisis : null} />
-      {/* «Crear segmento» de un trozo de la ruta, como bajo el mapa de una actividad. Una ruta en línea recta no es un camino. */}
-      {!ruta.enLineaRecta && (
-        <div className="-mt-1 flex justify-end">
-          <Link href={`/rutas/segmentos/nuevo?ruta=${ruta.id}`} transitionTypes={IR_AL_DETALLE} className={buttonClassName({ variant: "outline", size: "sm" })}>
-            <Flag className="size-4" aria-hidden />
-            Crear segmento
-          </Link>
-        </div>
-      )}
+    <>
+      <SeccionDeRutas id="ruta-mapa" ancha>
+        <MapaDeLaRuta puntos={puntos} deporte={ruta.deporte} salida={prevision ? analisis : null} />
+      </SeccionDeRutas>
 
-      <div className={`vidrio concentrica ${styles.tarjeta}`}>
-        <DiasDeLaRuta dias={dias} fecha={fecha} />
-        <div className={styles.controles}>
-          <Campo etiqueta="Salida">
+      <GruposDeAjustes>
+        {acciones}
+
+        <SeccionDeRutas id="ruta-dia" titulo="Día">
+          <DiasDeLaRuta dias={dias} fecha={fecha} />
+        </SeccionDeRutas>
+
+        <GrupoDeAjustes
+          id="ruta-tu-salida"
+          titulo="Tu salida"
+          pie={
+            velocidadValida ? undefined : (
+              <span id="ruta-velocidad-error" className={r.pieError} role="alert">
+                La velocidad va de {min} a {max} km/h. Mientras tanto se usa la última que valía.
+              </span>
+            )
+          }
+        >
+          <div className={k.fila}>
+            <label htmlFor="ruta-salida-hora" className={cn(pf.etiqueta, "flex-1")}>
+              Salida
+            </label>
             <input
+              id="ruta-salida-hora"
               type="time"
               step={900}
               value={salida}
               onChange={(e) => e.target.value && setSalida(e.target.value)}
-              className={inputClassName}
+              className={cn(pf.campo, r.campoDeHora)}
             />
-          </Campo>
-          <Campo etiqueta="Km/h en llano" error={velocidadValida ? undefined : `De ${min} a ${max}`}>
+          </div>
+          <div className={k.fila}>
+            <label htmlFor="ruta-velocidad" className={cn(pf.etiqueta, "flex-none")}>
+              Velocidad en llano
+            </label>
             <input
+              id="ruta-velocidad"
               type="text"
               inputMode="decimal"
+              enterKeyHint="done"
+              autoComplete="off"
               value={velocidadTexto}
               onChange={(e) => {
                 setVelocidadTexto(e.target.value);
                 const n = velocidadDe(e.target.value);
                 if (n != null) setKmh(n);
               }}
-              className={inputClassName}
+              aria-invalid={velocidadValida ? undefined : true}
+              aria-describedby={velocidadValida ? undefined : "ruta-velocidad-error"}
+              className={pf.campo}
             />
-          </Campo>
-          <div className={styles.controlAncho}>
+            <span className={pf.unidad}>km/h</span>
+          </div>
+        </GrupoDeAjustes>
+
+        {!prevision && (
+          <div className={r.seccion} data-sin-rotulo="">
+            <TiempoSinCargar />
+          </div>
+        )}
+
+        {barrido && <TiraDeSalidas barrido={barrido} salida={salida} alElegir={setSalida} />}
+
+        <SeccionDeRutas id="ruta-sentido" titulo="Sentido">
+          <div className={r.pila}>
             <SelectorSegmentado
               etiqueta="Sentido"
               opciones={[
@@ -145,31 +184,21 @@ export function RutaDelDia({
               valor={sentido}
               onCambio={setSentido}
             />
+            {sentidos?.ida && sentidos.vuelta && <Sentidos ida={sentidos.ida} vuelta={sentidos.vuelta} mejor={sentidos.mejor} sentido={sentido} alElegir={setSentido} />}
           </div>
-        </div>
-      </div>
+        </SeccionDeRutas>
 
-      {!prevision && <TiempoSinCargar />}
+        {analisis ? (
+          <SeccionDeRutas id="ruta-tramos" titulo={`Tramo a tramo · ${duracionTexto(analisis.duracionS)} · llegada ${analisis.llegada}`}>
+            <TablaDeLaRuta salida={analisis} titulo={`${ruta.nombre}, saliendo a las ${salida}`} />
+          </SeccionDeRutas>
+        ) : (
+          <p className={r.nota}>La ruta es demasiado corta para calcular el paso por ella.</p>
+        )}
 
-      {barrido && <TiraDeSalidas barrido={barrido} salida={salida} alElegir={setSalida} />}
-
-      {sentidos?.ida && sentidos.vuelta && (
-        <Sentidos ida={sentidos.ida} vuelta={sentidos.vuelta} mejor={sentidos.mejor} sentido={sentido} alElegir={setSentido} />
-      )}
-
-      {analisis ? (
-        <section aria-labelledby="ruta-tramos" className={styles.columna}>
-          <h2 id="ruta-tramos" className="rotulo px-1">
-            {duracionTexto(analisis.duracionS)} · llegada {analisis.llegada}
-          </h2>
-          <TablaDeLaRuta salida={analisis} titulo={`${ruta.nombre}, saliendo a las ${salida}`} />
-        </section>
-      ) : (
-        <p className={styles.error}>La ruta es demasiado corta.</p>
-      )}
-
-      <PieDeLaRuta ruta={ruta} atribucion={atribucion} />
-    </div>
+        <PieDeLaRuta ruta={ruta} atribucion={atribucion} />
+      </GruposDeAjustes>
+    </>
   );
 }
 
@@ -210,10 +239,7 @@ function TiraDeSalidas({
   alElegir: (hhmm: string) => void;
 }) {
   return (
-    <section aria-labelledby="ruta-salidas" className="flex flex-col gap-2">
-      <h2 id="ruta-salidas" className="rotulo px-1">
-        Hora de salida{barrido.mejor != null ? ` · mejor a las ${barrido.mejor}` : ""}
-      </h2>
+    <SeccionDeRutas id="ruta-salidas" titulo={`Hora de salida${barrido.mejor != null ? ` · mejor a las ${barrido.mejor}` : ""}`}>
       <DesplazableHorizontal
         etiqueta="Hora de salida"
         anteriores="Ver horas anteriores"
@@ -240,7 +266,7 @@ function TiraDeSalidas({
           );
         })}
       </DesplazableHorizontal>
-    </section>
+    </SeccionDeRutas>
   );
 }
 
@@ -277,12 +303,8 @@ function Sentidos({
     </th>
   );
   return (
-    <section aria-labelledby="ruta-sentido" className="flex flex-col gap-2">
-      <h2 id="ruta-sentido" className="rotulo px-1">
-        Sentido
-      </h2>
-      <div className={`vidrio concentrica ${styles.marco}`}>
-        <table className={styles.tabla}>
+    <div className={styles.marco}>
+      <table className={styles.tabla}>
           <caption className="sr-only">Los dos sentidos saliendo a la misma hora</caption>
           <thead>
             <tr>
@@ -301,7 +323,6 @@ function Sentidos({
             ))}
           </tbody>
         </table>
-      </div>
-    </section>
+    </div>
   );
 }

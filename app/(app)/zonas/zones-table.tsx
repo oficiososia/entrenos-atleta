@@ -5,9 +5,12 @@ import { formatCyclingPower, formatPace } from "@/lib/format";
 import { formatZoneRange, type DisciplineKind } from "@/lib/zones";
 import { cn } from "@/lib/utils";
 import { textoFijadoEl } from "@/lib/athlete/umbral-fijado-el";
-import { CLASE_CELDA_FIJA, CLASE_SECCION } from "@/components/cuenta/lista-de-ajustes";
+import { CLASE_LISTA, CLASE_PIE, CLASE_ROTULO } from "@/components/cuenta/lista-de-ajustes";
+import { zoneColor, zoneTextColor, zoneTintColor } from "@/lib/design/tokens";
+import ajustes from "@/components/cuenta/ajustes.module.css";
 
 import { ZonasPorDeporte } from "./zonas-por-deporte";
+import z from "./zonas.module.css";
 
 /**
  * La traducción de "Z4" a un número que el atleta pueda ejecutar.
@@ -162,8 +165,8 @@ export function ZonesTables({
     disciplines.find((d) => d.zones.length > 0)?.disciplineKind ?? disciplines[0].disciplineKind;
 
   return (
-    <section aria-labelledby="tus-zonas">
-      <h2 id="tus-zonas" className={CLASE_SECCION}>
+    <section aria-labelledby="tus-zonas" className={ajustes.grupo}>
+      <h2 id="tus-zonas" className={CLASE_ROTULO}>
         Tus zonas
       </h2>
       {/* Móvil y tablet: un deporte cada vez, con el selector. */}
@@ -173,18 +176,18 @@ export function ZonesTables({
           deportes={disciplines.map((d) => ({
             id: d.disciplineKind,
             nombre: UI[d.disciplineKind].name,
-            contenido: <DisciplineZones discipline={d} conSelector={disciplines.length > 1} fijadoEl={lineaFijadoEl(d, fijadoEl)} />,
+            contenido: <DisciplineZones discipline={d} fijadoEl={lineaFijadoEl(d, fijadoEl)} />,
           }))}
         />
       </div>
       {/* Ordenador (estilo iPhone, 20-dic-2026, canvas «Zonas y umbrales ·
           1280»): UNA tabla, una columna por deporte con su umbral arriba. */}
       {disciplines.length > 1 ? <TablaPorDeporte disciplines={disciplines} fijadoEl={fijadoEl} /> : null}
+      <p className={CLASE_PIE}>Nexo las calcula con tus umbrales. Si cambia uno, se recalculan solas.</p>
     </section>
   );
 }
 
-/** La tabla de ordenador: filas = zonas, columnas = deportes. */
 function TablaPorDeporte({
   disciplines,
   fijadoEl,
@@ -196,7 +199,7 @@ function TablaPorDeporte({
   const codigos: string[] = [];
   for (const d of disciplines) for (const z of d.zones) if (!codigos.includes(z.zoneCode)) codigos.push(z.zoneCode);
   return (
-    <div className="tarjeta overflow-hidden max-lg:hidden">
+    <div className={cn(CLASE_LISTA, "max-lg:hidden")}>
       <table className="w-full table-fixed border-collapse text-[length:var(--fs-5)]">
         <caption className="sr-only">Tus zonas por deporte, con su rango</caption>
         <thead>
@@ -267,127 +270,96 @@ function TablaPorDeporte({
   );
 }
 
+/**
+ * «2:12–3:00 /100m» → la cifra fuerte y la unidad pequeña en gris, como en la
+ * maqueta. Si el texto no acaba en una unidad conocida, se pinta tal cual.
+ */
+function ConUnidad({ texto }: { texto: string }) {
+  const m = /^(.*\S)\s+(\/\S+|W|W\/kg)$/.exec(texto);
+  if (!m) return <>{texto}</>;
+  return (
+    <>
+      {m[1]}
+      <i>{m[2]}</i>
+    </>
+  );
+}
+
+/**
+ * Cuánto ocupa cada zona en la barra: su parte del rango, en la moneda en la
+ * que crece el esfuerzo (vatios, o velocidad si el rango es un ritmo). Acotada:
+ * la primera y la última zona son muy anchas y se comerían la barra.
+ */
+function pesosDeLaBarra(d: AthleteDisciplineZones): number[] {
+  const anchos = d.zones.map((zona) =>
+    d.disciplineKind === "ciclismo"
+      ? Math.abs(zona.high - zona.low)
+      : Math.abs(1 / zona.high - 1 / zona.low),
+  );
+  const validos = anchos.filter((a) => Number.isFinite(a) && a > 0).sort((a, b) => a - b);
+  const mediana = validos[Math.floor(validos.length / 2)] ?? 1;
+  return anchos.map((a) => (Number.isFinite(a) && a > 0 ? Math.min(2.2, Math.max(0.7, a / mediana)) : 1));
+}
+
+/**
+ * Las zonas de un deporte, como en la maqueta (23-dic-2026): la barra de
+ * colores y debajo una fila por zona, con su chip, su nombre y su rango. El
+ * umbral del que salen va en el pie de la tarjeta.
+ */
 function DisciplineZones({
   discipline,
-  conSelector,
   fijadoEl,
 }: {
   discipline: AthleteDisciplineZones;
-  /** «Fijado el 3 dic por tu entrenador», o `null`. */
   fijadoEl: string | null;
-  /** Hay selector de deporte encima (móvil y tablet): el nombre no se repite. */
-  conSelector: boolean;
 }) {
   const kind = discipline.disciplineKind;
   const ui = UI[kind];
   const rows = rowsOf(discipline);
   const summary = thresholdSummary(discipline);
 
-  return (
-    <div className="tarjeta">
-      {/* El nombre del deporte solo cuando no lo dice ya el selector de
-          encima (desde 1024 van las tres en fila y el selector se va). El
-          umbral se queda siempre: es el dato del que salen las zonas. */}
-      <div
-        className={cn(
-          "flex items-center justify-between gap-3 p-4 pb-3 sm:p-5 sm:pb-3",
-          conSelector && "max-lg:pb-1",
-          conSelector && !summary && "max-lg:hidden",
-        )}
-      >
-        <div className={cn("flex min-w-0 items-center gap-2", conSelector && "max-lg:hidden")}>
-          <SportIcon
-            discipline={kind}
-            className={cn("size-[18px] shrink-0", SPORT_COLOR[kind])}
-            aria-hidden
-          />
-          <h3 className="truncate text-[length:var(--fs-4)] font-extrabold text-[color:var(--color-fg)]">
-            {ui.name}
-          </h3>
-        </div>
-        {summary && (
-          <span className="flex shrink-0 flex-col items-end text-right">
-            <span className="text-[length:var(--fs-3)] text-[color:var(--color-fg-muted)]">{summary}</span>
-            {fijadoEl ? (
-              <span className="text-[length:var(--fs-2)] text-[color:var(--color-fg-subtle)]">{fijadoEl}</span>
-            ) : null}
-          </span>
-        )}
-      </div>
-
-      {rows.length === 0 ? (
-        <p
-          className={cn(
-            "px-4 pb-4 text-sm text-[color:var(--color-fg-muted)] sm:px-5 sm:pb-5",
-            conSelector && !summary && "max-lg:pt-4 sm:max-lg:pt-5",
-          )}
-        >
+  if (rows.length === 0) {
+    return (
+      <div className={CLASE_LISTA}>
+        <p className={z.falta}>
           {ui.missing}{" "}
-          <a href={`#${ui.fieldId}`} className="text-[color:var(--color-fg)] underline underline-offset-4">
+          <a href={`#${ui.fieldId}`} className="pulsable">
             {ui.cta}
           </a>
         </p>
-      ) : (
-        /* Si algo desborda, scrollea ESTE contenedor — nunca la página.
-         *
-         * El informe de auditoría marcó este `overflow-x-auto` como peso
-         * muerto, y lo era mientras la tabla ocupaba una columna de 672px.
-         * Desde que las tres van en `<Deck>` ha dejado de serlo: la columna
-         * más ESTRECHA del reparto son 288px (ventana de 640, dos columnas),
-         * que descontado el relleno de la tarjeta deja 256px para tres
-         * columnas de las que una —la del valor— lleva `whitespace-nowrap`
-         * porque «1:28–1:35 /100m» partido por la mitad no se lee. Ahí el
-         * desbordamiento es posible, y sin este contenedor lo pagaría la
-         * página entera con una barra horizontal. Se queda, y ahora con
-         * motivo. Y si llega a scrollear, el chip de la zona se queda fijo a
-         * la izquierda (opaca solo mientras scrollea, ver `.celdaFija`): una
-         * cifra sin su zona no se lee. */
-        <div className="overflow-x-auto px-4 pb-4 sm:px-5 sm:pb-5">
-          <table className="w-full border-collapse text-sm">
-            <caption className="sr-only">
-              Zonas de {ui.name.toLowerCase()} con su rango
-            </caption>
-            {/* Cabecera solo para lectores de pantalla: el chip, el nombre y
-                el rango se explican solos. */}
-            <thead className="sr-only">
-              <tr>
-                <th scope="col" className="pb-1.5 pr-2 text-left font-medium">
-                  Zona
-                </th>
-                <th scope="col" className="pb-1.5 pr-2 text-left font-medium">
-                  Qué es
-                </th>
-                <th scope="col" className="pb-1.5 text-right font-medium">
-                  {ui.valueHeader}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr
-                  key={r.code}
-                  className="border-t border-[color:var(--color-border-subtle)] first:border-t-0"
-                >
-                  <td className={cn(CLASE_CELDA_FIJA, "py-2 pr-2 align-middle")}>
-                    <ChipZona zona={r.code} />
-                  </td>
-                  <td className="py-2 pr-2 align-middle text-[color:var(--color-fg-muted)]">
-                    {r.label}
-                  </td>
-                  <td className="py-2 text-right align-middle whitespace-nowrap font-medium text-[color:var(--color-fg)]">
-                    {r.value}
-                    {r.aside && (
-                      <span className="block text-[length:var(--fs-1)] text-[color:var(--color-fg-subtle)]">
-                        {r.aside}
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
+      </div>
+    );
+  }
+
+  const pesos = pesosDeLaBarra(discipline);
+
+  return (
+    <>
+      <div className={z.barra} aria-hidden>
+        {rows.map((r, i) => (
+          <span key={r.code} style={{ flex: pesos[i], background: zoneColor(r.code), animationDelay: `${i * 40}ms` }} />
+        ))}
+      </div>
+      <ul className={CLASE_LISTA} aria-label={`Zonas de ${ui.name.toLowerCase()}, con su rango`}>
+        {rows.map((r) => (
+          <li key={r.code} className={z.zona}>
+            <span className={z.chip} style={{ backgroundColor: zoneTintColor(r.code), color: zoneTextColor(r.code) }}>
+              {r.code.toUpperCase()}
+            </span>
+            <span className={z.nombre}>{r.label}</span>
+            <span className={z.rango}>
+              <ConUnidad texto={r.value} />
+              {r.aside ? <small>{r.aside}</small> : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {summary ? (
+        <p className={CLASE_PIE}>
+          {summary}
+          {fijadoEl ? ` · ${fijadoEl}` : ""}
+        </p>
+      ) : null}
+    </>
   );
 }

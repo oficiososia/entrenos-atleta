@@ -1,9 +1,12 @@
 /*
  * Los mapas de «Mis rutas»: el de todas las salidas (`/rutas/mapa`,
- * `mapa-de-mis-entrenos.tsx`) y el de una ruta (`/rutas/[id]`,
- * `mapa-de-la-ruta.tsx`). Solo la forma de sus cajas: el mapa de dentro es
- * `MapaBase`, los chips son `<Casilla>` y el material, `.vidrio` y
- * `.vidrio-pastilla`.
+ * `mapa-de-mis-entrenos.tsx`), el de trazar (`/rutas/trazar`) y el de una ruta
+ * (`/rutas/[id]`, `mapa-de-la-ruta.tsx`). Solo la forma de sus cajas: el mapa
+ * de dentro es `MapaBase` y los chips son `<Casilla>`.
+ *
+ * Con la base de iPhone de Ajustes (23-dic-2026) el MARCO es liso: radio de
+ * tarjeta, sin vidrio, sin sombra y sin borde doble. Lo de dentro del mapa
+ * (la píldora de la cuenta, el «3D») no se toca.
  */
 
 /* `MapaBase` llena la caja que le toque. */
@@ -14,12 +17,13 @@
 
 /* ───────────────────────────── El mapa de todas las salidas */
 
+/* Los chips y, debajo, el mapa: una columna suelta bajo la cabecera. */
 .tarjeta {
-  --relleno: 8px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
+  padding-top: 16px;
 }
 
 .filtros {
@@ -54,7 +58,7 @@
   isolation: isolate;
   height: clamp(320px, calc(100dvh - 388px), 900px);
   overflow: hidden;
-  border-radius: var(--radio-interior);
+  border-radius: var(--radio-tarjeta);
   background: var(--color-surface-2);
 }
 
@@ -131,7 +135,6 @@
   isolation: isolate;
   height: 280px;
   overflow: hidden;
-  border: 1px solid var(--vidrio-borde);
   border-radius: var(--radio-tarjeta);
   background: var(--color-surface-2);
 }

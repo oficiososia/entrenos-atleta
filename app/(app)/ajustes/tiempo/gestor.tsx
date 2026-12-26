@@ -2,14 +2,23 @@
 
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronUp, LocateFixed, Star, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Loader2, LocateFixed, Star, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Interruptor } from "@/components/ui/interruptor";
 import { BuscadorDeSitios } from "@/components/meteo/buscador-de-sitios";
-import { CLASE_FILA, CLASE_LISTA, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
+import k from "@/components/cuenta/ajustes.module.css";
+import v from "@/components/cuenta/subpantallas.module.css";
+import {
+  CLASE_FILA,
+  CLASE_LISTA,
+  CLASE_PIE,
+  CLASE_ROTULO,
+  ContenidoDeFila,
+  GrupoDeAjustes,
+  GruposDeAjustes,
+  piezasDeFila as f,
+  piezasDeFormulario as pf,
+} from "@/components/cuenta/lista-de-ajustes";
 import {
   guardarDesdeMiUbicacion,
   guardarSitio,
@@ -26,6 +35,7 @@ import {
   pedirPosicion,
 } from "@/components/meteo/ubicacion-del-dispositivo";
 import { hayHueco, MAX_SITIOS, type SitioGuardado } from "@/lib/meteo/sitios";
+import { cn } from "@/lib/utils";
 
 /**
  * «Tus sitios para el tiempo» (Ajustes): la lista de los sitios guardados (el
@@ -33,8 +43,20 @@ import { hayHueco, MAX_SITIOS, type SitioGuardado } from "@/lib/meteo/sitios";
  * quitar; el interruptor «Usar mi ubicación en este dispositivo» (encargo 4);
  * y, si hay hueco (`MAX_SITIOS`), añadir uno buscándolo o con el GPS. Todo pasa
  * por las actions de `components/meteo/sitios-actions.ts`, las mismas de la
- * vista «El tiempo». Las listas, en la tarjeta de vidrio de Ajustes
- * (`components/cuenta/lista-de-ajustes.tsx`).
+ * vista «El tiempo».
+ *
+ * Con la base de iPhone (23-dic-2026) son tres grupos de filas
+ * (`components/cuenta/lista-de-ajustes.tsx`):
+ *  · «Tus sitios»: una fila por sitio (estrella, nombre y, si lo es,
+ *    «Principal» debajo; subir, bajar y quitar con dianas de 44) y el pie que
+ *    cuenta cuántos lleva. Sin ninguno, una tarjeta que dice qué es y lleva al
+ *    campo de buscar.
+ *  · la fila del interruptor de la ubicación, con su pie.
+ *  · «Añadir»: el campo de buscar como fila, sus resultados como filas
+ *    (`<BuscadorDeSitios variante="filas">`) y «Añadir mi ubicación» como fila
+ *    de acción. Con los cinco puestos, este grupo no sale y lo dice el pie.
+ * Lo que pasa al tocar algo (guardado, o el error y qué hacer) va en una línea
+ * bajo los grupos, además del aviso flotante de siempre.
  *
  * El interruptor es por DISPOSITIVO (`localStorage`, como el permiso del
  * navegador; `components/meteo/ubicacion-del-dispositivo.ts`). Activado, el
@@ -52,27 +74,38 @@ function suscribir(avisar: () => void) {
   };
 }
 
-const ICONO_BOTON =
-  "inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radio-pildora)] text-[color:var(--color-fg-subtle)] pulsable hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-fg)] disabled:opacity-40 lg:size-9";
+const ICONO_BOTON = cn(v.botonDeFila, "pulsable");
+
+/** El campo de buscar, para llevarle el foco desde la tarjeta vacía. */
+const ID_DEL_CAMPO = "tiempo-buscar";
 
 export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuardado[]; fallo: boolean }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [hechoAhora, setHechoAhora] = useState<string | null>(null);
   const [ocupado, empezar] = useTransition();
   const [gps, setGps] = useState(false);
   // La preferencia de ESTE dispositivo; en el servidor (sin `localStorage`), desactivada.
   const usarUbicacion = useSyncExternalStore(suscribir, leerPreferencia, () => false);
   const cabe = hayHueco(sitios);
 
+  const limpiar = () => {
+    setError(null);
+    setHechoAhora(null);
+  };
+
   const hecho = (r: ResultadoGuardar | ResultadoCambio, aviso?: string) => {
     if (r.ok) {
-      if (aviso) toast.success(aviso);
+      if (aviso) {
+        toast.success(aviso);
+        setHechoAhora(aviso);
+      }
       router.refresh();
     } else setError(r.motivo);
   };
 
   const accion = (fn: () => Promise<ResultadoCambio>, aviso?: string) => {
-    setError(null);
+    limpiar();
     empezar(async () => hecho(await fn(), aviso));
   };
 
@@ -85,12 +118,12 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
   };
 
   const usarMiUbicacion = async () => {
-    setError(null);
+    limpiar();
     setGps(true);
     const posicion = await pedirPosicion();
     if (!posicion) {
       setGps(false);
-      setError("No se ha podido usar tu ubicación. Busca el sitio.");
+      setError("No se ha podido usar tu ubicación. Revisa el permiso de ubicación del navegador o busca el sitio.");
       return;
     }
     empezar(async () => {
@@ -102,7 +135,7 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
   };
 
   const cambiarUsarUbicacion = async () => {
-    setError(null);
+    limpiar();
     if (usarUbicacion) {
       guardarPreferencia(false);
       return;
@@ -111,29 +144,32 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
     const posicion = await pedirPosicion();
     setGps(false);
     if (!posicion) {
-      setError("No se ha podido usar tu ubicación.");
+      setError("No se ha podido usar tu ubicación. Revisa el permiso de ubicación del navegador y vuelve a activarlo.");
       return;
     }
     guardarPreferencia(true);
   };
 
+  const cuantos = `${sitios.length} de ${MAX_SITIOS}`;
+
   return (
-    <div className="flex flex-col gap-6">
+    <GruposDeAjustes>
       {fallo && (
-        <p role="alert" className="text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">
-          No se han podido leer tus sitios. Recarga la página.
-        </p>
+        <GrupoDeAjustes id="tiempo-fallo">
+          <p role="alert" className={v.nota} data-tono="error">
+            No se han podido leer tus sitios. Recarga la página.
+          </p>
+        </GrupoDeAjustes>
       )}
 
-      {sitios.length > 0 && (
-        <section aria-label="Tus sitios" className="flex flex-col gap-2">
-          {/* El contador como insignia (pulido 9-nov, C-25), no un gris suelto. */}
-          <Badge tone="neutral" className="self-start">
-            {sitios.length} de {MAX_SITIOS}
-          </Badge>
-          <ol className={CLASE_LISTA}>
+      {sitios.length > 0 ? (
+        <section aria-labelledby="tiempo-sitios" className="min-w-0">
+          <h2 id="tiempo-sitios" className={CLASE_ROTULO}>
+            Tus sitios
+          </h2>
+          <ol className={CLASE_LISTA} aria-busy={ocupado || undefined}>
             {sitios.map((s, i) => (
-              <li key={s.id} className="flex min-h-[52px] items-center gap-1 py-1 pr-1 pl-2">
+              <li key={s.id} className={v.filaDeSitio}>
                 <button
                   type="button"
                   className={ICONO_BOTON}
@@ -144,19 +180,16 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
                     if (!s.principal) accion(() => hacerPrincipal({ id: s.id }), `Principal: ${s.nombre}`);
                   }}
                 >
-                  <Star
-                    className={`size-5 ${s.principal ? "fill-[color:var(--color-laton)] text-[color:var(--color-laton)]" : ""}`}
-                    aria-hidden
-                  />
+                  <Star aria-hidden />
                 </button>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className={`truncate ${f.titulo}`}>{s.nombre}</span>
-                  {s.principal && <span className="text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">Principal</span>}
+                <span className={cn(f.texto, "pl-0.5")}>
+                  <span className={cn(f.titulo, "max-w-full truncate")}>{s.nombre}</span>
+                  {s.principal && <span className={f.detalle}>Principal</span>}
                 </span>
                 {sitios.length > 1 && (
                   <>
                     <button type="button" className={ICONO_BOTON} aria-label={`Subir ${s.nombre}`} disabled={ocupado || i === 0} onClick={() => mover(i, -1)}>
-                      <ChevronUp className="size-5" aria-hidden />
+                      <ChevronUp aria-hidden />
                     </button>
                     <button
                       type="button"
@@ -165,7 +198,7 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
                       disabled={ocupado || i === sitios.length - 1}
                       onClick={() => mover(i, 1)}
                     >
-                      <ChevronDown className="size-5" aria-hidden />
+                      <ChevronDown aria-hidden />
                     </button>
                   </>
                 )}
@@ -176,59 +209,109 @@ export function GestorDeSitios({ sitios, fallo }: { sitios: readonly SitioGuarda
                   disabled={ocupado}
                   onClick={() => accion(() => quitarSitio({ id: s.id }), `Quitado: ${s.nombre}`)}
                 >
-                  <X className="size-5" aria-hidden />
+                  <X aria-hidden />
                 </button>
               </li>
             ))}
           </ol>
-
-          <div className={CLASE_LISTA}>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={usarUbicacion}
-              onClick={cambiarUsarUbicacion}
-              disabled={gps}
-              className={`${CLASE_FILA} disabled:cursor-progress`}
-            >
-              <LocateFixed className={`${f.icono} size-5`} aria-hidden />
-              <span className={`${f.texto} ${f.titulo}`}>Usar mi ubicación en este dispositivo</span>
-              <Interruptor encendido={usarUbicacion} />
-            </button>
-          </div>
+          <p className={cn(CLASE_PIE, "tabular-nums")}>
+            {cabe
+              ? sitios.length > 1
+                ? `${cuantos}. La estrella marca el principal.`
+                : `${cuantos}. Puedes guardar hasta ${MAX_SITIOS}.`
+              : `${cuantos}. Quita uno para añadir otro.`}
+          </p>
         </section>
+      ) : fallo ? null : (
+        // Vacía: qué es, por qué no hay nada y por dónde se empieza.
+        <GrupoDeAjustes id="tiempo-sitios" titulo="Tus sitios">
+          <div className={v.vacio}>
+            <p className={v.vacioTitulo}>Aún no tienes ningún sitio</p>
+            <p className={v.vacioTexto}>Guarda el pueblo o la ciudad donde entrenas y Hoy te dirá el tiempo de cada sesión.</p>
+          </div>
+          <button
+            type="button"
+            className={cn(CLASE_FILA, v.accion, "cursor-pointer")}
+            onClick={() => document.getElementById(ID_DEL_CAMPO)?.focus()}
+          >
+            <ContenidoDeFila titulo="Buscar mi municipio" chevron={false} />
+          </button>
+        </GrupoDeAjustes>
+      )}
+
+      {sitios.length > 0 && (
+        <GrupoDeAjustes
+          id="tiempo-ubicacion"
+          pie="Solo en este dispositivo. Activado, si estás lejos de tu sitio principal ves el tiempo de donde estés."
+        >
+          <button
+            type="button"
+            role="switch"
+            aria-checked={usarUbicacion}
+            aria-busy={gps || undefined}
+            onClick={cambiarUsarUbicacion}
+            disabled={gps}
+            className={cn(k.fila, v.conInterruptor)}
+          >
+            <span className={f.texto}>
+              <span className={f.titulo}>Usar mi ubicación en este dispositivo</span>
+            </span>
+            <span className={v.carril} data-on={usarUbicacion} aria-hidden>
+              <span className={v.pomo} />
+            </span>
+          </button>
+        </GrupoDeAjustes>
       )}
 
       {cabe ? (
-        <section aria-label="Añadir un sitio" className="flex flex-col gap-3">
+        <GrupoDeAjustes id="tiempo-anadir" titulo="Añadir" pie="Solo municipios de España.">
           <BuscadorDeSitios
+            variante="filas"
+            idDelCampo={ID_DEL_CAMPO}
             ocupado={ocupado}
-            alEscribir={() => setError(null)}
+            alEscribir={limpiar}
             placeholder={sitios.length > 0 ? "Añadir un sitio" : "Tu pueblo o ciudad"}
             alElegir={(l) => {
-              setError(null);
+              limpiar();
               empezar(async () => {
                 const r = await guardarSitio({ nombre: l.nombre, lat: l.lat, lon: l.lon });
                 hecho(r, r.ok ? `Guardado: ${r.nombre}` : undefined);
               });
             }}
           />
-          <Button variant="outline" onClick={usarMiUbicacion} loading={gps} disabled={ocupado} className="self-start">
-            {!gps && <LocateFixed className="size-5" aria-hidden />}
-            Añadir mi ubicación
-          </Button>
-        </section>
-      ) : (
-        <p className="px-1 text-[length:var(--fs-3)] text-[color:var(--color-fg-muted)]">
-          Tienes {MAX_SITIOS} sitios. Quita uno para añadir otro.
-        </p>
-      )}
+          <button
+            type="button"
+            onClick={usarMiUbicacion}
+            disabled={ocupado || gps}
+            aria-busy={gps || undefined}
+            className={cn(CLASE_FILA, v.accion, "cursor-pointer")}
+          >
+            <ContenidoDeFila
+              titulo="Añadir mi ubicación"
+              chevron={false}
+              derecha={
+                gps ? (
+                  <Loader2 className={cn(v.giro, "animate-spin")} aria-hidden />
+                ) : (
+                  <LocateFixed className={cn(f.accion, "size-5")} aria-hidden />
+                )
+              }
+            />
+          </button>
+        </GrupoDeAjustes>
+      ) : null}
 
-      {error && (
-        <p role="alert" className="text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">
-          {error}
+      {/* Lo que ha pasado: el error (y qué hacer) o lo que se acaba de guardar. */}
+      <div className={v.zonaDeEstado}>
+        {error && (
+          <p role="alert" className={pf.estado} data-tono="error">
+            {error}
+          </p>
+        )}
+        <p role="status" className={pf.estado} data-tono={!error && !ocupado && hechoAhora ? "hecho" : undefined}>
+          {error ? "" : ocupado ? "Guardando…" : (hechoAhora ?? "")}
         </p>
-      )}
-    </div>
+      </div>
+    </GruposDeAjustes>
   );
 }

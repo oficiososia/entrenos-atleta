@@ -1,0 +1,290 @@
+/*
+ * «MIS RUTAS» CON LA BASE DE iPHONE (23-dic-2026). Las listas, las filas, la
+ * cabecera y los formularios son los del kit de Ajustes
+ * (`components/cuenta/ajustes.module.css`); aquí solo lo que ese kit no trae y
+ * estas pantallas necesitan: la sección que no es una tarjeta de filas (un
+ * selector, unos chips, un mapa, una tabla), la tarjeta del vacío, la fila con
+ * un ⋯ a la derecha y los tiempos de un segmento.
+ *
+ * Solo tokens. Lo usan las páginas de `app/(app)/rutas/` y los componentes de
+ * esta carpeta.
+ */
+
+/* ═════════════════════════════════════════════════════════ La sección */
+
+/* Un rótulo gris (el del kit) con algo debajo que NO es una tarjeta de filas.
+ * Sin rótulo, el aire de un bloque suelto. */
+.seccion {
+  min-width: 0;
+}
+
+.seccion[data-sin-rotulo] {
+  padding-top: 16px;
+}
+
+/* Lo que va dentro de una sección, apilado. */
+.pila {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* En ordenador, lo que es texto y filas no se estira a todo el lienzo (como
+ * `.grupos` del kit); un mapa sí (`data-ancha`). */
+@media (min-width: 1024px) {
+  .seccion:not([data-ancha]),
+  .vacio,
+  .nota,
+  .pieDeFormulario {
+    max-width: 720px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════ El vacío y el aviso */
+
+/* La tarjeta lisa de una pantalla sin nada: qué es, por qué está vacía y el
+ * botón para empezar. A la izquierda, como el resto de la pantalla. */
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 18px 16px 16px;
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-surface);
+}
+
+.vacioIcono {
+  width: 26px;
+  height: 26px;
+  margin-bottom: 8px;
+  color: var(--color-fg-subtle);
+}
+
+.vacioTitulo {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--color-fg);
+}
+
+.vacioTexto {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+.vacioAccion {
+  align-self: stretch;
+  margin-top: 14px;
+}
+
+/* Una frase suelta en su tarjeta lisa: lo que no se ha podido leer, lo que
+ * falta por elegir. */
+.nota {
+  margin-top: 16px;
+  padding: 13px 16px;
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-surface);
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+/* ═══════════════════════════════════════════ La fila con un ⋯ a la derecha */
+
+/*
+ * La lista de rutas lleva un ⋯ en cada fila y su menú se abre FUERA de la
+ * tarjeta (hacia arriba): la lista del kit recorta lo que se sale
+ * (`overflow: hidden`, para redondear sus filas) y se comía el menú de las
+ * primeras filas. Aquí no recorta; las esquinas del enlace de la primera y la
+ * última fila se redondean a mano.
+ *
+ * Va en el `<GrupoDeAjustes>` (su `className` cae en la sección; la tarjeta es
+ * su único `<div>` hijo: el kit no deja ponerle una clase).
+ */
+.grupoConMenu > div {
+  overflow: visible;
+}
+
+.grupoConMenu > div > :first-child .filaEnlace {
+  border-top-left-radius: var(--radio-tarjeta);
+}
+
+.grupoConMenu > div > :last-child .filaEnlace {
+  border-bottom-left-radius: var(--radio-tarjeta);
+}
+
+/* El enlace (cuadrado, nombre y medidas, chevron) y, fuera de él, el ⋯ con su
+ * diana de 44. El filete de encima empieza donde el texto (16 + 29 + 12). */
+.filaConMenu {
+  --sepx: 57px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-right: 6px;
+}
+
+.filaEnlace {
+  flex: 1;
+  min-width: 0;
+  padding-right: 6px;
+}
+
+/* El nombre de una ruta puede ser largo: parte en líneas, no se sale. */
+.nombre {
+  overflow-wrap: anywhere;
+}
+
+.etiqueta {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--color-surface-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
+/* El título de una fila que es una acción (añadir): en la tinta del acento. */
+.acento {
+  color: var(--color-acento-texto);
+}
+
+/* Una fila que es un botón y no se puede pulsar ahora. */
+.filaBoton {
+  cursor: pointer;
+}
+
+.filaBoton:disabled {
+  color: var(--color-fg-subtle);
+  cursor: default;
+}
+
+/* ═══════════════════════════════════════════ Los tiempos de un segmento */
+
+.tiempos {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 9px 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.tiempoMejor {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--color-fg);
+}
+
+.tiempoUltimo {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+}
+
+/* El que ya no se mide: apagado (y lo dice su línea de debajo). */
+.archivado {
+  color: var(--color-fg-subtle);
+}
+
+.iconoDeDeporte {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  color: var(--color-fg-subtle);
+}
+
+/* ═════════════════════════════════════════════════════════════ Los chips */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ═════════════════════════════════════════════════ Piezas de formulario */
+
+/* El número de orden de un pueblo de paso: el cuadrado de una fila, en gris. */
+.orden {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  flex: none;
+  border-radius: 7px;
+  background: var(--color-surface-2);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-muted);
+}
+
+/* La fila de un pueblo: el botón de quitar (40 con diana de 44) casi al borde. */
+.filaDePueblo {
+  --sepx: 57px;
+  padding-right: 4px;
+}
+
+/* El pie de un formulario fuera de un `<form>` con `Prose`: el del kit, con
+ * su tope en ordenador. */
+.pieDeFormulario {
+  min-width: 0;
+}
+
+/* El pie de un grupo cuando dice que un campo no vale. */
+.pieError {
+  color: var(--color-danger-text);
+}
+
+/* La tarjeta lisa que enmarca algo que no es nuestro por dentro (un perfil de
+ * altitud): solo el marco. */
+.marco {
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-surface);
+}
+
+/* Las herramientas de un mapa: botones compactos en fila, que parten. */
+.herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Lo que pasa al trazar, bajo las herramientas. */
+.linea {
+  padding: 0 16px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+}
+
+.linea[data-tono="error"] {
+  color: var(--color-danger-text);
+}
+
+/* El campo de hora de una fila: a su ancho, pegado a la derecha (el navegador
+ * no alinea a la derecha lo de dentro de un `type="time"`). */
+.campoDeHora {
+  flex: none;
+  width: auto;
+  min-width: 96px;
+}
+
+/* El aviso del tiempo (de `components/meteo`), bajo las filas. */
+.aviso {
+  padding-top: 16px;
+}

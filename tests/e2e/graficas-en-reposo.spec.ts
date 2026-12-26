@@ -905,8 +905,12 @@ for (const parado of [true, false]) {
 
 // ── 4 · `.aparecer` ─────────────────────────────────────────────────────────
 
-/** Pantallas que traen algo con la clase `.aparecer` ya en su primera vista. */
-const CON_APARECER = ["/zonas", "/donde-entrenar"];
+/**
+ * Pantallas con un menú «Más acciones» (`MenuDeAcciones`), que entra con
+ * `.aparecer` al abrirlo. Zonas y Dónde entrenar, que la llevaban en el panel
+ * de debajo de sus pestañas, tienen ahora su propio caso (4 bis).
+ */
+const CON_APARECER = ["/objetivos", "/rutas", "/integraciones"];
 
 for (const parado of [true, false]) {
   test(`lo que lleva .aparecer está a la vista: ${parado ? "reloj parado" : "normal"}`, async ({ browser, baseURL }) => {
@@ -917,32 +921,23 @@ for (const parado of [true, false]) {
       for (const ruta of CON_APARECER) {
         const page = await ctx.newPage();
         if (parado) await pararElReloj(ctx, page);
+        const boton = page.locator('button[aria-haspopup="menu"]:visible').first();
         const hay =
           (await llegar(page, ruta)) &&
-          (await page
-            .locator(".aparecer")
-            .first()
-            .waitFor({ state: "attached", timeout: 8_000 })
-            .then(
-              () => true,
-              () => false,
-            ));
+          (await boton.waitFor({ state: "visible", timeout: 8_000 }).then(
+            () => true,
+            () => false,
+          ));
         if (hay) {
           await page.waitForTimeout(900);
           const enMarcha = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--reloj-en-marcha").trim());
           expect.soft(enMarcha, `${ruta}: --reloj-en-marcha`).toBe(parado ? "0" : "1");
+          await boton.click();
+          await page.locator(".aparecer").first().waitFor({ state: "attached", timeout: 8_000 });
+          await page.waitForTimeout(900);
           const lo = await enVista(page, ".aparecer");
           for (const p of lo) expect.soft(p.opacidad, `${ruta} · ${p.que}: opacidad`).toBeGreaterThan(0.99);
           vistas += lo.length;
-          // Y al elegir otra opción (la clase se pone en el momento), lo que entra también se ve.
-          const otra = page.locator('[role="tablist"] [role="tab"][aria-selected="false"]:visible').first();
-          if (await otra.count()) {
-            await otra.click();
-            await page.waitForTimeout(900);
-            const tras = await enVista(page, ".aparecer");
-            for (const p of tras) expect.soft(p.opacidad, `${ruta} · ${p.que}: opacidad tras elegir otra opción`).toBeGreaterThan(0.99);
-            vistas += tras.length;
-          }
         }
         await page.close();
       }
@@ -950,6 +945,57 @@ for (const parado of [true, false]) {
       await ctx.close();
     }
     test.skip(vistas === 0, "la cuenta no llega a ninguna pantalla con .aparecer");
+  });
+}
+
+// ── 4 bis · El panel de debajo de un selector de pestañas ───────────────────
+
+/** El panel (`.panel` del kit de Ajustes) y la pestaña que lo cambia. */
+const CON_PANEL = [
+  { ruta: "/zonas", otra: '[role="tablist"] [role="tab"][aria-selected="false"]:visible' },
+  { ruta: "/donde-entrenar", otra: 'a[href="/donde-entrenar?en=interior"]:visible' },
+];
+const PANEL = '[class*="_panel"]';
+
+for (const parado of [true, false]) {
+  test(`el panel de unas pestañas está a la vista, al cargar y al cambiar: ${parado ? "reloj parado" : "normal"}`, async ({ browser, baseURL }) => {
+    test.setTimeout(120_000);
+    const ctx = await contexto(browser, baseURL!, "normal");
+    let vistas = 0;
+    try {
+      for (const { ruta, otra } of CON_PANEL) {
+        const page = await ctx.newPage();
+        if (parado) await pararElReloj(ctx, page);
+        const pestana = page.locator(otra).first();
+        const hay =
+          (await llegar(page, ruta)) &&
+          (await pestana.waitFor({ state: "visible", timeout: 8_000 }).then(
+            () => true,
+            () => false,
+          ));
+        if (hay) {
+          await page.waitForTimeout(900);
+          const alCargar = await enVista(page, PANEL);
+          expect.soft(alCargar.length, `${ruta}: hay panel al cargar`).toBeGreaterThan(0);
+          for (const p of alCargar) expect.soft(p.opacidad, `${ruta} · ${p.que}: opacidad al cargar`).toBeGreaterThan(0.99);
+          await apuntarSiSePone(page, "data-entrada-viva");
+          await pestana.click();
+          await page.waitForTimeout(1500);
+          const tras = await enVista(page, PANEL);
+          expect.soft(tras.length, `${ruta}: hay panel tras cambiar de pestaña`).toBeGreaterThan(0);
+          for (const p of tras) expect.soft(p.opacidad, `${ruta} · ${p.que}: opacidad tras cambiar de pestaña`).toBeGreaterThan(0.99);
+          expect.soft(tras[0]?.que, `${ruta}: el panel es otro`).not.toBe(alCargar[0]?.que);
+          expect.soft(await page.locator(`${PANEL}[data-entrada-viva]`).count(), `${ruta}: la entrada no queda puesta`).toBe(0);
+          // Parado, la entrada ni arranca; en marcha, tiene que haber arrancado.
+          expect.soft(await sePuso(page), `${ruta}: ¿arrancó la entrada?`).toBe(!parado);
+          vistas += tras.length;
+        }
+        await page.close();
+      }
+    } finally {
+      await ctx.close();
+    }
+    test.skip(vistas === 0, "la cuenta no llega a ninguna pantalla con pestañas y panel");
   });
 }
 

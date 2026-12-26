@@ -1,50 +1,29 @@
-import { Deck, Page, Prose } from "@/components/layout/layouts";
+import { Page } from "@/components/layout/layouts";
 import { Cielo } from "@/components/layout/cielo";
 import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
+import {
+  CLASE_LISTA,
+  CLASE_ROTULO,
+  COMPARTIDO_DE_AJUSTES,
+  FilaDeAjustesEsqueleto,
+  GrupoDeAjustes,
+  GruposDeAjustes,
+} from "@/components/cuenta/lista-de-ajustes";
+import ajustes from "@/components/cuenta/ajustes.module.css";
+import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Pantalla } from "@/components/layout/transiciones";
 
+import z from "./zonas.module.css";
+
 /**
- * Silueta de /zonas.
- *
- * Antes era esto entero: un `<div className="flex flex-1 items-center
- * justify-center p-8">` con una rueda girando dentro. Ni un `max-w-*`, ni una
- * forma, ni nada que se pareciera a la página que estaba cargando — así que al
- * resolverse la carga no había transición, había un CAMBIO DE PANTALLA: una
- * rueda centrada en mitad del monitor y de golpe una cabecera arriba a la
- * izquierda, un formulario y tres tablas.
- *
- * Un esqueleto tiene un único trabajo, y es prometer la forma correcta. De ahí
- * las tres decisiones de este fichero:
- *
- *  1. **Las mismas primitivas que la página.** `<Page>` fuera, `<Prose>` para
- *     el formulario, `<Deck>` para las tres tablas. No es que coincidan los
- *     números: es que son literalmente el mismo objeto, así que no pueden
- *     desincronizarse. Escribir el ancho dos veces es lo que produjo el salto
- *     de 96px entre el esqueleto global —768px— y las cinco páginas que cubre
- *     —672px—, y esa lección es lo único que hay que copiar de aquel fallo.
- *
- *  2. **La rejilla de campos también se calca**, con su `sm:grid-cols-2`. Si
- *     la silueta prometiera cinco renglones apilados y la página entregara
- *     tres filas de dos, la promesa sería falsa justo en el escalón donde más
- *     se nota, que es el de tablet en adelante.
- *
- *  3. **No hay hueco para los dos avisos** (mFTP y pulso máximo). Es la misma
- *     decisión que `page.tsx` toma con sus `<Suspense fallback={null}>`: los
- *     dos devuelven `null` en el caso normal, y reservarles sitio sería
- *     prometer algo que casi nunca llega — una caja que late y luego se
- *     desploma, que es exactamente el CLS de 0,0735 que se midió en 390×844.
- *
- * A 390px `<Page>` pinta el `px-4 py-6` de siempre, `<Prose>` no acota nada y
- * `<Deck>` es una columna con hueco de 12px. La silueta cae donde caerá el
- * contenido.
- */
-/**
- * La silueta de `/zonas` con su forma de ahora (26-oct-2026): título, las
- * zonas (en móvil, el selector de deporte y UNA tabla; desde 1024, las tres) y
- * debajo los umbrales en dos grupos de filas. Misma forma que lo que llega, para
- * que nada salte al cargar. Desde Amanecer (2-nov-2026), con el MISMO cielo y la
- * MISMA cabecera que la página (el título no se carga: ya se sabe).
+ * Silueta de /zonas: la pantalla de verdad sin sus cifras (base de iPhone,
+ * 23-dic-2026). La cabecera con su cuadrado rojo (el que viaja desde la fila
+ * de Ajustes) y su título ya puestos, los dos grupos de umbrales con sus
+ * filas de dos líneas (3 y 2), y «Tus zonas» con el segmentado, la barra y las
+ * ocho filas. Al llegar los datos el hueso se funde con el texto y nada cambia
+ * de sitio. El aviso de pulso máximo no se reserva: sale solo a veces, y la
+ * pantalla lo espera (ver `page.tsx`).
  */
 export default function Loading() {
   return (
@@ -54,36 +33,45 @@ export default function Loading() {
           <CabeceraDeAjustes
             volver
             titulo="Zonas y umbrales"
-            descripcion="A cuánto va cada zona que te prescribe tu entrenador."
+            descripcion="Con ellos se calculan tus zonas y la carga de cada entreno."
+            icono={<Icon name="pulso" size={34} aria-hidden />}
+            color="rojo"
+            compartido={COMPARTIDO_DE_AJUSTES.zonas}
           />
 
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-6 w-28" />
-            <Skeleton className="h-[50px] w-full rounded-full lg:hidden" />
-            <Deck>
-              {Array.from({ length: 3 }, (_, i) => (
-                <Skeleton
-                  key={i}
-                  className={
-                    i === 0
-                      ? "h-96 w-full rounded-[var(--radius-tarjeta)]"
-                      : "h-96 w-full rounded-[var(--radius-tarjeta)] max-lg:hidden"
-                  }
-                />
-              ))}
-            </Deck>
-          </div>
+          <GruposDeAjustes>
+            <GrupoDeAjustes
+              id="umbrales-entrenador-cargando"
+              titulo="Los fija tu entrenador"
+              pie={<Skeleton className="inline-block h-[11px] w-72 max-w-full align-middle" />}
+            >
+              <FilaDeAjustesEsqueleto conCuadrado={false} ancho="22%" conDetalle />
+              <FilaDeAjustesEsqueleto conCuadrado={false} ancho="44%" conDetalle />
+              <FilaDeAjustesEsqueleto conCuadrado={false} ancho="20%" conDetalle />
+            </GrupoDeAjustes>
+            <GrupoDeAjustes id="umbrales-pulso-cargando" titulo="Tu pulso">
+              <FilaDeAjustesEsqueleto conCuadrado={false} ancho="36%" conDetalle />
+              <FilaDeAjustesEsqueleto conCuadrado={false} ancho="38%" conDetalle />
+            </GrupoDeAjustes>
 
-          <div className="mt-8 flex flex-col gap-3">
-            <Skeleton className="h-6 w-36" />
-            <Prose>
-              <div className="flex flex-col gap-4">
-                <Skeleton className="h-[13.5rem] w-full rounded-[var(--radius-tarjeta)]" />
-                <Skeleton className="h-36 w-full rounded-[var(--radius-tarjeta)]" />
-                <Skeleton className="h-12 w-full rounded-lg sm:ml-auto sm:w-32" />
+            <section className={ajustes.grupo} aria-hidden>
+              <h2 className={CLASE_ROTULO}>Tus zonas</h2>
+              <Skeleton className="mb-[14px] h-[34px] w-full rounded-[9px] lg:hidden" />
+              <Skeleton className="mb-3 h-[10px] w-full rounded-[3px]" />
+              <div className={CLASE_LISTA}>
+                {Array.from({ length: 8 }, (_, i) => (
+                  <div key={i} className={z.zona}>
+                    <Skeleton className="h-6 w-[34px] rounded-[6px]" />
+                    <Skeleton className="h-[13px] w-3/5" />
+                    <Skeleton className="h-[13px] w-20" />
+                  </div>
+                ))}
               </div>
-            </Prose>
-          </div>
+            </section>
+          </GruposDeAjustes>
+          <span className="sr-only" role="status">
+            Cargando tus zonas…
+          </span>
         </Page>
       </Cielo>
     </Pantalla>

@@ -14,63 +14,60 @@
  *     reloj» (a la ayuda de cómo importarlo) y «Subir actividad» (abre la hoja
  *     de subida en Actividades, `?subir=1`).
  *
+ * Con la base de iPhone (23-dic-2026) son dos grupos lisos de filas, como el
+ * resto de Ajustes: «Tu reloj» (la fila «Conexión automática» con su estado,
+ * «Pronto», a la derecha, y la explicación en el pie) y «Mientras tanto».
+ * Antes era una tarjeta de vidrio con el título en la fuente gruesa.
+ *
  * Solo pinta: no lee nada.
  */
 import { Download, Upload, Watch } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { CLASE_LISTA, CLASE_ROTULO, FilaDeAjustes } from "@/components/cuenta/lista-de-ajustes";
+import k from "@/components/cuenta/ajustes.module.css";
+import v from "@/components/cuenta/subpantallas.module.css";
+import { ContenidoDeFila, FilaDeAjustes, GrupoDeAjustes, GruposDeAjustes } from "@/components/cuenta/lista-de-ajustes";
 
 export function RelojAMano({ enlazadoAntes }: { enlazadoAntes: boolean }) {
   return (
-    <div className="flex flex-col gap-6">
-      <section aria-labelledby="reloj-a-mano-titulo" className="vidrio relleno-tarjeta flex flex-col gap-3">
-        <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[color:var(--color-surface-2)] text-[color:var(--color-fg-muted)]">
-            <Watch className="size-5" strokeWidth={1.75} aria-hidden />
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2
-                id="reloj-a-mano-titulo"
-                className="text-[length:var(--fs-6)] font-extrabold leading-tight tracking-[-0.01em] text-[color:var(--color-fg)]"
-              >
-                Conexión automática
-              </h2>
-              <Badge tone="neutral">Pronto</Badge>
-            </div>
-            <p className="text-[length:var(--fs-4)] leading-relaxed text-[color:var(--color-fg-muted)]">
-              Estamos terminando el alta con intervals.icu. Cuando esté, conectarás tu reloj una vez y tus entrenos
-              llegarán solos. Hasta entonces, nada se manda ni se trae solo.
-            </p>
-            {enlazadoAntes ? (
-              <p className="text-[length:var(--fs-4)] leading-relaxed text-[color:var(--color-fg-muted)]">
-                Tu enlace de antes con intervals.icu está en pausa: ahora mismo no manda ni trae nada.
-              </p>
-            ) : null}
-          </div>
+    <GruposDeAjustes>
+      <GrupoDeAjustes
+        id="reloj-a-mano-titulo"
+        titulo="Tu reloj"
+        pie={
+          <>
+            Estamos terminando el alta con intervals.icu. Cuando esté, conectarás tu reloj una vez y tus entrenos
+            llegarán solos. Hasta entonces, nada se manda ni se trae solo.
+            {enlazadoAntes ? " Tu enlace de antes con intervals.icu está en pausa: ahora mismo no manda ni trae nada." : null}
+          </>
+        }
+      >
+        {/* No lleva a ninguna parte: no es un enlace ni tiene chevron. */}
+        <div className={k.fila} data-color="noche">
+          <ContenidoDeFila
+            icono={Watch}
+            titulo="Conexión automática"
+            chevron={false}
+            derecha={<span className={v.chip}>Pronto</span>}
+          />
         </div>
-      </section>
+      </GrupoDeAjustes>
 
-      <section aria-labelledby="reloj-a-mano-mientras">
-        <h2 id="reloj-a-mano-mientras" className={CLASE_ROTULO}>
-          Mientras tanto
-        </h2>
-        <div className={CLASE_LISTA}>
-          <FilaDeAjustes
-            href="/ayuda/reloj"
-            icono={Download}
-            titulo="Descargar para mi reloj"
-            detalle="Cada entreno, en .FIT o .ZWO con tus zonas"
-          />
-          <FilaDeAjustes
-            href="/actividades?subir=1"
-            icono={Upload}
-            titulo="Subir actividad"
-            detalle="Tu .FIT se casa con su sesión"
-          />
-        </div>
-      </section>
-    </div>
+      <GrupoDeAjustes id="reloj-a-mano-mientras" titulo="Mientras tanto">
+        <FilaDeAjustes
+          href="/ayuda/reloj"
+          icono={Download}
+          color="azul"
+          titulo="Descargar para mi reloj"
+          detalle="Cada entreno, en .FIT o .ZWO con tus zonas"
+        />
+        <FilaDeAjustes
+          href="/actividades?subir=1"
+          icono={Upload}
+          color="verde"
+          titulo="Subir actividad"
+          detalle="Tu .FIT se casa con su sesión"
+        />
+      </GrupoDeAjustes>
+    </GruposDeAjustes>
   );
 }

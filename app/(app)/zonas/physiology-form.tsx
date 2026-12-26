@@ -2,14 +2,25 @@
 
 import { LIMITE_RITMO } from "@/lib/athlete/limites";
 import { useActionState, useState, useTransition } from "react";
-import { CheckCircle2, AlertCircle } from "lucide-react";
+
+import { conDosPuntos } from "./ritmo";
 
 import { Button } from "@/components/ui/button";
-import { inputClassName } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { CLASE_LISTA, CLASE_ROTULO } from "@/components/cuenta/lista-de-ajustes";
+import { GuardarEnLaBarra } from "@/components/cuenta/accion-de-barra";
+import {
+  GrupoDeAjustes,
+  piezasDeFila as f,
+  piezasDeFormulario as c,
+  aLaVista,
+} from "@/components/cuenta/lista-de-ajustes";
+import s from "@/components/cuenta/ajustes.module.css";
 import { RANGOS } from "@/lib/athlete/rangos-fisiologicos";
 import { retirarPropuestaDeUmbral, saveAthletePhysiology, type SaveResult } from "./actions";
+import z from "./zonas.module.css";
+
+/** El `id` del formulario: el «Guardar» de la barra de arriba lo envía. */
+const FORMULARIO = "umbrales";
 
 function formatSecondsToMmSs(secs: number | null): string {
   if (secs == null || !Number.isFinite(secs)) return "";
@@ -74,32 +85,46 @@ export function PhysiologyForm({
   initial,
   pendientes,
   bodyWeightKg,
+  entrenador,
 }: {
   initial: PhysiologyInitial;
   /** `null` = no se han podido leer. */
   pendientes: PropuestaPendiente[] | null;
   bodyWeightKg: number | null;
+  /** El nombre de su entrenador, si se sabe: lo dice el pie del primer grupo. */
+  entrenador?: string | null;
 }) {
-  const [state, formAction] = useActionState<SaveResult | null, FormData>(
+  const [state, formAction, guardando] = useActionState<SaveResult | null, FormData>(
     saveAthletePhysiology,
     null,
   );
   const [retirando, retirar] = useTransition();
   const [errorRetirar, setErrorRetirar] = useState<string | null>(null);
+  // «Tocado» mientras no llegue otra respuesta del servidor: se apunta CON qué
+  // respuesta se tocó, y al cambiar esta (se ha guardado) deja de estarlo solo.
+  const [tocadoCon, setTocadoCon] = useState<SaveResult | null | undefined>(undefined);
+  const tocado = tocadoCon !== undefined && tocadoCon === state;
   const filasPendientes = (pendientes ?? [])
     .map((p) => ({ id: p.disciplineId, texto: describirPendiente(p, bodyWeightKg) }))
     .filter((t): t is { id: number; texto: string } => t.texto != null);
+  const hayRespuesta = state != null;
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
-      {/* Dos grupos, como las listas de Ajustes: lo que fija el
-          entrenador (y aquí solo se le PROPONE) y el pulso, que es del atleta.
-          Cada fila: el nombre a la izquierda y un campo compacto con su unidad
-          a la derecha. En vez de repetir «Lo fija tu entrenador» bajo tres
-          campos, lo dice el rótulo del grupo una vez. (26-oct-2026: antes eran
-          cinco cajas a todo el ancho con una frase debajo de cada una, más de
-          una pantalla de móvil para cinco cifras.) */}
-      <Grupo titulo="Los fija tu entrenador">
+    <form id={FORMULARIO} action={formAction} onInput={() => setTocadoCon(state)} className="contents">
+      {/* «Guardar», arriba a la derecha como en iOS: con el teclado abierto el
+          botón del pie queda debajo; este no se tapa nunca. Gris hasta que se
+          toca un campo. */}
+      <GuardarEnLaBarra form={FORMULARIO} guardando={guardando} desactivado={!tocado} />
+
+      {/* Dos grupos, como en la maqueta: lo que fija el entrenador (y aquí
+          solo se le PROPONE) y el pulso, que es del atleta. Cada fila: el
+          nombre a la izquierda y el campo, sin caja, con su unidad a la
+          derecha. */}
+      <GrupoDeAjustes
+        id="umbrales-entrenador"
+        titulo="Los fija tu entrenador"
+        pie={`Puedes proponerle otro: tus zonas cambian cuando ${entrenador ?? "tu entrenador"} lo acepte.`}
+      >
         <FilaDeUmbral
           name="ftp_watts"
           etiqueta="FTP"
@@ -126,13 +151,47 @@ export function PhysiologyForm({
           defaultValue={formatSecondsToMmSs(initial.css_swim_s_per_100m)}
           unidad="/100 m"
         />
-      </Grupo>
+      </GrupoDeAjustes>
 
-      <Grupo titulo="Tu pulso">
+      {pendientes === null && (
+        <p className={cn(s.pie, "text-[color:var(--color-warning-text)]!")}>
+          No hemos podido comprobar si tienes propuestas pendientes con tu entrenador.
+        </p>
+      )}
+      {filasPendientes.length > 0 && (
+        <GrupoDeAjustes
+          id="umbrales-pendientes"
+          titulo="Pendiente de que lo revise"
+          pie={errorRetirar ? <span role="alert" className="text-[color:var(--color-danger-text)]">{errorRetirar}</span> : undefined}
+        >
+          {filasPendientes.map((p) => (
+            <div key={p.id} className={s.fila}>
+              <span className={f.texto}>
+                <span className={f.titulo}>{p.texto}</span>
+              </span>
+              <button
+                type="button"
+                disabled={retirando}
+                onClick={() =>
+                  retirar(async () => {
+                    const r = await retirarPropuestaDeUmbral(p.id);
+                    setErrorRetirar(r.ok ? null : r.error);
+                  })
+                }
+                className={cn(z.retirar, "pulsable")}
+              >
+                Retirar
+              </button>
+            </div>
+          ))}
+        </GrupoDeAjustes>
+      )}
+
+      <GrupoDeAjustes id="umbrales-pulso" titulo="Tu pulso">
         <FilaDeUmbral
           name="threshold_hr"
           etiqueta="FC umbral"
-          deporte="La que aguantas ~1 h"
+          deporte="La que aguantas una hora"
           tipo="numero"
           defaultValue={initial.threshold_hr != null ? String(initial.threshold_hr) : ""}
           placeholder="Añadir"
@@ -149,105 +208,49 @@ export function PhysiologyForm({
           unidad="lpm"
           rango={RANGOS.fcMaxima}
         />
-      </Grupo>
+      </GrupoDeAjustes>
 
-      {pendientes === null && (
-        <p className="text-xs text-[color:var(--color-warning-text)]">
-          No hemos podido comprobar si tienes propuestas pendientes con tu
-          entrenador.
-        </p>
-      )}
-      {filasPendientes.length > 0 && (
-        <div className="flex flex-col gap-1.5 text-sm text-[color:var(--color-fg-muted)] sm:max-w-[var(--layout-measure-desc)]">
-          <p>Pendiente de que tu entrenador lo revise:</p>
-          <ul className="flex flex-col gap-1">
-            {filasPendientes.map((f) => (
-              <li key={f.id} className="flex items-center justify-between gap-3">
-                <span>{f.texto}</span>
-                <button
-                  type="button"
-                  disabled={retirando}
-                  onClick={() =>
-                    retirar(async () => {
-                      const r = await retirarPropuestaDeUmbral(f.id);
-                      setErrorRetirar(r.ok ? null : r.error);
-                    })
-                  }
-                  className="pulsable min-h-11 shrink-0 px-3 font-semibold text-[color:var(--color-fg)] underline underline-offset-4"
-                >
-                  Retirar
-                </button>
-              </li>
+      {/* El pie: el botón y lo que ha pasado. En el móvil el botón solo sale
+          al tocar un campo o al llegar una respuesta (`zonas.module.css`). */}
+      <div className={cn(c.acciones, z.pie)} data-quieto={tocado || guardando || hayRespuesta ? undefined : ""}>
+        <Button
+          type="submit"
+          variant="brand"
+          size="lg"
+          loading={guardando}
+          className={cn("w-full lg:w-auto", !tocado && !guardando && "max-lg:hidden")}
+        >
+          {guardando ? "Guardando…" : "Guardar"}
+        </Button>
+        <div className={z.avisos}>
+          {state?.ok === true && state.blocked === 0 && (
+            <p ref={aLaVista} role="status" className={c.estado} data-tono="hecho">
+              {resumenGuardado(state)}
+            </p>
+          )}
+          {state?.ok === true &&
+            state.avisos.map((aviso) => (
+              <p key={aviso} role="status" className={c.estado} data-tono="aviso">
+                {aviso}
+              </p>
             ))}
-          </ul>
-          {errorRetirar && (
-            <p role="alert" className="text-[color:var(--color-danger-text)]">
-              {errorRetirar}
+          {/* Guardar los umbrales y recalcular el TSS son dos cosas distintas.
+              Si la escritura del TSS se queda a cero se dice, con su tono
+              propio: lo primero sí funcionó, lo segundo no, y no es culpa de
+              los datos del atleta. */}
+          {state?.ok === true && state.blocked > 0 && (
+            <p ref={aLaVista} role="status" className={c.estado} data-tono="aviso">
+              Frecuencia cardiaca guardada, pero el TSS no se pudo escribir en {state.blocked}{" "}
+              {state.blocked === 1 ? "actividad" : "actividades"}. Es un problema de permisos de la aplicación, no
+              de tus datos: avisa a tu entrenador.
+            </p>
+          )}
+          {state?.ok === false && (
+            <p ref={aLaVista} role="alert" className={c.estado} data-tono="error">
+              {state.error}
             </p>
           )}
         </div>
-      )}
-
-      {state?.ok === true && state.blocked === 0 && (
-        <div className="flex items-center gap-2 rounded-md border border-[color:var(--color-success)]/30 bg-[color:var(--color-success)]/10 px-3 py-2 text-sm text-[color:var(--color-success-text)]">
-          <CheckCircle2 className="size-4" aria-hidden />
-          <span className="sm:max-w-[var(--layout-measure-desc)]">
-            {resumenGuardado(state)}
-          </span>
-        </div>
-      )}
-      {state?.ok === true &&
-        state.avisos.map((aviso) => (
-          <div
-            key={aviso}
-            className="flex items-start gap-2 rounded-md border border-[color:var(--color-warning)]/30 bg-[color:var(--color-warning)]/10 px-3 py-2 text-sm text-[color:var(--color-warning-text)]"
-          >
-            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span className="sm:max-w-[var(--layout-measure-desc)]">{aviso}</span>
-          </div>
-        ))}
-      {/* Guardar los umbrales y recalcular el TSS son dos cosas distintas, y
-          antes las dos salían en verde pasara lo que pasara. Si la escritura
-          del TSS se queda a cero se dice, con su tono propio: lo primero sí
-          funcionó, lo segundo no, y no es culpa de los datos del atleta. */}
-      {state?.ok === true && state.blocked > 0 && (
-        <div className="flex items-start gap-2 rounded-md border border-[color:var(--color-warning)]/30 bg-[color:var(--color-warning)]/10 px-3 py-2 text-sm text-[color:var(--color-warning-text)]">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {/* 60ch sobre el texto, no sobre la caja: el aviso son ~155
-              caracteres y el `<Prose>` que la página pone alrededor mide 708px
-              reales, donde a un `text-sm` le caben ~100 por línea. El `ch`
-              solo cuenta caracteres bien si vive donde vive el texto — ver la
-              nota larga de `page.tsx`. */}
-          <span className="sm:max-w-[var(--layout-measure-desc)]">
-            Frecuencia cardiaca guardada, pero el TSS no se pudo escribir en{" "}
-            {state.blocked}{" "}
-            {state.blocked === 1 ? "actividad" : "actividades"}. Es un problema
-            de permisos de la aplicación, no de tus datos — avisa a tu
-            entrenador.
-          </span>
-        </div>
-      )}
-      {state?.ok === false && (
-        <div className="flex items-center gap-2 rounded-md border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger)]/10 px-3 py-2 text-sm text-[color:var(--color-danger-text)]">
-          <AlertCircle className="size-4" aria-hidden />
-          {/* El mensaje viene de la acción de servidor y puede tener el largo
-              que quiera, así que se envuelve para poder acotarlo: un texto
-              suelto dentro de un flex es un ítem anónimo y no admite clase.
-              Envolverlo no mueve nada —un ítem anónimo ya se comporta como
-              ítem de flex— y a cambio deja de poder pasarse de 90 caracteres
-              cuando la acción devuelva un motivo largo. */}
-          <span className="sm:max-w-[var(--layout-measure-desc)]">
-            {state.error}
-          </span>
-        </div>
-      )}
-
-      {/* A todo el ancho en móvil (al alcance del pulgar); a la derecha desde
-          640. En oro: es el gesto principal de la pantalla (Amanecer). */}
-      <div className="flex pt-1 sm:justify-end">
-        <Button type="submit" variant="oro" size="lg" formAware className="w-full sm:w-auto">
-          Guardar
-        </Button>
       </div>
     </form>
   );
@@ -272,21 +275,11 @@ function resumenGuardado(state: Extract<SaveResult, { ok: true }>): string {
   return `${partes.join(". ")}.`;
 }
 
-/** Un grupo de filas con su rótulo, en la tarjeta de vidrio de Ajustes (`components/cuenta/lista-de-ajustes.tsx`). */
-function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
-  return (
-    <fieldset className="min-w-0">
-      <legend className={CLASE_ROTULO}>{titulo}</legend>
-      <div className={CLASE_LISTA}>{children}</div>
-    </fieldset>
-  );
-}
-
 /**
- * Una fila: nombre y deporte a la izquierda, el campo con su unidad a la
- * derecha. El `id` es la diana de los enlaces «Añadir mi FTP» de las tablas
- * vacías (`zones-table.tsx`), y `scroll-mt-24` deja el campo a la vista bajo la
- * cabecera al saltar a él.
+ * Una fila: nombre y deporte a la izquierda, el campo sin caja con su unidad a
+ * la derecha. Toda la fila es la etiqueta del campo: tocarla en cualquier
+ * parte lo enfoca. El `id` es la diana de los enlaces «Añadir mi FTP» de las
+ * zonas vacías (`zones-table.tsx`).
  */
 function FilaDeUmbral({
   name,
@@ -308,41 +301,36 @@ function FilaDeUmbral({
   unidad: string;
 }) {
   return (
-    <label className="flex min-h-14 items-center gap-3 px-4 py-2.5">
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">{etiqueta}</span>
-        {/* Dos líneas: «La más alta que has visto» son ~150 px y a 360 de
-            ventana quedan ~146 al lado del campo; cortada no se entiende. */}
-        <span className="line-clamp-2 text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]">{deporte}</span>
+    <label className={cn(s.fila, "cursor-text")}>
+      <span className={f.texto}>
+        <span className={f.titulo}>{etiqueta}</span>
+        <span className={f.detalle}>{deporte}</span>
       </span>
-      {/* El campo del handoff (`inputClassName`), con la unidad dentro a la
-          derecha. Vacío, enseña «Añadir» y esconde la unidad: «— lpm» en gris
+      {/* Vacío, enseña «Añadir» y esconde la unidad: «lpm» sola en gris
           parecía un valor. */}
-      <span className="relative w-[8.5rem] shrink-0">
-        <input
-          id={name}
-          name={name}
-          defaultValue={defaultValue}
-          {...(tipo === "numero"
-            ? { type: "number", inputMode: "numeric" as const, step: "1", min: String(rango?.min ?? 0), ...(rango ? { max: String(rango.max) } : {}), placeholder }
-            : { type: "text", inputMode: "numeric" as const, pattern: "[0-9]{1,2}:[0-9]{2}", placeholder: "mm:ss", maxLength: LIMITE_RITMO })}
-          style={{ "--hueco-unidad": `calc(${unidad.length * 0.75}ch + 22px)` } as React.CSSProperties}
-          className={cn(
-            inputClassName,
-            "peer scroll-mt-24 pr-[var(--hueco-unidad)] text-right font-medium placeholder:font-normal",
-            tipo === "numero" && "placeholder-shown:pr-3.5",
-            "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
-          )}
-        />
-        <span
-          className={cn(
-            "pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[length:var(--fs-2)] text-[color:var(--color-fg-muted)]",
-            tipo === "numero" && "peer-placeholder-shown:hidden",
-          )}
-        >
-          {unidad}
-        </span>
-      </span>
+      <input
+        id={name}
+        name={name}
+        defaultValue={defaultValue}
+        autoComplete="off"
+        enterKeyHint="done"
+        {...(tipo === "numero"
+          ? { type: "number", inputMode: "numeric" as const, step: "1", min: String(rango?.min ?? 0), ...(rango ? { max: String(rango.max) } : {}), placeholder }
+          : {
+              type: "text",
+              inputMode: "numeric" as const,
+              pattern: "[0-9]{1,2}:[0-9]{2}",
+              placeholder: "mm:ss",
+              maxLength: LIMITE_RITMO,
+              onInput: (e: React.FormEvent<HTMLInputElement>) => {
+                const campo = e.currentTarget;
+                const puesto = conDosPuntos(campo.value);
+                if (puesto !== campo.value) campo.value = puesto;
+              },
+            })}
+        className={cn(c.campo, c.cifra, z.campoCorto, "peer")}
+      />
+      <span className={cn(c.unidad, z.unidadCorta, tipo === "numero" && "peer-placeholder-shown:hidden")}>{unidad}</span>
     </label>
   );
 }

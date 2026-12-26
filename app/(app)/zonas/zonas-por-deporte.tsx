@@ -5,6 +5,10 @@ import { useState, type ReactNode } from "react";
 import { Deck } from "@/components/layout/layouts";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 import { cn } from "@/lib/utils";
+import k from "@/components/cuenta/ajustes.module.css";
+import { EntradaDeTrazos } from "@/components/forma/entrada-de-trazos";
+
+import z from "./zonas.module.css";
 
 /**
  * Las tablas de zonas, una por deporte. En móvil y tablet, UNA a la vista con
@@ -32,12 +36,12 @@ export function ZonasPorDeporte({
   const [activo, setActivo] = useState(inicial);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div>
       {deportes.length > 1 && (
         <SelectorSegmentado
           etiqueta="Deporte"
           idPanel="zonas"
-          className="lg:hidden"
+          className={cn(z.selector, "lg:hidden")}
           opciones={deportes.map((d) => ({ id: d.id, etiqueta: d.nombre }))}
           valor={activo}
           onCambio={setActivo}
@@ -46,17 +50,21 @@ export function ZonasPorDeporte({
 
       <Deck>
         {deportes.map((d) => (
-          <div
+          <EntradaDeTrazos
+            como="div"
             key={d.id}
+            // Dibujado por defecto; el fundido solo al cambiar de deporte, y
+            // solo si va a correr (`.panel` del kit).
+            activa={activo === d.id}
             id={`zonas-${d.id}`}
             role="tabpanel"
             aria-labelledby={deportes.length > 1 ? `zonas-tab-${d.id}` : undefined}
             // `self-start`: cada tarjeta mide lo suyo y no se estira a la más
             // alta de su fila (Ciclismo lleva los W/kg y es la más alta).
-            className={cn("self-start", activo === d.id ? "aparecer" : "max-lg:hidden")}
+            className={cn("self-start", k.panel, activo !== d.id && "max-lg:hidden")}
           >
             {d.contenido}
-          </div>
+          </EntradaDeTrazos>
         ))}
       </Deck>
     </div>

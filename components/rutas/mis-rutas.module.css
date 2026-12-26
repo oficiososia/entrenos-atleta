@@ -1,233 +1,28 @@
 /*
- * «MIS RUTAS» (`/rutas`, `/rutas/nueva`, `/rutas/[id]`, `/rutas/comparar`):
- * la forma de sus piezas. El material es el global (UN concepto, UN sitio):
- * `.vidrio` + `.concentrica` en las tarjetas, `.rotulo` en sus títulos,
- * `casillaClassName` en los chips, `<Button>` y `inputClassName` en los
- * controles. Aquí solo la forma: rejillas, la tabla densa y sus celdas.
+ * «MIS RUTAS»: lo que queda de su hoja de antes de la base de iPhone
+ * (23-dic-2026): la tira de horas y las tablas densas de `/rutas/[id]` y
+ * `/rutas/comparar`, ya con la base nueva (marco liso, cifras `tabular-nums`,
+ * solo tokens; la lluvia en `--color-info-text`, lo seco con la raya verde).
  *
- * Sin `tabular-nums` (regla de «El tiempo», ENCARGO-6). La lluvia en
- * `--color-info-text`, lo seco con la raya verde de la tira de horas.
+ * Lo demás de «Mis rutas» está en el kit de Ajustes y en
+ * `rutas-ajustes.module.css`. Las pantallas de un segmento tienen lo suyo en
+ * `components/segmentos/segmentos-ajustes.module.css`.
  */
 
-/* ───────────────────────────── Cabecera de pantalla (sobre el cielo) */
-
-/* La cabecera de marca (`.cabecera-marca`, barrido del 21-dic). */
-.cabecera {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 20px 18px 18px;
-  color: var(--cielo-tx);
-}
-
-.titular {
-  margin: 0;
-  font-family: var(--font-titulos);
-  font-size: var(--fs-display-xl);
-  line-height: 1.02;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
-.titularRuta {
-  margin: 0;
-  font-family: var(--font-titulos);
-  font-size: var(--fs-display);
-  line-height: 1.05;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-
-.meta {
-  margin: 0;
-  font-size: var(--fs-4);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.9;
-}
-
-.volver {
-  margin: -12px 0 4px -8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: var(--touch);
-  align-self: flex-start;
-  padding: 0 12px 0 4px;
-  border-radius: var(--radio-boton);
-  font-size: var(--fs-4);
-  font-weight: 500;
-  color: var(--cielo-tx);
-  text-decoration: none;
-}
-
-.acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.columna {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
-/* ───────────────────────────── La lista */
-
-/*
- * La lista de rutas lleva un ⋯ en cada fila y su menú se abre FUERA de la
- * tarjeta (hacia arriba): la lista común recorta lo que se sale
- * (`overflow: hidden`, para redondear sus filas) y se comía el menú de las
- * primeras filas. Aquí no recorta; las esquinas del enlace de la primera y la
- * última fila se redondean a mano.
- */
-.listaConMenu {
-  overflow: visible;
-}
-
-.listaConMenu > :first-child .filaEnlace {
-  border-top-left-radius: var(--radio-tarjeta);
-}
-
-.listaConMenu > :last-child .filaEnlace {
-  border-bottom-left-radius: var(--radio-tarjeta);
-}
-
-.filaRuta {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.filaEnlace {
-  flex: 1;
-  min-width: 0;
-  text-decoration: none;
-  color: inherit;
-}
-
-.etiquetaRecta {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: var(--radio-pequeno);
-  background: var(--color-surface-2);
-  font-size: var(--fs-1);
-  font-weight: 600;
-  color: var(--color-fg-muted);
-  vertical-align: 1px;
-}
-
-.aviso {
-  margin: 0;
-  padding: 14px 16px;
-  font-size: var(--fs-4);
-  color: var(--color-fg-muted);
-}
-
-.error {
-  margin: 0;
-  font-size: var(--fs-4);
-  color: var(--color-danger-text);
-}
-
-/* ───────────────────────────── Nueva ruta */
-
-.tarjeta {
-  --relleno: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-
-.linea {
-  margin: 0;
-  font-size: var(--fs-4);
-  color: var(--color-fg-muted);
-}
-
-.fichero {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.medida {
-  margin: 0;
-  font-size: var(--fs-4);
-  font-weight: 600;
-  color: var(--color-fg);
-}
-
-.pueblos {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.pueblo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--control-chip);
-  padding-left: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radio-control);
-  font-size: var(--fs-4-5);
-  color: var(--color-fg);
-}
-
-.puebloNumero {
-  min-width: 18px;
-  font-size: var(--fs-3);
-  font-weight: 700;
-  color: var(--color-fg-subtle);
-}
-
-.puebloNombre {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-/* ───────────────────────────── Controles del día */
-
-.controles {
-  --relleno: 12px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px 12px;
-  min-width: 0;
-}
-
-.controlAncho {
-  grid-column: 1 / -1;
-}
+/* ───────────────────────────── Los días y la tira de la hora de salida */
 
 .diasPista {
   gap: 6px;
   padding: 2px 0;
 }
 
-/* ───────────────────────────── La tira de la hora de salida */
-
 .horasPista {
   gap: 4px;
   padding: 2px 0;
 }
 
+/* Con la base de iPhone (23-dic-2026): lisa, sin borde, sobre el fondo de la
+ * pantalla. La elegida, con el filo del acento; la mejor, con su tinte. */
 .hora {
   position: relative;
   flex: 0 0 auto;
@@ -238,23 +33,27 @@
   gap: 2px;
   width: 44px;
   min-height: 52px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radio-control);
+  border: 0;
+  border-radius: var(--radio-chip);
   background: var(--color-surface);
-  font-size: var(--fs-4);
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--color-fg);
+  cursor: pointer;
 }
 
-.hora[aria-pressed="true"] {
-  border-color: var(--color-brand-solid);
-  box-shadow: inset 0 0 0 1px var(--color-brand-solid);
+.hora:disabled {
+  cursor: default;
 }
 
 .hora[data-mejor] {
-  background: var(--color-brand-solid);
-  border-color: var(--color-brand-solid);
-  color: var(--color-brand-fg);
+  background: var(--color-acento-tinte);
+  color: var(--color-acento-texto);
+}
+
+.hora[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--color-acento-texto);
 }
 
 .hora[data-estado="pasada"],
@@ -265,7 +64,7 @@
 .horaMarca {
   display: inline-flex;
   height: 16px;
-  font-size: var(--fs-1);
+  font-size: 12px;
   font-weight: 600;
   line-height: 16px;
   color: var(--color-fg-subtle);
@@ -286,41 +85,46 @@
 
 /* ───────────────────────────── Tablas densas */
 
+/* Con la base de iPhone (23-dic-2026): el marco es una tarjeta lisa (radio de
+ * tarjeta, sin vidrio, sin sombra ni borde); la cabecera, en el gris y el
+ * cuerpo de un rótulo (13, sin versalitas); los filetes, los de las listas. */
 .marco {
-  --relleno: 4px;
   min-width: 0;
   overflow-x: auto;
+  padding: 4px 6px;
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-surface);
 }
 
 .tabla {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--fs-4);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
   color: var(--color-fg);
 }
 
 .tabla th,
 .tabla td {
-  padding: 7px 6px;
+  padding: 9px 5px;
   text-align: left;
   vertical-align: middle;
   white-space: nowrap;
 }
 
 .tabla thead th {
-  font-size: var(--fs-1);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 400;
   color: var(--color-fg-subtle);
 }
 
-.tabla tbody tr + tr > * {
-  border-top: 1px solid var(--color-border-subtle);
+.tabla tbody tr + tr > *,
+.tabla thead + tbody tr:first-child > * {
+  border-top: 0.5px solid var(--filete, var(--color-border));
 }
 
 .tabla tbody th {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* La raya de lo seco y el tinte de la lluvia, como la tira de horas. */
@@ -333,7 +137,7 @@
 }
 
 .resumen {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .resumen td,
@@ -348,8 +152,8 @@
 
 .sub {
   display: block;
-  font-size: var(--fs-1);
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--color-fg-subtle);
 }
 
@@ -408,13 +212,14 @@
 /* La columna elegida (sentido) o la fila mejor (comparativa). */
 .mejor {
   display: inline-block;
-  margin-left: 4px;
-  padding: 0 5px;
-  border-radius: var(--radio-pequeno);
-  background: var(--color-brand-solid);
-  color: var(--color-brand-fg);
-  font-size: var(--fs-1);
-  font-weight: 700;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--color-acento-tinte);
+  color: var(--color-acento-texto);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
   vertical-align: 1px;
@@ -435,9 +240,8 @@
 }
 
 .botonColumna[aria-pressed="true"] {
-  color: var(--color-fg);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  font-weight: 600;
+  color: var(--color-acento-texto);
 }
 
 /* La comparativa: el nombre de la ruta en su fila, encima de sus datos. */
@@ -451,7 +255,11 @@
   border-top: 0;
 }
 
+/* El nombre abre la ruta: su diana, de 44. */
 .filaNombre a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: inherit;
 }
 
@@ -460,18 +268,15 @@
   transition: opacity 150ms;
 }
 
+/* El pie de datos de otros: la frase gris del kit (`CLASE_PIE`), con aire
+ * encima porque no cuelga de una tarjeta. */
 .pie {
   margin: 0;
-  padding: 0 4px;
-  font-size: var(--fs-1);
-  color: var(--color-fg-subtle);
+  padding-top: 16px;
 }
 
 .pie a {
   color: inherit;
-}
-
-/* El hueco del mapa de la fase 2: hoy no ocupa nada. */
-.mapa:empty {
-  display: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

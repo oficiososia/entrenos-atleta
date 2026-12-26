@@ -6,6 +6,9 @@ import { Cielo } from "@/components/layout/cielo";
 import { Pantalla } from "@/components/layout/transiciones";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
 import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
+import { CLASE_LISTA, CLASE_PIE, CLASE_SECCION, GruposDeAjustes } from "@/components/cuenta/lista-de-ajustes";
+import v from "@/components/cuenta/subpantallas.module.css";
+import { cn } from "@/lib/utils";
 
 import { VolverALaSesion } from "./volver";
 
@@ -27,97 +30,115 @@ export const metadata: Metadata = {
  *    `lib/publish/fichero-entreno.ts` en entrenos-online).
  *  · Zwift: la carpeta de entrenos propios del ordenador.
  *
+ * Con la base de iPhone (23-dic-2026), como la Guía (`app/(app)/ayuda/page.tsx`):
+ * cada plataforma es un título de sección con su tarjeta lisa; dentro, el
+ * texto en 15/22 y los pasos como filas con su número; la letra pequeña (lo
+ * que no está probado), en el pie gris de la tarjeta.
+ *
  * Sin datos del atleta: no lee nada.
  */
 function Paso({ n, children }: { n: number; children: ReactNode }) {
   return (
-    <li className="flex gap-3">
-      <span
-        aria-hidden
-        className="grid size-7 shrink-0 place-items-center rounded-full bg-[color:var(--color-surface-2)] text-[length:var(--fs-3)] font-bold text-[color:var(--color-fg-muted)]"
-      >
+    <li className={v.pasoLeido}>
+      <span aria-hidden className={v.numero}>
         {n}
       </span>
-      <span className="min-w-0 pt-0.5">{children}</span>
+      <span>{children}</span>
     </li>
   );
 }
 
-function Tarjeta({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {
+/** Los pasos numerados: sus filetes arrancan donde el texto, no bajo el número. */
+function Pasos({ children }: { children: ReactNode }) {
+  return <ol className={cn(v.subfilas, v.conNumero)}>{children}</ol>;
+}
+
+function Tarjeta({ id, titulo, pie, children }: { id: string; titulo: string; pie?: ReactNode; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`reloj-${id}`} className="vidrio relleno-tarjeta flex scroll-mt-4 flex-col gap-3">
-      <h2 id={`reloj-${id}`} className="text-[length:var(--fs-6)] font-extrabold text-[color:var(--color-fg)]">
+    <section id={id} aria-labelledby={`reloj-${id}`} className={v.apartado}>
+      <h2 id={`reloj-${id}`} className={CLASE_SECCION}>
         {titulo}
       </h2>
-      <div className="flex flex-col gap-3 text-[length:var(--fs-5)] leading-relaxed text-[color:var(--color-fg)]">{children}</div>
+      <div className={CLASE_LISTA}>{children}</div>
+      {pie ? <p className={CLASE_PIE}>{pie}</p> : null}
     </section>
   );
 }
 
-const CARPETA = "whitespace-nowrap rounded-md bg-[color:var(--color-surface-2)] px-1.5 py-0.5 font-mono text-[0.9em]";
+function Carpeta({ children }: { children: ReactNode }) {
+  return <span className={v.codigo}>{children}</span>;
+}
 
 export default function AyudaDelRelojPage() {
   return (
     <Pantalla entrada="escalonada">
       <Cielo alto="corto">
         <Page>
-          <EntradaEscalonada className="flex flex-col gap-6 lg:max-w-[calc((100%-16px)*2/3)]">
+          <EntradaEscalonada className="contents">
             <CabeceraDeAjustes
               vuelta={<VolverALaSesion />}
               titulo="Cómo importar el entreno"
               descripcion="El fichero que bajas en «Descargar para mi reloj», paso a paso."
             />
 
-            <Tarjeta id="garmin" titulo="Garmin (.FIT)">
-              <p>
-                Garmin Connect no deja subir un entreno desde un fichero: su importación es para actividades. Se pasa al
-                reloj por cable.
-              </p>
-              <ol className="flex flex-col gap-3">
-                <Paso n={1}>Conecta el reloj al ordenador con su cable USB.</Paso>
-                <Paso n={2}>
-                  Abre la unidad del reloj y entra en <span className={CARPETA}>GARMIN › NewFiles</span>.
-                </Paso>
-                <Paso n={3}>Copia ahí el .FIT y expulsa el reloj antes de desconectarlo.</Paso>
-                <Paso n={4}>Búscalo en los entrenos del reloj (el menú cambia según el modelo).</Paso>
-              </ol>
-              <p className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
-                No lo hemos probado en todos los modelos. Si no aparece, hay relojes que lo quieren en{" "}
-                <span className={CARPETA}>GARMIN › Workouts</span>. Un reloj que no se abre como unidad en el ordenador no
-                sirve para este camino.
-              </p>
-            </Tarjeta>
+            <GruposDeAjustes>
+              <Tarjeta
+                id="garmin"
+                titulo="Garmin (.FIT)"
+                pie={
+                  <>
+                    No lo hemos probado en todos los modelos. Si no aparece, hay relojes que lo quieren en{" "}
+                    <Carpeta>GARMIN › Workouts</Carpeta>. Un reloj que no se abre como unidad en el ordenador no sirve para
+                    este camino.
+                  </>
+                }
+              >
+                <p className={v.cuerpo}>
+                  Garmin Connect no deja subir un entreno desde un fichero: su importación es para actividades. Se pasa al
+                  reloj por cable.
+                </p>
+                <Pasos>
+                  <Paso n={1}>Conecta el reloj al ordenador con su cable USB.</Paso>
+                  <Paso n={2}>
+                    Abre la unidad del reloj y entra en <Carpeta>GARMIN › NewFiles</Carpeta>.
+                  </Paso>
+                  <Paso n={3}>Copia ahí el .FIT y expulsa el reloj antes de desconectarlo.</Paso>
+                  <Paso n={4}>Búscalo en los entrenos del reloj (el menú cambia según el modelo).</Paso>
+                </Pasos>
+              </Tarjeta>
 
-            <Tarjeta id="intervals" titulo="intervals.icu y otras plataformas">
-              <p>
-                intervals.icu acepta el .FIT (y el .ZWO): súbelo a tu calendario y, si tienes el reloj enlazado allí, te
-                lo manda. Otras plataformas que lean .FIT de entreno lo importan igual; mira su ayuda.
-              </p>
-            </Tarjeta>
+              <Tarjeta id="intervals" titulo="intervals.icu y otras plataformas">
+                <p className={v.cuerpo}>
+                  intervals.icu acepta el .FIT (y el .ZWO): súbelo a tu calendario y, si tienes el reloj enlazado allí, te
+                  lo manda. Otras plataformas que lean .FIT de entreno lo importan igual; mira su ayuda.
+                </p>
+              </Tarjeta>
 
-            <Tarjeta id="zwift" titulo="Zwift (.ZWO, solo bici)">
-              <ol className="flex flex-col gap-3">
-                <Paso n={1}>
-                  En el ordenador donde usas Zwift, abre <span className={CARPETA}>Documentos › Zwift › Workouts</span> y
-                  entra en la carpeta con tu número.
-                </Paso>
-                <Paso n={2}>Copia ahí el .ZWO y abre Zwift: sale entre tus entrenos personalizados.</Paso>
-              </ol>
-              <p className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
-                El .ZWO va en % de tu FTP: Zwift usa el FTP que tengas puesto en Zwift.
-              </p>
-            </Tarjeta>
+              <Tarjeta
+                id="zwift"
+                titulo="Zwift (.ZWO, solo bici)"
+                pie="El .ZWO va en % de tu FTP: Zwift usa el FTP que tengas puesto en Zwift."
+              >
+                <Pasos>
+                  <Paso n={1}>
+                    En el ordenador donde usas Zwift, abre <Carpeta>Documentos › Zwift › Workouts</Carpeta> y entra en la
+                    carpeta con tu número.
+                  </Paso>
+                  <Paso n={2}>Copia ahí el .ZWO y abre Zwift: sale entre tus entrenos personalizados.</Paso>
+                </Pasos>
+              </Tarjeta>
 
-            <Tarjeta id="que-lleva" titulo="Qué lleva el fichero">
-              <ul className="flex list-disc flex-col gap-2 pl-5 marker:text-[color:var(--color-fg-subtle)]">
-                <li>Cada paso con su tiempo o su distancia, y las series como repeticiones.</li>
-                <li>
-                  El objetivo de cada paso en tus zonas: ritmo en carrera y natación, vatios en bici. Si aún no tienes
-                  umbral, el paso va sin objetivo y con la zona en su nombre.
-                </li>
-                <li>Lo que no se mide (la cuesta, la salida en natación, el material) va en la nota del paso.</li>
-              </ul>
-            </Tarjeta>
+              <Tarjeta id="que-lleva" titulo="Qué lleva el fichero">
+                <ul className={v.subfilas}>
+                  <li className={v.cuerpo}>Cada paso con su tiempo o su distancia, y las series como repeticiones.</li>
+                  <li className={v.cuerpo}>
+                    El objetivo de cada paso en tus zonas: ritmo en carrera y natación, vatios en bici. Si aún no tienes
+                    umbral, el paso va sin objetivo y con la zona en su nombre.
+                  </li>
+                  <li className={v.cuerpo}>Lo que no se mide (la cuesta, la salida en natación, el material) va en la nota del paso.</li>
+                </ul>
+              </Tarjeta>
+            </GruposDeAjustes>
           </EntradaEscalonada>
         </Page>
       </Cielo>

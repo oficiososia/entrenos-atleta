@@ -7,10 +7,12 @@ import {
   leerUmbralesFijadosEl,
   umbralesEnPantalla,
 } from "@/lib/athlete/zones-queries";
-import { Page, Prose } from "@/components/layout/layouts";
+import { leerNombreDelEntrenador } from "@/lib/athlete/nota-del-entrenador-queries";
+import { Page } from "@/components/layout/layouts";
 import { Cielo } from "@/components/layout/cielo";
 import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
-import { CLASE_SECCION } from "@/components/cuenta/lista-de-ajustes";
+import { COMPARTIDO_DE_AJUSTES, GruposDeAjustes } from "@/components/cuenta/lista-de-ajustes";
+import { Icon } from "@/components/ui/icon";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
 
 import {
@@ -88,6 +90,16 @@ function extractBodyWeightKg(athlete: Athlete): number | null {
     : null;
 }
 
+/**
+ * El cuadrado rojo de la fila «Zonas y umbrales» de Ajustes, en grande sobre
+ * el título: al entrar viaja desde la fila (elemento compartido).
+ */
+const CABECERA = {
+  icono: <Icon name="pulso" size={34} aria-hidden />,
+  color: "rojo",
+  compartido: COMPARTIDO_DE_AJUSTES.zonas,
+} as const;
+
 export default async function ZonasPage() {
   const athlete = await requireAthlete();
   const bodyWeightKg = extractBodyWeightKg(athlete);
@@ -98,9 +110,11 @@ export default async function ZonasPage() {
   // lecturas pequeñas que van en paralelo: no alargan la espera.
   // Un fallo suyo no tumba Zonas: sin aviso, como cuando no hay nada que decir.
   const avisoDePulso = MaxHrSuggestion().catch(() => null);
-  const [physiology, pendientes] = await Promise.all([
+  const [physiology, pendientes, entrenador] = await Promise.all([
     getPhysiology(athlete.id),
     getPropuestasPendientes(athlete.id),
+    // Quién los fija, para decirlo por su nombre. Sin nombre, «tu entrenador».
+    leerNombreDelEntrenador(athlete.coach_id),
   ]);
   // Las zonas salen del umbral del ENTRENADOR (la misma cascada que ve él);
   // de physiology solo se toma el FTP en vatios del TSS para los vatios de la
@@ -123,7 +137,7 @@ export default async function ZonasPage() {
       <Pantalla>
         <Cielo alto="corto">
           <Page>
-            <CabeceraDeAjustes volver titulo="Zonas y umbrales" />
+            <CabeceraDeAjustes volver titulo="Zonas y umbrales" {...CABECERA} />
             <LecturaFallida titulo="No hemos podido cargar tus umbrales" />
           </Page>
         </Cielo>
@@ -147,45 +161,30 @@ export default async function ZonasPage() {
           <CabeceraDeAjustes
             volver
             titulo="Zonas y umbrales"
-            descripcion="A cuánto va cada zona que te prescribe tu entrenador."
-            extra={
-              // Estilo iPhone (20-dic-2026): la pastilla del canvas «Zonas y
-              // umbrales». Solo dice de quién son; los cambios siguen abajo.
-              // Translúcida sobre la cabecera de marca desde el 21-dic.
-              <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--cabecera-boton)] px-3 py-1 text-[length:var(--fs-2)] font-semibold text-white">
-                <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <rect x="5" y="11" width="14" height="9" rx="2" />
-                  <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-                </svg>
-                Los fija tu entrenador
-              </span>
-            }
+            descripcion="Con ellos se calculan tus zonas y la carga de cada entreno."
+            {...CABECERA}
           />
 
-          {/* El aviso de pulso máximo, a medida de lectura. Sin esqueleto ni
-              Suspense: se espera con la pantalla (ver `avisoDePulso`). Un hueco
-              reservado se desplomaba al llegar (CLS 0,0735 en 390×844) y, en su
-              Suspense, el aviso empujaba todo al llegar (CLS 0,15 a 375). */}
-          <Prose>{await avisoDePulso}</Prose>
+          <GruposDeAjustes>
+            {/* El aviso de pulso máximo. Sin esqueleto ni Suspense: se espera
+                con la pantalla (ver `avisoDePulso`). Un hueco reservado se
+                desplomaba al llegar (CLS 0,0735 en 390×844) y, en su Suspense,
+                el aviso empujaba todo al llegar (CLS 0,15 a 375). */}
+            {await avisoDePulso}
 
-          {/* PRIMERO las zonas: es lo que se viene a mirar («¿a cuánto va mi
-              Z4?»). Los umbrales van DEBAJO, como de dónde salen (26-oct-2026:
-              antes el formulario ocupaba más de una pantalla de móvil delante). */}
-          <ZonesTables disciplines={disciplines} fijadoEl={fijadoEl} />
+            {/* El orden de la maqueta (23-dic-2026): primero los umbrales, que
+                ahora son cinco filas de una línea (antes eran cinco cajas y
+                ocupaban más de una pantalla, por eso iban debajo), y después
+                las zonas que salen de ellos. */}
+            <PhysiologyForm
+              initial={initial}
+              pendientes={pendientes}
+              bodyWeightKg={bodyWeightKg}
+              entrenador={entrenador}
+            />
 
-          <section className="mt-8" aria-labelledby="tus-umbrales">
-            <h2 id="tus-umbrales" className={CLASE_SECCION}>
-              Tus umbrales
-            </h2>
-            {/* Medida de lectura: cinco cifras cortas no necesitan el lienzo
-                entero de un monitor. */}
-            <Prose>
-              <PhysiologyForm initial={initial} pendientes={pendientes} bodyWeightKg={bodyWeightKg} />
-              <p className="mt-4 px-1 text-[length:var(--fs-2)] text-[color:var(--color-fg-subtle)]">
-                Tu entrenador revisa los cambios de FTP, ritmo y CSS.
-              </p>
-            </Prose>
-          </section>
+            <ZonesTables disciplines={disciplines} fijadoEl={fijadoEl} />
+          </GruposDeAjustes>
         </Page>
       </Cielo>
     </Pantalla>

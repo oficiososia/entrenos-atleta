@@ -1,8 +1,20 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { Trophy } from "lucide-react";
 import { Page } from "@/components/layout/layouts";
 import { Cielo } from "@/components/layout/cielo";
+import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
+import { IR_AL_DETALLE, Pantalla } from "@/components/layout/transiciones";
+import ajustes from "@/components/cuenta/ajustes.module.css";
+import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
+import {
+  CLASE_LISTA,
+  CLASE_ROTULO,
+  GrupoDeAjustes,
+  GruposDeAjustes,
+  piezasDeFormulario as f,
+} from "@/components/cuenta/lista-de-ajustes";
+import { buttonClassName } from "@/components/ui/button-clases";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
 import { requireAthlete } from "@/lib/auth";
 import { fetchMyGoalEvents, type GoalEvent } from "@/lib/athlete/goal-events";
@@ -11,14 +23,10 @@ import { carreraDelHero, diasHasta } from "@/lib/athlete/carrera-objetivo";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
+import { AvisoDeObjetivos, ConAvisoDeObjetivos } from "./aviso-de-objetivos";
 import { EventRow } from "./event-row";
 import { NuevoObjetivo } from "./nuevo-objetivo";
-import s from "./objetivos.module.css";
-import ajustes from "@/components/cuenta/ajustes.module.css";
-import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
-import { IR_AL_DETALLE, Pantalla } from "@/components/layout/transiciones";
-import { buttonClassName } from "@/components/ui/button-clases";
-import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
+import o from "./objetivos.module.css";
 
 const MONTHS_LONG = [
   "enero",
@@ -41,13 +49,15 @@ function formatDateLong(iso: string): string {
 }
 
 /**
- * «Objetivos» con Amanecer (2-nov-2026): el cielo arriba y, sobre él, la
- * carrera objetivo en un hero de vidrio (nombre en display, cuenta atrás en
- * grande, fecha). Debajo, las demás en una lista de vidrio y el alta, cerrada
- * tras «Añadir objetivo». En el iPad apaisado (1280+), dos columnas: las próximas a la
- * izquierda; el alta y las pasadas a la derecha.
+ * «Objetivos», con la base de iPhone (23-dic-2026): una lista agrupada como
+ * las de Ajustes. Arriba, la cabecera común de las subpantallas; debajo, el
+ * grupo de la carrera objetivo (su nombre, la fecha y, a la derecha, los días
+ * que faltan), el de las próximas, los dos botones de la pantalla y, al final,
+ * las pasadas. El alta y la edición se abren en una hoja. Del 2-nov al 23-dic
+ * fue la de Amanecer: un hero de vidrio con el nombre en display y dos
+ * columnas en el iPad apaisado.
  *
- * Cuál va en el hero lo decide `carreraDelHero` (la A más cercana; si no hay,
+ * Cuál va destacada lo decide `carreraDelHero` (la A más cercana; si no hay,
  * la que viene) y no sale repetida en la lista.
  */
 export default async function ObjetivosPage({
@@ -71,101 +81,118 @@ export default async function ObjetivosPage({
   const future = events.filter((e) => e.event_date >= today && e.id !== delHero?.carrera.id);
   const past = events.filter((e) => e.event_date < today).reverse();
 
-  const lista = (eventos: GoalEvent[], pasada = false) => (
-    <ul className={cn("vidrio", s.lista)}>
-      {eventos.map((e) => (
-        <EventRow
-          key={e.id}
-          event={e}
-          relative={eventCountdownLabel(e.event_date, today)}
-          dateLabel={formatDateLong(e.event_date)}
-          pasada={pasada}
-        />
-      ))}
-    </ul>
-  );
+  const filas = (eventos: GoalEvent[], pasada = false) =>
+    eventos.map((e) => (
+      <EventRow
+        key={e.id}
+        event={e}
+        relative={eventCountdownLabel(e.event_date, today)}
+        dateLabel={formatDateLong(e.event_date)}
+        pasada={pasada}
+      />
+    ));
 
   return (
     <Pantalla entrada="escalonada">
-      <Cielo>
+      <Cielo alto="corto">
         <Page>
-          <EntradaEscalonada className={s.pantalla}>
-            <header className={`cabecera-marca ${s.cabecera}`}>
-              <VolverAAjustes />
-              <h1 className={s.titulo}>Objetivos</h1>
-              {/* Una línea bajo el título, como sus hermanas de Ajustes
-                  (Disponibilidad, Zonas, Integraciones). Pulido 9-nov, C-15. */}
-              <p className={ajustes.descripcion}>Las carreras hacia las que se ordena tu plan.</p>
-            </header>
+          <EntradaEscalonada className="contents">
+            <CabeceraDeAjustes
+              volver
+              titulo="Objetivos"
+              descripcion="Las carreras hacia las que se ordena tu plan."
+            />
 
-            {lecturaFallida ? (
-              <LecturaFallida titulo="No hemos podido cargar tus objetivos" />
-            ) : delHero ? (
-              <EventRow
-                event={delHero.carrera}
-                relative={eventCountdownLabel(delHero.carrera.event_date, today)}
-                dateLabel={formatDateLong(delHero.carrera.event_date)}
-                hero={{ objetivo: delHero.objetivo, dias: diasHasta(delHero.carrera.event_date, today) }}
-              />
-            ) : (
-              // El estado vacío es una tarjeta con su icono, su porqué y la
-              // acción dentro (pulido 9-nov, C-15): antes era una línea suelta
-              // sobre 600 px de nada.
-              <section className={cn("vidrio", s.vacio)} aria-labelledby="objetivos-vacio">
-                <Trophy className={s.vacioIcono} aria-hidden />
-                <h2 id="objetivos-vacio" className={s.vacioTitulo}>
-                  Ninguna carrera apuntada
-                </h2>
-                <p className={s.vacioTexto}>Apunta la que preparas y tu entrenador ordenará el plan hacia ella.</p>
-                <NuevoObjetivo dentroDelVacio abiertoAlEntrar={abrirAlta} />
-              </section>
-            )}
-
-            {/* «Preparar carrera»: el informe del día de la carrera (comer y beber, ritmo,
-                avituallamientos y los días previos). Secundario: el gesto principal de
-                la pantalla sigue siendo «Añadir objetivo». */}
-            {!lecturaFallida ? (
-              <Link
-                href="/preparar-carrera"
-                transitionTypes={IR_AL_DETALLE}
-                className={cn(buttonClassName({ variant: "outline", size: "lg" }), "sm:w-auto sm:justify-self-start")}
-              >
-                Preparar una carrera
-              </Link>
-            ) : null}
-
-            {/* Solo con algo dentro (21-dic-2026): sin próximas, el alta y las
-                pasadas iban a la columna izquierda y la derecha quedaba en
-                blanco; sin nada, la rejilla vacía sumaba otro hueco al final. */}
-            {future.length > 0 || delHero || lecturaFallida || past.length > 0 ? (
-              <div className={s.columnas}>
-                {future.length > 0 && (
-                  <section className={s.columna} aria-labelledby="objetivos-proximas">
-                    <h2 id="objetivos-proximas" className="rotulo mb-1">
-                      Próximas
-                    </h2>
-                    {lista(future)}
+            <ConAvisoDeObjetivos>
+              <GruposDeAjustes>
+                {lecturaFallida ? (
+                  <GrupoDeAjustes id="objetivos-fallo" className="pt-2.5!">
+                    <LecturaFallida titulo="No hemos podido cargar tus objetivos" className="border-0" />
+                  </GrupoDeAjustes>
+                ) : delHero ? (
+                  <GrupoDeCarreras
+                    id="objetivos-destacada"
+                    titulo={delHero.objetivo ? "Tu carrera objetivo" : "Tu próxima carrera"}
+                  >
+                    <EventRow
+                      event={delHero.carrera}
+                      relative={eventCountdownLabel(delHero.carrera.event_date, today)}
+                      dateLabel={formatDateLong(delHero.carrera.event_date)}
+                      hero={{ objetivo: delHero.objetivo, dias: diasHasta(delHero.carrera.event_date, today) }}
+                    />
+                  </GrupoDeCarreras>
+                ) : (
+                  // Sin carreras por delante: una tarjeta lisa con qué es, por
+                  // qué importa y el botón para apuntar la primera.
+                  <section aria-labelledby="objetivos-vacio" className={o.primero}>
+                    <div className={CLASE_LISTA}>
+                      {/* Una sola caja dentro: la tarjeta del kit pone filete entre sus hijos. */}
+                      <div className={o.vacio}>
+                        <h2 id="objetivos-vacio" className={o.vacioTitulo}>
+                          Ninguna carrera apuntada
+                        </h2>
+                        <p className={o.vacioTexto}>
+                          Apunta la que preparas y tu entrenador ordenará el plan hacia ella.
+                        </p>
+                        <NuevoObjetivo abiertoAlEntrar={abrirAlta} />
+                      </div>
+                    </div>
                   </section>
                 )}
-                {delHero || lecturaFallida || past.length > 0 ? (
-                  <div className={s.columna}>
-                    {delHero || lecturaFallida ? <NuevoObjetivo abiertoAlEntrar={abrirAlta} /> : null}
-                    {past.length > 0 && (
-                      <section className={s.columna} aria-labelledby="objetivos-pasadas">
-                        <h2 id="objetivos-pasadas" className="rotulo mb-1">
-                          Pasadas
-                        </h2>
-                        {lista(past, true)}
-                      </section>
-                    )}
-                  </div>
+
+                {future.length > 0 ? (
+                  <GrupoDeCarreras id="objetivos-proximas" titulo="Próximas">
+                    {filas(future)}
+                  </GrupoDeCarreras>
                 ) : null}
-              </div>
-            ) : null}
+
+                {/* Los dos botones de la pantalla. «Añadir objetivo» es el
+                    principal (sin carreras va dentro de la tarjeta de arriba);
+                    «Preparar una carrera», el informe del día de la carrera
+                    (comer y beber, ritmo, avituallamientos y los días previos),
+                    el secundario. Debajo, lo último que ha pasado. */}
+                <div className={f.acciones}>
+                  {delHero || lecturaFallida ? <NuevoObjetivo abiertoAlEntrar={abrirAlta} /> : null}
+                  {!lecturaFallida ? (
+                    <Link
+                      href="/preparar-carrera"
+                      transitionTypes={IR_AL_DETALLE}
+                      className={buttonClassName({ variant: "outline", size: "grande" })}
+                    >
+                      Preparar una carrera
+                    </Link>
+                  ) : null}
+                  <AvisoDeObjetivos />
+                </div>
+
+                {past.length > 0 ? (
+                  <GrupoDeCarreras id="objetivos-pasadas" titulo="Pasadas">
+                    {filas(past, true)}
+                  </GrupoDeCarreras>
+                ) : null}
+              </GruposDeAjustes>
+            </ConAvisoDeObjetivos>
           </EntradaEscalonada>
         </Page>
       </Cielo>
     </Pantalla>
+  );
+}
+
+/**
+ * Un grupo de carreras: el rótulo fuera y la tarjeta lisa del kit con una fila
+ * por carrera (`<EventRow>`, que es un `<li>`). No es `<GrupoDeAjustes>` porque
+ * su tarjeta recorta lo que se sale, y el menú «⋯» de cada carrera se abre
+ * fuera de su fila (`.listaAbierta`).
+ */
+function GrupoDeCarreras({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className={ajustes.grupo}>
+      <h2 id={id} className={CLASE_ROTULO}>
+        {titulo}
+      </h2>
+      <ul className={cn(CLASE_LISTA, o.listaAbierta)}>{children}</ul>
+    </section>
   );
 }
 

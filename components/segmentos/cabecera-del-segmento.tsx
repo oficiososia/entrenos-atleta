@@ -1,28 +1,35 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Archive, ArchiveRestore, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { LIMITES_DE_SEGMENTO } from "@/lib/segmentos/segmento";
 import { archivarSegmento, borrarSegmento, buscarEnMisSalidas, renombrarSegmento } from "@/app/(app)/rutas/segmentos/actions";
-import { VOLVER } from "@/components/layout/transiciones";
+import { AccionDeBarra } from "@/components/cuenta/accion-de-barra";
+import k from "@/components/cuenta/ajustes.module.css";
+import { CLASE_FILA, GrupoDeAjustes, GruposDeAjustes, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
+import r from "@/components/rutas/rutas-ajustes.module.css";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
 import { Campo, Input } from "@/components/ui/input";
 import { MenuDeAcciones } from "@/components/ui/menu-de-acciones";
 import { Sheet, SheetAcciones, SheetTitulo } from "@/components/ui/sheet";
-import rutas from "@/components/rutas/mis-rutas.module.css";
+import { cn } from "@/lib/utils";
 
-import styles from "./segmentos.module.css";
+import { CabeceraDeSegmentos } from "./marco";
+import z from "./segmentos-ajustes.module.css";
 
 /**
  * LA CABECERA DE LA FICHA DE UN SEGMENTO (`/rutas/segmentos/[id]`): su nombre,
  * sus medidas y su ⋯ (cambiar el nombre · buscar otra vez · archivar · borrar),
  * y debajo el estado de la búsqueda en sus salidas.
+ *
+ * Con la base de iPhone de Ajustes (23-dic-2026): la cabecera de las
+ * subpantallas con «‹ Segmentos» (`CabeceraDeSegmentos`). El ⋯ va a la derecha
+ * de la barra de arriba (`AccionDeBarra`), como en iOS; en ordenador esa barra
+ * no existe y va a la derecha del título. La búsqueda, en una fila de un grupo.
  *
  * ARCHIVAR: el segmento deja de medirse en las salidas nuevas y baja al final
  * de la lista; sus tiempos se quedan. «Recuperar» lo devuelve y busca en sus
@@ -70,26 +77,26 @@ export function CabeceraDelSegmento({
   const guardarNombre = () =>
     empezar(async () => {
       setError(null);
-      const r = await renombrarSegmento({ id, nombre: nuevo });
-      if (r.ok) setRenombrando(false);
-      else setError(r.motivo);
+      const res = await renombrarSegmento({ id, nombre: nuevo });
+      if (res.ok) setRenombrando(false);
+      else setError(res.motivo);
     });
 
   const borrar = () =>
     empezar(async () => {
-      const r = await borrarSegmento({ id });
+      const res = await borrarSegmento({ id });
       setBorrando(false);
-      if (r.ok) {
+      if (res.ok) {
         toast.success(`Borrado: ${nombre}`);
         router.replace("/rutas/segmentos");
-      } else toast.error(r.motivo);
+      } else toast.error(res.motivo);
     });
 
   const archivar = () =>
     empezar(async () => {
-      const r = await archivarSegmento({ id, archivar: !archivado });
-      if (!r.ok) {
-        toast.error(r.motivo);
+      const res = await archivarSegmento({ id, archivar: !archivado });
+      if (!res.ok) {
+        toast.error(res.motivo);
         return;
       }
       if (archivado) void buscar();
@@ -103,17 +110,17 @@ export function CabeceraDelSegmento({
     let encontrados = 0;
     try {
       for (let tanda = 0; tanda < TANDAS_MAXIMAS; tanda++) {
-        const r = await buscarEnMisSalidas({ id, cursor });
-        if (!r.ok) {
-          toast.error(r.motivo);
+        const res = await buscarEnMisSalidas({ id, cursor });
+        if (!res.ok) {
+          toast.error(res.motivo);
           return;
         }
-        encontrados += r.datos.encontrados;
-        if (r.datos.siguiente === null) {
+        encontrados += res.datos.encontrados;
+        if (res.datos.siguiente === null) {
           toast.success(encontrados === 1 ? "Encontrado 1 vez" : `Encontrado ${encontrados} veces`, { description: "En tus salidas guardadas." });
           return;
         }
-        cursor = r.datos.siguiente;
+        cursor = res.datos.siguiente;
       }
     } finally {
       setBuscando(false);
@@ -121,67 +128,72 @@ export function CabeceraDelSegmento({
     }
   }
 
+  // El mismo ⋯ en sus dos sitios: la barra de arriba (móvil) y junto al título (ordenador).
+  const menu = delEntrenador ? null : (
+    <MenuDeAcciones
+      etiqueta={`Acciones de ${nombre}`}
+      disabled={ocupado || buscando}
+      abre="abajo"
+      acciones={[
+        {
+          etiqueta: "Cambiar el nombre",
+          icono: <Pencil className="size-4" aria-hidden />,
+          alElegir: () => {
+            setNuevo(nombre);
+            setError(null);
+            setRenombrando(true);
+          },
+        },
+        { etiqueta: "Buscar otra vez", icono: <RefreshCw className="size-4" aria-hidden />, alElegir: () => void buscar() },
+        archivado
+          ? { etiqueta: "Recuperar", icono: <ArchiveRestore className="size-4" aria-hidden />, alElegir: archivar }
+          : { etiqueta: "Archivar", icono: <Archive className="size-4" aria-hidden />, alElegir: archivar },
+        { etiqueta: "Borrar", icono: <Trash2 className="size-4" aria-hidden />, peligro: true, alElegir: () => setBorrando(true) },
+      ]}
+    />
+  );
+  const seguir = !buscado && !delEntrenador;
+
   return (
     <>
-      <header className={rutas.cabecera}>
-        <div className={styles.cabeceraFicha}>
-          <div>
-            <Link href="/rutas/segmentos" transitionTypes={VOLVER} className={`pulsable ${rutas.volver}`}>
-              <Icon name="atras" className="size-5" aria-hidden />
-              Segmentos
-            </Link>
-            <h1 className={rutas.titularRuta}>{nombre}</h1>
-            <p className={rutas.meta}>
+      <div className={z.cabeceraConMenu}>
+        <CabeceraDeSegmentos
+          titulo={nombre}
+          descripcion={
+            <>
               {medidas}
               {delEntrenador && " · De tu entrenador"}
               {archivado && " · Archivado"}
-            </p>
-          </div>
-          {!delEntrenador && (
-            <MenuDeAcciones
-              etiqueta={`Acciones de ${nombre}`}
-              disabled={ocupado || buscando}
-              abre="abajo"
-              tono="cielo"
-              className={styles.menu}
-              acciones={[
-                {
-                  etiqueta: "Cambiar el nombre",
-                  icono: <Pencil className="size-4" aria-hidden />,
-                  alElegir: () => {
-                    setNuevo(nombre);
-                    setError(null);
-                    setRenombrando(true);
-                  },
-                },
-                { etiqueta: "Buscar otra vez", icono: <RefreshCw className="size-4" aria-hidden />, alElegir: () => void buscar() },
-                archivado
-                  ? { etiqueta: "Recuperar", icono: <ArchiveRestore className="size-4" aria-hidden />, alElegir: archivar }
-                  : { etiqueta: "Archivar", icono: <Archive className="size-4" aria-hidden />, alElegir: archivar },
-                { etiqueta: "Borrar", icono: <Trash2 className="size-4" aria-hidden />, peligro: true, alElegir: () => setBorrando(true) },
-              ]}
-            />
-          )}
-        </div>
-      </header>
+            </>
+          }
+        />
+        {menu && <div className={z.menuDeEscritorio}>{menu}</div>}
+      </div>
+      {menu && <AccionDeBarra>{menu}</AccionDeBarra>}
 
-      {buscando ? (
-        <div className={styles.busqueda} role="status">
-          Buscando en tus salidas
-          <span className={styles.barra} aria-hidden />
-        </div>
-      ) : (
-        !buscado &&
-        !delEntrenador && (
-          <div>
-            <Button type="button" variant="outline" size="sm" onClick={() => void buscar()}>
-              <RefreshCw className="size-4" aria-hidden />
-              Seguir buscando
-            </Button>
-          </div>
-        )
+      {(buscando || seguir) && (
+        <GruposDeAjustes>
+          <GrupoDeAjustes id="segmento-busqueda" pie={buscando ? undefined : "La búsqueda en tus salidas se quedó a medias."}>
+            {buscando ? (
+              <div className={k.fila} role="status">
+                <span className={f.texto}>
+                  <span className={f.titulo}>Buscando en tus salidas</span>
+                </span>
+                <span className={z.barraDeBusqueda} aria-hidden />
+              </div>
+            ) : (
+              <button type="button" className={cn(CLASE_FILA, r.filaBoton)} data-color="noche" onClick={() => void buscar()}>
+                <RefreshCw className={f.icono} aria-hidden />
+                <span className={f.texto}>
+                  <span className={cn(f.titulo, r.acento)}>Seguir buscando</span>
+                </span>
+              </button>
+            )}
+          </GrupoDeAjustes>
+        </GruposDeAjustes>
       )}
 
+      {/* Sin `autoFocus`: ver el mismo diálogo en `components/rutas/lista-de-rutas.tsx`. */}
       <Sheet open={renombrando} onClose={() => setRenombrando(false)} label={`Cambiar el nombre de ${nombre}`}>
         <form
           className="flex flex-col gap-4"
@@ -192,7 +204,7 @@ export function CabeceraDelSegmento({
         >
           <SheetTitulo>Cambiar el nombre</SheetTitulo>
           <Campo etiqueta="Nombre" error={error ?? undefined}>
-            <Input value={nuevo} maxLength={LIMITES_DE_SEGMENTO.nombreMax} onChange={(e) => setNuevo(e.target.value)} autoFocus />
+            <Input value={nuevo} maxLength={LIMITES_DE_SEGMENTO.nombreMax} onChange={(e) => setNuevo(e.target.value)} />
           </Campo>
           <SheetAcciones>
             <Button type="submit" variant="oro" size="lg" disabled={ocupado || nuevo.trim().length === 0}>
