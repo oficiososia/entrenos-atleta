@@ -3,13 +3,17 @@ import { describe, expect, it } from "vitest";
 import {
   conOrigen,
   DESDE_AVISOS,
+  DESDE_GRUPO,
   DESDE_HOY,
+  DESDE_MENSAJES,
   HREF_DE_LA_CARRERA,
   HREF_DE_LAS_INSIGNIAS,
   hrefDeLaSesion,
   hrefDelCalendario,
   VUELTA_A_AVISOS,
+  VUELTA_A_GRUPO,
   VUELTA_A_HOY,
+  VUELTA_A_MENSAJES,
   vueltaDesde,
   vuelveAAvisos,
 } from "./destinos";
@@ -27,8 +31,35 @@ describe("de dónde se vino (`?desde=`)", () => {
     expect(vuelveAAvisos("hoy")).toBe(false);
   });
 
+  it("«mensajes» da la vuelta a la lista de conversaciones de Grupo (lo ponen sus dos filas)", () => {
+    expect(vueltaDesde("mensajes")).toEqual({ href: "/grupo/mensajes", texto: "Mensajes" });
+    expect(vueltaDesde(DESDE_MENSAJES)).toBe(VUELTA_A_MENSAJES);
+    expect(vuelveAAvisos("mensajes")).toBe(false);
+  });
+
+  it("«grupo» da la vuelta a la pestaña Grupo", () => {
+    expect(vueltaDesde("grupo")).toEqual({ href: "/grupo", texto: "Grupo" });
+    expect(vueltaDesde(DESDE_GRUPO)).toBe(VUELTA_A_GRUPO);
+    expect(vuelveAAvisos("grupo")).toBe(false);
+  });
+
+  it("los chats vuelven a donde se vino, y sin `desde` a su sitio de siempre", () => {
+    // `/coach`: `vueltaDesde(desde) ?? VUELTA_A_HOY`; `/grupo/chat`: `?? VUELTA_A_GRUPO`.
+    for (const [desde, texto, href] of [
+      ["mensajes", "Mensajes", "/grupo/mensajes"],
+      ["avisos", "Avisos", "/avisos"],
+      ["hoy", "Hoy", "/"],
+      ["grupo", "Grupo", "/grupo"],
+    ] as const) {
+      expect(vueltaDesde(desde) ?? VUELTA_A_HOY).toEqual({ href, texto });
+      expect(vueltaDesde(desde) ?? VUELTA_A_GRUPO).toEqual({ href, texto });
+    }
+    expect(vueltaDesde(undefined) ?? VUELTA_A_HOY).toBe(VUELTA_A_HOY);
+    expect(vueltaDesde("otra-cosa") ?? VUELTA_A_GRUPO).toBe(VUELTA_A_GRUPO);
+  });
+
   it("sin `desde`, o con uno que no conoce, no dice nada: el destino pinta su vuelta de siempre", () => {
-    for (const valor of [undefined, null, "", "Hoy", "Avisos", " avisos", "avisos/", "calendario"]) {
+    for (const valor of [undefined, null, "", "Hoy", "Avisos", " avisos", "avisos/", "calendario", "Mensajes", "/avisos", "/grupo/mensajes"]) {
       expect(vueltaDesde(valor)).toBeNull();
       expect(vuelveAAvisos(valor)).toBe(false);
     }
@@ -37,10 +68,11 @@ describe("de dónde se vino (`?desde=`)", () => {
   it("un `desde` repetido en la dirección no cuenta", () => {
     expect(vueltaDesde(["avisos", "hoy"])).toBeNull();
     expect(vueltaDesde(["avisos"])).toBeNull();
+    expect(vueltaDesde(["mensajes", "avisos"])).toBeNull();
   });
 
   it("de la dirección nunca sale un `href`: ni una ruta, ni otra web, ni una propiedad heredada", () => {
-    for (const valor of ["/ajustes", "//otra.web", "https://otra.web", "javascript:alert(1)", "constructor", "toString", "__proto__", "hasOwnProperty"]) {
+    for (const valor of ["/ajustes", "//otra.web", "https://otra.web", "https://otra.parte", "javascript:alert(1)", "constructor", "toString", "__proto__", "hasOwnProperty"]) {
       expect(vueltaDesde(valor)).toBeNull();
     }
   });
