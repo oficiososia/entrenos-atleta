@@ -21,7 +21,7 @@ import styles from "./mis-rutas.module.css";
 export function TablaDeLaRuta({ salida, titulo }: { salida: SalidaPorLaRuta; titulo: string }) {
   const { resumen, filas, paso } = salida;
   return (
-    <div className={`vidrio concentrica ${styles.marco}`}>
+    <div className={styles.marco}>
       <table className={styles.tabla}>
         <caption className="sr-only">{titulo}</caption>
         <thead>

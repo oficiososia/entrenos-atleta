@@ -308,6 +308,21 @@ describe("leerActividad — por su id canónico, de cualquiera de las dos fuente
     expect(lecturaTp.lte! >= "2026-08-20T23:59:59.999Z").toBe(true);
   });
 
+  it("con la fila ya `conocida`, el mismo resultado con una lectura menos (de las dos fuentes)", async () => {
+    for (const [id, conocida] of [
+      [ID_TP, { athlete_id: filaTp.athlete_id, start_date_local: filaTp.start_date_local, workout_day: filaTp.workout_day }],
+      ["i77", { athlete_id: icuDeLaTarde.athlete_id, start_date_local: icuDeLaTarde.start_date_local, matched_assignment_id: null }],
+    ] as const) {
+      const sin = clienteFalso({ intervals: [icuDeLaTarde], tp: [filaTp] });
+      const con = clienteFalso({ intervals: [icuDeLaTarde], tp: [filaTp] });
+      const esperado = await leerActividad(sin.supabase, id);
+      expect(esperado.ok && esperado.actividad?.id).toBe("i77");
+      expect(await leerActividad(con.supabase, id, { conocida })).toEqual(esperado);
+      expect(con.selects).toEqual(sin.selects.slice(1));
+      expect(con.ventanas).toEqual(sin.ventanas.slice(1));
+    }
+  });
+
   it("un id que no es de ninguna fuente → null, sin consultar (también uno de solo dígitos, de la fuente retirada)", async () => {
     const { supabase, selects } = clienteFalso({});
     expect(await leerActividad(supabase, "no-es-un-id")).toEqual({ ok: true, actividad: null });

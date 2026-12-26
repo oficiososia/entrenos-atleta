@@ -136,7 +136,7 @@ export async function getAthleteZones(
 }
 
 /** Las cinco entradas de la cascada, tal como salen de la base. */
-interface EntradasDeLasZonas {
+export interface EntradasDeLasZonas {
   thresholds: ThresholdRow[];
   levels: LevelRow[];
   levelThresholds: LevelThresholdRow[];
@@ -145,7 +145,7 @@ interface EntradasDeLasZonas {
 }
 
 /** La cuenta, sin leer: las cinco entradas y los vatios → las zonas por disciplina. */
-function zonasDeLasEntradas(e: EntradasDeLasZonas, vatios: VatiosDelAtleta): AthleteDisciplineZones[] {
+export function zonasDeLasEntradas(e: EntradasDeLasZonas, vatios: VatiosDelAtleta): AthleteDisciplineZones[] {
   return resolveAthleteZones({ ...e, ftpWatts: vatios.ftpWattsEspejo, bodyWeightKg: vatios.bodyWeightKg });
 }
 
@@ -154,7 +154,7 @@ function zonasDeLasEntradas(e: EntradasDeLasZonas, vatios: VatiosDelAtleta): Ath
  * lee `athlete_physiology` la pide junto a estas, no antes (26-dic-2026).
  * `null` = alguna falló (ver `getAthleteZones`).
  */
-async function leerEntradasDeLasZonas(supabase: SC, athleteId: string): Promise<EntradasDeLasZonas | null> {
+export async function leerEntradasDeLasZonas(supabase: SC, athleteId: string): Promise<EntradasDeLasZonas | null> {
   const [thresholds, levels, levelThresholds, defs, overrides] =
     await Promise.all([
       supabase

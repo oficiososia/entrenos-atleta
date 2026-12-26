@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { sumarDias } from "@/lib/athlete/vista-del-calendario";
 import { requireAthlete } from "@/lib/auth";
@@ -10,12 +9,10 @@ import { DIAS_DE_PREVISION, dentroDeLaPrevision, enMadrid } from "@/lib/meteo/pr
 import { salidaPorDefecto } from "@/lib/meteo/salida-en-ruta";
 import { MAX_COMPARADAS, MIN_COMPARADAS } from "@/lib/rutas/mis-rutas";
 import { leerMisRutas, leerRutas, leerVelocidadesHabituales } from "@/lib/rutas/rutas-queries";
-import { Cielo } from "@/components/layout/cielo";
-import { Page } from "@/components/layout/layouts";
-import { Pantalla, VOLVER } from "@/components/layout/transiciones";
-import { Icon } from "@/components/ui/icon";
 import { CompararRutas, type RutaComparada } from "@/components/rutas/comparar-rutas";
-import styles from "@/components/rutas/mis-rutas.module.css";
+import { CompararRutasEsqueleto } from "@/components/rutas/esqueletos";
+import { MarcoDeRuta } from "@/components/rutas/marco";
+import { NotaDeRutas } from "@/components/rutas/seccion";
 
 export const metadata: Metadata = { title: "Comparar rutas" };
 
@@ -25,6 +22,9 @@ export const metadata: Metadata = { title: "Comparar rutas" };
  * los ids de las rutas (`?r=id,id`); nunca coordenadas. Sin `?r=`, las
  * `MIN_COMPARADAS` más recientes. Una petición a Open-Meteo por ruta (la misma
  * URL, y caché, que su detalle).
+ *
+ * Con la base de iPhone de Ajustes (23-dic-2026): la cabecera de las
+ * subpantallas, con «‹ Mis rutas» (`MarcoDeRuta`).
  */
 export default async function CompararRutasPage({
   searchParams,
@@ -42,24 +42,11 @@ export default async function CompararRutasPage({
       : null;
 
   return (
-    <Pantalla>
-      <Cielo>
-        <Page>
-          <div className={styles.columna}>
-            <header className={`cabecera-marca ${styles.cabecera}`}>
-              <Link href="/rutas" transitionTypes={VOLVER} className={`pulsable ${styles.volver}`}>
-                <Icon name="atras" className="size-5" aria-hidden />
-                Mis rutas
-              </Link>
-              <h1 className={styles.titular}>Comparar rutas</h1>
-            </header>
-            <Suspense fallback={<div className="esqueleto h-96 rounded-[var(--radio-tarjeta)]" aria-hidden />}>
-              <LaComparativa fecha={fecha} hoy={hoy} ahoraMs={ahora.getTime()} pedidas={pedidas} />
-            </Suspense>
-          </div>
-        </Page>
-      </Cielo>
-    </Pantalla>
+    <MarcoDeRuta titulo="Comparar rutas" descripcion="El mismo día y a la misma hora de salida, para ver cuál conviene.">
+      <Suspense fallback={<CompararRutasEsqueleto />}>
+        <LaComparativa fecha={fecha} hoy={hoy} ahoraMs={ahora.getTime()} pedidas={pedidas} />
+      </Suspense>
+    </MarcoDeRuta>
   );
 }
 
@@ -77,14 +64,14 @@ async function LaComparativa({
   const [lista, velocidades] = await Promise.all([leerMisRutas(), leerVelocidadesHabituales()]);
   if (lista.estado !== "ok") {
     return (
-      <p className={`vidrio ${styles.aviso}`}>
-        {lista.estado === "sin-tabla" ? "Aún no se pueden guardar rutas." : "No se han podido leer tus rutas."}
-      </p>
+      <NotaDeRutas>
+        {lista.estado === "sin-tabla" ? "Aún no se pueden guardar rutas." : "No se han podido leer tus rutas. Recarga la página."}
+      </NotaDeRutas>
     );
   }
   const ids = pedidas ?? lista.datos.slice(0, MIN_COMPARADAS).map((r) => r.id);
   const rutas = await leerRutas(ids);
-  if (rutas.estado !== "ok") return <p className={`vidrio ${styles.aviso}`}>No se han podido leer tus rutas.</p>;
+  if (rutas.estado !== "ok") return <NotaDeRutas>No se han podido leer tus rutas. Recarga la página.</NotaDeRutas>;
   const comparadas: RutaComparada[] = await Promise.all(
     rutas.datos.map(async (ruta) => {
       const r = await leerPrevisionDeLaRuta(ruta.puntos, fecha, hoy);

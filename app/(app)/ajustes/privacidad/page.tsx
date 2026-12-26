@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 
 import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
+import { FilaDeAjustes, GrupoDeAjustes, GruposDeAjustes } from "@/components/cuenta/lista-de-ajustes";
+import v from "@/components/cuenta/subpantallas.module.css";
 import { FilaDeConsentimiento } from "@/components/consentimientos/fila-de-consentimiento";
 import { Cielo } from "@/components/layout/cielo";
-import { Page, Prose } from "@/components/layout/layouts";
+import { Page } from "@/components/layout/layouts";
 import { Pantalla } from "@/components/layout/transiciones";
 import { requireAthlete } from "@/lib/auth";
 import { todayIso } from "@/lib/athlete/agenda";
@@ -18,6 +20,10 @@ export const metadata: Metadata = { title: "Privacidad y consentimientos" };
  * los tres permisos con su estado y su fecha, el texto que aceptó, y darlos o
  * RETIRARLOS aquí mismo, con lo que pasa en una línea. Lee y escribe con su
  * sesión (lib/consentimientos/mis-consentimientos.ts).
+ *
+ * Con la base de iPhone (23-dic-2026): un grupo de filas por permiso
+ * (`components/consentimientos/fila-de-consentimiento.tsx`) y, al final, el
+ * grupo «Textos» con los términos y la política. Mientras se lee, `loading.tsx`.
  */
 export default async function PrivacidadPage() {
   const athlete = await requireAthlete();
@@ -33,32 +39,38 @@ export default async function PrivacidadPage() {
             titulo="Privacidad"
             descripcion="Tus permisos: los das y los retiras cuando quieras."
           />
-          <Prose>
+          <GruposDeAjustes>
             {lectura.ok ? (
-              <div className="flex flex-col gap-3">
-                {TIPOS_DE_CONSENTIMIENTO.map((t) => {
-                  const e = lectura.estado[t];
-                  return (
-                    <FilaDeConsentimiento
-                      key={t}
-                      tipo={t}
-                      texto={textoDe(t, tutor)}
-                      estado={{
-                        otorgado: e ? e.otorgado : null,
-                        en: e?.en ?? null,
-                        textoAnterior: Boolean(e?.otorgado && e.version !== VERSIONES[t]),
-                      }}
-                      necesitaSalud={t === "ia_salud" && lectura.estado.salud?.otorgado !== true}
-                    />
-                  );
-                })}
-              </div>
+              TIPOS_DE_CONSENTIMIENTO.map((t) => {
+                const e = lectura.estado[t];
+                return (
+                  <FilaDeConsentimiento
+                    key={t}
+                    tipo={t}
+                    texto={textoDe(t, tutor)}
+                    estado={{
+                      otorgado: e ? e.otorgado : null,
+                      en: e?.en ?? null,
+                      textoAnterior: Boolean(e?.otorgado && e.version !== VERSIONES[t]),
+                    }}
+                    necesitaSalud={t === "ia_salud" && lectura.estado.salud?.otorgado !== true}
+                  />
+                );
+              })
             ) : (
-              <p className="vidrio p-4 text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
-                No se han podido leer tus permisos. Recarga la página.
-              </p>
+              <GrupoDeAjustes id="privacidad-fallo">
+                <p role="alert" className={v.nota} data-tono="error">
+                  No se han podido leer tus permisos. Recarga la página.
+                </p>
+              </GrupoDeAjustes>
             )}
-          </Prose>
+
+            {/* Los textos enteros, siempre a mano (R-08). Páginas públicas. */}
+            <GrupoDeAjustes id="privacidad-textos" titulo="Textos">
+              <FilaDeAjustes href="/terminos" titulo="Términos de uso" />
+              <FilaDeAjustes href="/privacidad" titulo="Política de privacidad" />
+            </GrupoDeAjustes>
+          </GruposDeAjustes>
         </Page>
       </Cielo>
     </Pantalla>

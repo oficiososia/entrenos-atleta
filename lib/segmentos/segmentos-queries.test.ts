@@ -9,13 +9,14 @@ import { aGrados, camino, salidaPor } from "./salida-inventada";
 
 let base: BaseDePrueba;
 vi.mock("react", async (original) => ({ ...(await original<typeof import("react")>()), cache: <T,>(f: T) => f }));
-vi.mock("@/lib/auth", () => ({ currentAthleteIdOrNull: async () => ATLETA, getCurrentAthlete: async () => ({ id: ATLETA, coach_id: COACH }) }));
+vi.mock("@/lib/auth", () => ({ currentAthleteIdOrNull: async () => ATLETA, getCurrentAthlete: async () => ({ id: ATLETA, coach_id: suEntrenador }) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => base.cliente }));
 
-import { leerActividadesConRecorrido, leerMisSegmentos, leerOrigenDeActividad, leerOrigenDeRuta, leerSegmento, leerSegmentosDeLaActividad, leerSegmentosDeLaSesion } from "./segmentos-queries";
+import { acabarSegmentos, empezarSegmentosDeLaActividad, leerActividadesConRecorrido, leerMisSegmentos, leerOrigenDeActividad, leerOrigenDeRuta, leerSegmento, leerSegmentosDeLaActividad, leerSegmentosDeLaSesion } from "./segmentos-queries";
 
 const ATLETA = "00000000-0000-0000-0000-000000000021";
 const COACH = "00000000-0000-0000-0000-000000000001";
+let suEntrenador: string | null = COACH;
 
 // Una salida de 6 km: 2 km llanos, una cuesta de 1,8 km al 6,5 % y llano.
 const TRAZA = trazaResumidaDeLaSerie(
@@ -45,13 +46,18 @@ const paso = (extra: Record<string, unknown>) => ({
   ...extra,
 });
 
+/**
+ * Cada paso trae su segmento embebido (`segmentos(…)`), como lo da PostgREST:
+ * el de su clave ajena, o `null` si la RLS no se lo deja ver (aquí: si no está).
+ */
 const tablas = (pasos: Array<Record<string, unknown>> = [], segmentos: Array<Record<string, unknown>> = []): Record<string, Array<Record<string, unknown>>> => ({
   actividad_trazas: [{ ...filaDeLaTraza(TRAZA, "i100", ATLETA) }],
-  segmento_pasos: pasos,
+  segmento_pasos: pasos.map((p) => ({ ...p, segmentos: segmentos.find((s) => s.id === p.segmento_id) ?? null })),
   segmentos,
 });
 
 beforeEach(() => {
+  suEntrenador = COACH;
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -115,6 +121,111 @@ describe("leerSegmentosDeLaActividad", () => {
     expect(await leerSegmentosDeLaActividad("i100", "Ride", null)).toEqual({ actividadId: "i100", deporte: "bici", pasos: [], subidas: [] });
     base = baseDePrueba(tablas(), { errores: { segmento_pasos: { code: "57014", message: "timeout" } } });
     expect(await leerSegmentosDeLaActividad("i100", "Ride", null)).toEqual({ actividadId: "i100", deporte: "bici", pasos: null, subidas: [] });
+  });
+});
+
+describe("las dos fases de los segmentos de una actividad", () => {
+  const SUYO = { id: "s1", athlete_id: ATLETA, nombre: "Cuesta de la presa", deporte: "bici", tipo: "subida" };
+
+  it("sin pasos, la primera lo deja acabado: la segunda no lee nada", async () => {
+    base = baseDePrueba(tablas());
+    const e = (await empezarSegmentosDeLaActividad("i100", "Ride", null))!;
+    expect(e).toMatchObject({ acabado: true, actividadId: "i100", datos: { pasos: [] } });
+    expect(base.lecturas.sort()).toEqual(["actividad_trazas", "segmento_pasos"]);
+    const r = await acabarSegmentos(e);
+    expect(r.subidas).toHaveLength(1);
+    expect(base.lecturas).toHaveLength(2);
+  });
+
+  it("si los pasos no se pueden leer, también: y se dice", async () => {
+    base = baseDePrueba(tablas(), { errores: { segmento_pasos: { code: "57014", message: "timeout" } } });
+    expect(await empezarSegmentosDeLaActividad("i100", "Ride", null)).toMatchObject({ acabado: true, datos: { pasos: null, subidas: [] } });
+  });
+
+  /** Lo que se pide de cada tabla (la base de mentira no mira el `select`). */
+  const espiarSelects = () => {
+    const selects: string[] = [];
+    const from = base.cliente.from;
+    base.cliente.from = (tabla: string) => {
+      const q = from(tabla);
+      const select = q.select;
+      q.select = (columnas: string) => (selects.push(`${tabla}: ${columnas}`), select(columnas));
+      return q;
+    };
+    return selects;
+  };
+
+  it("con pasos, la primera ya lo sabe todo menos el puesto; la segunda solo lee las demás veces, no los segmentos", async () => {
+    // Dos veces por el suyo y una por el de su entrenador, sin orden: salen por su hora.
+    const DEL_COACH = { id: "c1", athlete_id: null, coach_id: COACH, nombre: "Puerto del entrenador", deporte: "bici", tipo: "subida" };
+    const deLaSalida = [
+      paso({ id: "p9", indice: 2, inicio_at: "2026-10-12T09:10:00Z", calidad: "gps_dudoso" }),
+      paso({}),
+      paso({ id: "p5", segmento_id: "c1", inicio_at: "2026-10-12T08:40:00Z", potencia_w: null }),
+    ];
+    base = baseDePrueba(tablas([...deLaSalida, paso({ id: "p0", actividad_id: "i050", duracion_s: T1 - T0 - 20 })], [SUYO, DEL_COACH]));
+    const selects = espiarSelects();
+    const e = (await empezarSegmentosDeLaActividad("i100", "Ride", null))!;
+    if (e.acabado) throw new Error("tenía que quedar a medias");
+    expect(e.previsto.pasos.map((p) => [p.paso.id, p.segmento.nombre, p.segmento.delEntrenador, p.enEstaSalida, p.conPuesto])).toEqual([
+      ["p1", "Cuesta de la presa", false, 2, true],
+      ["p5", "Puerto del entrenador", true, 1, true],
+      ["p9", "Cuesta de la presa", false, 2, false],
+    ]);
+    expect(e.previsto.subidas).toEqual([]);
+    expect(base.lecturas.sort()).toEqual(["actividad_trazas", "segmento_pasos"]);
+    expect(selects.filter((s) => s.includes("segmentos("))).toEqual([expect.stringMatching(/^segmento_pasos: .*segmentos\(id, nombre, deporte, tipo, athlete_id, coach_id\)$/)]);
+
+    const r = await acabarSegmentos(e);
+    expect(base.lecturas.slice(2)).toEqual(["segmento_pasos"]);
+    expect(selects.at(-1)).not.toContain("segmentos(");
+    // Mismas filas, en el mismo orden, con lo que faltaba.
+    expect(r.pasos!.map(({ paso: p, segmento, enEstaSalida, puesto }) => ({ paso: p, segmento, enEstaSalida, conPuesto: puesto != null }))).toEqual(e.previsto.pasos);
+    expect(r.pasos!.map((p) => [p.puesto, p.de, p.deltaS])).toEqual([
+      [2, 2, 20],
+      [1, 1, 0],
+      [null, 2, 20],
+    ]);
+    expect(r).toEqual(await leerSegmentosDeLaActividad("i100", "Ride", null));
+  });
+
+  it("si no ve el segmento de ningún paso, acaba en la primera: sin pasos y con la subida propuesta", async () => {
+    base = baseDePrueba(tablas([paso({ segmento_id: "ajeno" })]));
+    const e = (await empezarSegmentosDeLaActividad("i100", "Ride", null))!;
+    if (!e.acabado) throw new Error("tenía que quedar acabado");
+    expect(e.datos.pasos).toEqual([]);
+    expect(e.datos.subidas).toHaveLength(1);
+    expect(await acabarSegmentos(e)).toBe(e.datos);
+    expect(base.lecturas).toHaveLength(2);
+  });
+
+  it("el de otra persona que la base sí le devuelve (quien además entrena) ni se enseña, ni se cuenta, ni tapa una subida", async () => {
+    // El suyo es un repecho del llano; los ajenos cubren la cuesta entera.
+    const enElLlano = paso({ id: "p1", t_inicio_s: 0, duracion_s: 60 });
+    const ajenos = [
+      { id: "x1", athlete_id: "otra-atleta", coach_id: null, nombre: "De otra atleta", deporte: "bici", tipo: "subida" },
+      { id: "x2", athlete_id: null, coach_id: "otro-coach", nombre: "De otro entrenador", deporte: "bici", tipo: "subida" },
+    ];
+    const pasos = [enElLlano, paso({ id: "p2", segmento_id: "x1" }), paso({ id: "p3", segmento_id: "x2" })];
+    // También sin entrenador: que ninguno de los dos lo tenga no los hace suyos.
+    for (const entrenador of [COACH, null]) {
+      suEntrenador = entrenador;
+      base = baseDePrueba(tablas(pasos, [SUYO, ...ajenos]));
+      const e = (await empezarSegmentosDeLaActividad("i100", "Ride", null))!;
+      if (e.acabado) throw new Error("tenía que quedar a medias");
+      expect(e.previsto.pasos.map((p) => p.paso.id)).toEqual(["p1"]);
+      expect(e.previsto.subidas).toHaveLength(1);
+      const r = await acabarSegmentos(e);
+      expect(r.pasos!.map((p) => p.segmento.nombre)).toEqual(["Cuesta de la presa"]);
+      expect(r.subidas).toEqual(e.previsto.subidas);
+    }
+  });
+
+  it("si las demás veces no se pueden leer, se dice", async () => {
+    base = baseDePrueba(tablas([paso({})], [SUYO]));
+    const e = (await empezarSegmentosDeLaActividad("i100", "Ride", null))!;
+    base = baseDePrueba(tablas(), { errores: { segmento_pasos: { code: "57014", message: "timeout" } } });
+    expect(await acabarSegmentos(e)).toEqual({ actividadId: "i100", deporte: "bici", pasos: null, subidas: [] });
   });
 });
 

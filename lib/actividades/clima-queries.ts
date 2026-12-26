@@ -1,4 +1,6 @@
-// ESPEJO de entrenos-online/lib/actividades/clima-queries.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/actividades/clima-queries.ts. Un arreglo aquí debe llevarse allí (y al revés).
+// Desde el 26-dic-2026 NO son idénticos: esta copia exporta `puedeHaberClima` y `EntradaDelClima` (la ficha pinta
+// el clima sin esperarlo y tiene que saber antes si puede haberlo). La lectura es la misma.
 import "server-only";
 
 /**
@@ -12,7 +14,7 @@ import "server-only";
  * vez). Un fallo de Open-Meteo deja la actividad sin clima, nunca con uno
  * inventado. En interior (rodillo, cinta, piscina) no hay clima que pedir.
  *
- * Lo llama `detalle-queries.ts`. ES EL MISMO FICHERO EN LAS DOS APPS.
+ * Lo llaman `detalle-queries.ts` y la ficha de la actividad.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -22,12 +24,25 @@ import type { SalidaDeActividad } from "./detalle-reconstruido";
 
 let sinTablaAvisado = false;
 
-export async function climaDeLaActividad(
-  supabase: ClienteActividades,
-  entrada: { actividadId: string; athleteId: string; salida: SalidaDeActividad | null; enInterior: boolean },
-): Promise<ClimaDeActividad | null> {
-  const { actividadId, athleteId, salida, enInterior } = entrada;
-  if (enInterior || !salida?.instante || salida.lat == null || salida.lng == null) return null;
+/** Lo que hace falta de una actividad para saber qué tiempo hizo. */
+export interface EntradaDelClima {
+  actividadId: string;
+  athleteId: string;
+  salida: SalidaDeActividad | null;
+  enInterior: boolean;
+}
+
+type SalidaConClima = SalidaDeActividad & { instante: string; lat: number; lng: number };
+
+/** ¿Puede haber clima? Hace falta que sea al aire libre y saber cuándo y dónde empezó. Sin eso no se lee ni se pide nada. */
+export function puedeHaberClima(entrada: EntradaDelClima): entrada is EntradaDelClima & { salida: SalidaConClima } {
+  const { salida, enInterior } = entrada;
+  return !enInterior && !!salida?.instante && salida.lat != null && salida.lng != null;
+}
+
+export async function climaDeLaActividad(supabase: ClienteActividades, entrada: EntradaDelClima): Promise<ClimaDeActividad | null> {
+  if (!puedeHaberClima(entrada)) return null;
+  const { actividadId, athleteId, salida } = entrada;
   // La tabla es nueva: aún no está en los tipos generados.
   const sb = supabase as unknown as SupabaseClient;
 

@@ -7,12 +7,14 @@ import type { DeporteDeSegmento } from "@/lib/segmentos/segmento";
 import { Boton3d } from "@/components/mapa/boton-3d";
 import { MapaBase, type CapaDelMapa } from "@/components/mapa/mapa-base";
 
-import styles from "./segmentos.module.css";
+import estilos from "@/components/rutas/mapa-de-rutas.module.css";
 
 /**
  * EL MAPA DE UN SEGMENTO (su ficha, `/rutas/segmentos/[id]`): su línea en el
  * color del deporte, el punto claro donde empieza y el oscuro donde acaba,
- * sobre el mapa de la app (`MapaBase`, con su botón «3D»).
+ * sobre el mapa de la app (`MapaBase`, con su botón «3D»). Su caja es la del
+ * mapa de una ruta (`components/rutas/mapa-de-rutas.module.css`): lisa, con el
+ * radio de tarjeta (base de iPhone de Ajustes, 23-dic-2026).
  *
  * Va dentro de una página que se desplaza: el dedo mueve la página; el mapa,
  * dos dedos.
@@ -36,8 +38,8 @@ export function MapaDelSegmento({ puntos, deporte, nombre }: { puntos: readonly 
 
   if (!encuadre || capas.length === 0) return null;
   return (
-    <div className={styles.lienzo}>
-      <MapaBase encuadre={encuadre} capas={capas} margen={MARGEN_DEL_MAPA} con3d etiqueta={`Mapa de ${nombre}`} className={styles.mapa} controles={Boton3d} />
+    <div className={estilos.lienzoDeRuta}>
+      <MapaBase encuadre={encuadre} capas={capas} margen={MARGEN_DEL_MAPA} con3d etiqueta={`Mapa de ${nombre}`} className={estilos.mapa} controles={Boton3d} />
     </div>
   );
 }

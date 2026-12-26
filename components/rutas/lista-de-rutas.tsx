@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { kmDe, NOMBRE_DEL_DEPORTE, NOMBRE_MAX, type RutaResumen } from "@/lib/rutas/mis-rutas";
 import { borrarRuta, renombrarRuta } from "@/app/(app)/rutas/actions";
-import { CLASE_FILA, CLASE_LISTA, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
+import { CLASE_FILA, GrupoDeAjustes, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
 import { IR_AL_DETALLE } from "@/components/layout/transiciones";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -17,11 +17,12 @@ import { MenuDeAcciones } from "@/components/ui/menu-de-acciones";
 import { Sheet, SheetAcciones, SheetTitulo } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
-import styles from "./mis-rutas.module.css";
+import r from "./rutas-ajustes.module.css";
 
 /**
- * LA LISTA DE «MIS RUTAS» (`/rutas`): una fila por ruta (nombre, deporte, km y
- * desnivel; «en línea recta» si BRouter no la pudo trazar) que abre su detalle
+ * LA LISTA DE «MIS RUTAS» (`/rutas`): un grupo de Ajustes (base de iPhone,
+ * 23-dic-2026) con una fila por ruta (el nombre y, debajo, km, desnivel y
+ * deporte; «en línea recta» si BRouter no la pudo trazar) que abre su detalle
  * en el día `fecha` si llega (desde «Hoy»), y en su ⋯ cambiar el nombre,
  * crear un segmento de un trozo suyo (`/rutas/segmentos/nuevo?ruta=…`; no en
  * una ruta en línea recta, que no es un camino) y borrar (con confirmación).
@@ -29,13 +30,22 @@ import styles from "./mis-rutas.module.css";
  * `app/(app)/rutas/actions.ts`; al volver, la página se repinta sola
  * (`revalidatePath`).
  */
-export function ListaDeRutas({ rutas, fecha }: { rutas: readonly RutaResumen[]; fecha: string | null }) {
+export function ListaDeRutas({
+  rutas,
+  fecha,
+  pie,
+}: {
+  rutas: readonly RutaResumen[];
+  fecha: string | null;
+  /** La frase gris de debajo de la tarjeta. */
+  pie?: string;
+}) {
   return (
-    <div className={cn(CLASE_LISTA, styles.listaConMenu)}>
-      {rutas.map((r) => (
-        <FilaDeRuta key={r.id} ruta={r} fecha={fecha} />
+    <GrupoDeAjustes id="rutas-guardadas" titulo="Guardadas" pie={pie} className={r.grupoConMenu}>
+      {rutas.map((ruta) => (
+        <FilaDeRuta key={ruta.id} ruta={ruta} fecha={fecha} />
       ))}
-    </div>
+    </GrupoDeAjustes>
   );
 }
 
@@ -51,36 +61,36 @@ function FilaDeRuta({ ruta, fecha }: { ruta: RutaResumen; fecha: string | null }
   const guardarNombre = () =>
     empezar(async () => {
       setError(null);
-      const r = await renombrarRuta({ id: ruta.id, nombre });
-      if (r.ok) setRenombrando(false);
-      else setError(r.motivo);
+      const res = await renombrarRuta({ id: ruta.id, nombre });
+      if (res.ok) setRenombrando(false);
+      else setError(res.motivo);
     });
 
   const borrar = () =>
     empezar(async () => {
-      const r = await borrarRuta({ id: ruta.id });
+      const res = await borrarRuta({ id: ruta.id });
       setBorrando(false);
-      if (r.ok) toast.success(`Borrada: ${ruta.nombre}`);
-      else toast.error(r.motivo);
+      if (res.ok) toast.success(`Borrada: ${ruta.nombre}`);
+      else toast.error(res.motivo);
     });
 
   return (
-    <div className={styles.filaRuta}>
+    <div className={r.filaConMenu}>
       <Link
         href={`/rutas/${ruta.id}${fecha ? `?dia=${fecha}` : ""}`}
         transitionTypes={IR_AL_DETALLE}
-        className={cn(CLASE_FILA, styles.filaEnlace)}
+        className={cn(CLASE_FILA, r.filaEnlace)}
       >
-        <Icono className={cn(f.icono, "size-5")} aria-hidden />
+        <Icono className={f.icono} aria-hidden />
         <span className={f.texto}>
-          <span className={f.titulo}>{ruta.nombre}</span>
+          <span className={cn(f.titulo, r.nombre)}>{ruta.nombre}</span>
           <span className={f.detalle}>
-            {NOMBRE_DEL_DEPORTE[ruta.deporte]} · {kmDe(ruta.largoM)}
-            {ruta.subidaM > 0 ? ` · ${ruta.subidaM} m+` : ""}
-            {ruta.enLineaRecta && <span className={styles.etiquetaRecta}>En línea recta</span>}
+            {kmDe(ruta.largoM)}
+            {ruta.subidaM > 0 ? ` · ${ruta.subidaM} m+` : ""} · {NOMBRE_DEL_DEPORTE[ruta.deporte]}
+            {ruta.enLineaRecta && <span className={r.etiqueta}>En línea recta</span>}
           </span>
         </span>
-        <ChevronRight className={cn(f.chevron, "size-4")} aria-hidden />
+        <ChevronRight className={f.chevron} strokeWidth={2.5} aria-hidden />
       </Link>
       <MenuDeAcciones
         etiqueta={`Acciones de ${ruta.nombre}`}
@@ -113,6 +123,8 @@ function FilaDeRuta({ ruta, fecha }: { ruta: RutaResumen; fecha: string | null }
         ]}
       />
 
+      {/* Sin `autoFocus` en el campo: se adelantaba a la hoja, que lo apuntaba como quien la
+          abrió, y al cerrar el foco no volvía al ⋯. La hoja ya se lleva el foco al abrirse. */}
       <Sheet open={renombrando} onClose={() => setRenombrando(false)} label={`Cambiar el nombre de ${ruta.nombre}`}>
         <form
           className="flex flex-col gap-4"
@@ -123,10 +135,16 @@ function FilaDeRuta({ ruta, fecha }: { ruta: RutaResumen; fecha: string | null }
         >
           <SheetTitulo>Cambiar el nombre</SheetTitulo>
           <Campo etiqueta="Nombre" error={error ?? undefined}>
-            <Input value={nombre} maxLength={NOMBRE_MAX} onChange={(e) => setNombre(e.target.value)} autoFocus />
+            <Input
+              value={nombre}
+              maxLength={NOMBRE_MAX}
+              onChange={(e) => setNombre(e.target.value)}
+              autoComplete="off"
+              enterKeyHint="done"
+            />
           </Campo>
           <SheetAcciones>
-            <Button type="submit" variant="oro" size="lg" disabled={ocupado || nombre.trim().length === 0}>
+            <Button type="submit" variant="oro" size="lg" loading={ocupado} disabled={nombre.trim().length === 0}>
               Guardar
             </Button>
           </SheetAcciones>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
@@ -12,7 +13,6 @@ import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { rotuloDelBloque, rotuloDeLaSemana, type BloqueDeHoy } from "@/components/hoy/bloque-de-hoy";
 import { leerBloqueDeHoy } from "@/components/hoy/bloque-de-hoy-servidor";
-import { hayQuePedirleDiasYHoras, leerPertenenciaAGrupo } from "@/lib/athlete/dias-horas-del-grupo";
 import { getPmcForecastForAthlete } from "@/lib/actividades/cached-queries";
 import { proximaCarrera } from "@/lib/athlete/panel-de-hoy";
 import {
@@ -33,9 +33,13 @@ import { BotonesDeHoy } from "@/components/hoy/botones-de-hoy";
 import { CabeceraGrande } from "@/components/layout/cabecera-grande";
 import { leerNotaDelEntrenador } from "@/lib/athlete/nota-del-entrenador-queries";
 import { fetchUnreadCount } from "@/lib/athlete/messages";
-import type { AvisoId } from "@/components/hoy/avisos";
 import { DescargarApp } from "@/components/pwa/descargar-app";
 import { leerIntegraciones } from "@/lib/integraciones/leer";
+import { leerNovedades } from "@/lib/avisos/leer";
+import { calladosDelServidor, COOKIE_DE_CALLADOS } from "@/lib/avisos/callados";
+import { atletaCorto, COOKIE_DE_LEIDOS, leerLeidos } from "@/lib/avisos/leidos";
+import type { Novedad } from "@/lib/avisos/modelo";
+import { faltanHorasObjetivo, pendientesDe, type Integraciones } from "@/lib/avisos/pendientes";
 import { sinNingunaConexion } from "@/lib/integraciones/pasos";
 import { RELOJ_APAGADO } from "@/lib/intervals-icu/reloj-automatico";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
@@ -161,6 +165,16 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
   const nota = leerNotaDelEntrenador(athlete.id, athlete.coach_id, foco.promesa).catch(() => null);
   const sesionesDeHoy = carga.then((c) => (c.estado === "ok" ? c.assignments : []));
   const carrera = carga.then((c) => (c.estado === "ok" ? proximaCarrera(c.goalEvents, todayIso).siguiente : undefined));
+  // El punto de la campana: lo que este dispositivo aún puede tener sin leer
+  // (lo llegado después de su último «todo leído», que está en la cookie).
+  // Dos lecturas con ese suelo, casi siempre vacías; las carreras ya vienen en
+  // la carga y los comentarios solo se miran si el chat tiene algo sin leer.
+  // Va dentro del `<Suspense>` de los botones y nunca lanza: sin punto.
+  const novedades = leerNovedades(athlete, {
+    carreras: carga.then((c) => (c.estado === "ok" ? c.goalEvents : null)),
+    leidos: cookies().then((g) => leerLeidos(g.get(COOKIE_DE_LEIDOS)?.value, atletaCorto(athlete.id))),
+    sinLeerEnElChat: sinLeer,
+  });
 
   return (
     <Page className={s.pagina}>
@@ -180,7 +194,13 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
         acciones={
           // Los mismos botones, quietos, mientras se sabe qué avisos hay.
           <Suspense fallback={<BotonesDeHoy pendientes={[]} />}>
-            <Botones faltanHoras={faltanHoras} integraciones={integraciones} sinLeer={sinLeer} />
+            <Botones
+              faltanHoras={faltanHoras}
+              integraciones={integraciones}
+              sinLeer={sinLeer}
+              novedades={novedades}
+              atleta={atletaCorto(athlete.id)}
+            />
           </Suspense>
         }
       />
@@ -268,17 +288,28 @@ async function Botones({
   faltanHoras,
   integraciones,
   sinLeer,
+  novedades,
+  atleta,
 }: {
   faltanHoras: Promise<boolean>;
   integraciones: Promise<Integraciones>;
   sinLeer: Promise<number>;
+  /** Los avisos con hora: los no leídos encienden el punto de la campana. */
+  novedades: Promise<Novedad[]>;
+  /** De quién es lo leído en este dispositivo (`atletaCorto`). */
+  atleta: string;
 }) {
-  const [horas, i, n] = await Promise.all([faltanHoras, integraciones, sinLeer]);
+  const [horas, i, n, nuevos, galletas] = await Promise.all([faltanHoras, integraciones, sinLeer, novedades, cookies()]);
+  const pendientes = pendientesDe(horas, i);
   return (
     <BotonesDeHoy
-      pendientes={avisosPendientes(horas, mostrarAvisoIntegraciones(i))}
+      pendientes={pendientes.ids}
       mensajes={{ sinLeer: n }}
-      conectable={i?.reloj.conectable ?? false}
+      conectable={pendientes.conectable}
+      novedades={nuevos}
+      atleta={atleta}
+      leidosDelServidor={galletas.get(COOKIE_DE_LEIDOS)?.value ?? ""}
+      calladosDelServidor={calladosDelServidor(galletas.get(COOKIE_DE_CALLADOS)?.value)}
     />
   );
 }
@@ -402,33 +433,6 @@ function conIntervals(r: Integraciones): boolean {
   return r ? r.reloj.automatico && !sinNingunaConexion(r.entrada) : false;
 }
 
-function avisosPendientes(faltanHoras: boolean, sinReloj: boolean): AvisoId[] {
-  const out: AvisoId[] = [];
-  if (faltanHoras) out.push("disponibilidad");
-  if (sinReloj) out.push("reloj");
-  return out;
-}
-
-function mostrarAvisoIntegraciones(r: Integraciones): boolean {
-  if (!r) return false;
-  // Sin alta de OAuth nadie recibe nada solo, tampoco quien se enlazó a mano
-  // antes del 20-dic: a todos se les dice cómo hacerlo mientras (descargar y
-  // subir). Con alta, como siempre: a quien no tiene ninguna conexión.
-  return r.reloj.conectable ? sinNingunaConexion(r.entrada) : true;
-}
-
-/**
- * `weekly_hours_target` es el input número uno del reparto de horas: sin él, el
- * sembrador asume 7 h/semana de principiante y TODO el plan cuelga de una cifra
- * inventada. Por eso es lo único que dispara el aviso. Pero si está en un
- * GRUPO, sus días y horas los marca el grupo y no se le piden
- * (`lib/athlete/dias-horas-del-grupo.ts`).
- */
-async function faltanHorasObjetivo(athlete: Athlete): Promise<boolean> {
-  const pertenencia = await leerPertenenciaAGrupo(await createClient(), athlete.id);
-  return hayQuePedirleDiasYHoras(pertenencia, athlete.weekly_hours_target);
-}
-
 /**
  * «Dónde entrenar hoy» — se construye AQUÍ, en el servidor, y no dentro de
  * `HoyScreen`, porque decidir si ofrecer tramos exige traducir la sesión a
@@ -509,7 +513,6 @@ function mananasDeAyer(lesion: MiLesionLeida, sesiones: Assignments, hoy: string
 /* ─────────────────────────────────────────────────────────────────  Datos */
 
 type Assignments = Awaited<ReturnType<typeof fetchMyAssignments>>;
-type Integraciones = Awaited<ReturnType<typeof leerIntegraciones>> | null;
 
 type CargaOk = Loaded & { estado: "ok" };
 type Carga = CargaOk | { estado: "error"; detalle?: string };

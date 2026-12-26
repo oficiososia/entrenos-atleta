@@ -1,0 +1,549 @@
+/*
+ * LAS PANTALLAS DE UN SEGMENTO CON LA BASE DE iPHONE (23-dic-2026):
+ * «Crear segmento» (`/rutas/segmentos/nuevo`), la ficha
+ * (`/rutas/segmentos/[id]`) y «Comparar pasos» (`…/comparar`).
+ *
+ * Las listas, las filas, la cabecera y los formularios son los del kit de
+ * Ajustes (`components/cuenta/ajustes.module.css`); la sección sin tarjeta, el
+ * vacío, la nota y el marco liso, los de «Mis rutas»
+ * (`components/rutas/rutas-ajustes.module.css`). Aquí solo lo que ninguno de
+ * los dos trae: el ⋯ de la ficha en ordenador, la barra de la búsqueda, la
+ * tendencia, las tablas densas lisas y el perfil con sus dos tiradores.
+ *
+ * Solo tokens; las cifras, `tabular-nums`. Lo que pinta la ficha de una
+ * ACTIVIDAD (`segmentos-de-la-actividad.tsx`) sigue en `segmentos.module.css`.
+ */
+
+/* ═══════════════════════════════════════════════════════ La ficha: su ⋯ */
+
+/*
+ * En el móvil el ⋯ va a la derecha de la barra de arriba (`<AccionDeBarra>`).
+ * En ordenador esa barra no existe: el ⋯ va a la derecha del título. La caja
+ * solo existe ahí (`display: contents` en el móvil, para no encerrar la barra
+ * pegada dentro de la cabecera).
+ */
+.cabeceraConMenu {
+  display: contents;
+}
+
+.menuDeEscritorio {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .cabeceraConMenu {
+    position: relative;
+    display: block;
+    padding-right: 52px;
+  }
+
+  .menuDeEscritorio {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    display: block;
+  }
+}
+
+/* ═══════════════════════════════════════ La búsqueda en las salidas */
+
+/* La barra fina que va y viene mientras se busca, a la derecha de su fila. */
+.barraDeBusqueda {
+  position: relative;
+  flex: none;
+  width: 96px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-acento-texto) 22%, transparent);
+}
+
+/*
+ * El trozo que va y viene: su recorrido sale de `--mov-x` (28 px; 0 con
+ * reduced-motion, y entonces se queda quieto a la izquierda), multiplicado
+ * hasta cruzar la barra.
+ */
+.barraDeBusqueda::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--color-acento-texto);
+  animation: buscando 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes buscando {
+  from {
+    translate: none;
+  }
+
+  to {
+    translate: calc(var(--mov-x) * 2.05) 0;
+  }
+}
+
+/* ═════════════════════════════════════════════════════ La tendencia */
+
+/* Los puntos van en % dentro de un lienzo con aire (no se cortan en los bordes). */
+.tendencia {
+  height: 96px;
+  padding: 8px;
+}
+
+.tendenciaLienzo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.tendenciaLineas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tendenciaLineas line {
+  stroke: var(--filete, var(--color-border));
+  stroke-width: 1;
+}
+
+.tendenciaPunto,
+.tendenciaMejor {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border: 1.5px solid var(--color-fg-muted);
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.tendenciaPunto[data-dudoso="true"] {
+  border-style: dashed;
+}
+
+.tendenciaMejor {
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-color: var(--color-acento-texto);
+  background: var(--color-acento-texto);
+}
+
+/* ═══════════════════════════════════════════ Las tablas densas, lisas */
+
+/*
+ * «Tiempos» y «Tramo a tramo»: una tarjeta lisa (sin vidrio, sin borde), la
+ * cabecera en el gris y el cuerpo de un rótulo (13, sin versalitas), filas de
+ * 44 y los filetes de las listas. La primera columna queda fija si la tabla
+ * se desplaza de lado.
+ */
+.marcoDeTabla {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-surface);
+}
+
+.desliza {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* `separate` y no `collapse`: con los bordes fundidos, el filete de una celda
+ * fija se queda atrás al desplazar. */
+.tablaLisa {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+}
+
+.tablaLisa th,
+.tablaLisa td {
+  height: 44px;
+  padding: 0 6px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tablaLisa th:first-child,
+.tablaLisa td:first-child {
+  padding-left: 16px;
+  text-align: left;
+}
+
+.tablaLisa th:last-child,
+.tablaLisa td:last-child {
+  padding-right: 16px;
+}
+
+/* En los teléfonos estrechos (360 y 375), un punto menos: «Tramo a tramo»
+ * cabe sin desplazar de lado. */
+@media (max-width: 389px) {
+  .tablaLisa {
+    font-size: 14px;
+  }
+
+  .tablaLisa th,
+  .tablaLisa td {
+    padding: 0 5px;
+  }
+
+  .tablaLisa .celdaDiferencia {
+    min-width: 70px;
+  }
+}
+
+.tablaLisa thead th {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-fg-subtle);
+}
+
+.tablaLisa tbody td {
+  border-top: 0.5px solid var(--filete, var(--color-border));
+}
+
+.filaDeTabla {
+  position: relative;
+}
+
+/* La primera columna, fija al desplazar de lado: tapa lo que pasa por debajo. */
+.celdaFija {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--color-surface);
+}
+
+/* Una cabecera que ordena: llena su celda (diana de 44 de alto). */
+.tablaLisa thead th.thQueOrdena {
+  padding: 0;
+}
+
+.ordenar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.tablaLisa th:first-child .ordenar {
+  justify-content: flex-start;
+  padding-left: 16px;
+}
+
+.tablaLisa th:last-child .ordenar {
+  padding-right: 16px;
+}
+
+.ordenar[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+/* La fecha abre la actividad de ese paso. `pre`: el espacio de « · 2» (la
+ * segunda vez en la misma salida) no se pierde al ser una caja flexible. */
+.enlaceDeFila {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: pre;
+  color: inherit;
+  text-decoration: none;
+}
+
+.enlaceDeFila::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+@media (hover: hover) {
+  .filaDeTabla:has(.enlaceDeFila:hover) td {
+    background: var(--color-surface-2);
+  }
+}
+
+.mejor {
+  font-weight: 600;
+}
+
+.apagado {
+  color: var(--color-fg-subtle);
+}
+
+.marca {
+  margin-left: 3px;
+  color: var(--color-fg-subtle);
+}
+
+/* ═════════════════════════════════════════════════ Comparar dos pasos */
+
+/* La letra de un paso (A, B): el cuadrado de una fila, con su letra. */
+.letra {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  flex: none;
+  border-radius: 7px;
+  background: var(--sq-noche);
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.letra[data-lado="b"] {
+  background: var(--sq-azul);
+}
+
+/* La fila de elegir un paso: su letra y el desplegable, que se lleva el ancho.
+ * El filete de encima empieza donde el desplegable (16 + 29 + 12). */
+.filaDeElegir {
+  --sepx: 57px;
+  min-height: 52px;
+  cursor: pointer;
+}
+
+/* La barra de una fila: lo que B tarda de más (o de menos) en ese tramo. */
+.celdaDiferencia {
+  position: relative;
+  min-width: 76px;
+}
+
+.barraDiferencia {
+  position: absolute;
+  inset-block: 25%;
+  inset-inline-start: 0;
+  border-radius: calc(var(--radio-chip) / 2);
+  opacity: 0.22;
+}
+
+.barraDiferencia[data-signo="gana"] {
+  background: var(--color-success-text);
+}
+
+.barraDiferencia[data-signo="pierde"] {
+  background: var(--color-danger-text);
+}
+
+.cifraDiferencia {
+  position: relative;
+}
+
+/* ═══════════════════════════════════════════════════ Crear un segmento */
+
+/* El mapa y, debajo, los grupos. En una pantalla ancha, lado a lado: el mapa
+ * se ve mientras se mueven los tiradores. */
+.crear {
+  display: grid;
+  min-width: 0;
+}
+
+.crear > * {
+  min-width: 0;
+}
+
+@media (min-width: 1280px) {
+  .crear {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    column-gap: 24px;
+    align-items: start;
+  }
+}
+
+/* El mapa: el 40 % del alto de la pantalla en el teléfono. Liso, con el radio
+ * de tarjeta. */
+.lienzoCrear {
+  position: relative;
+  isolation: isolate;
+  height: clamp(220px, 40dvh, 420px);
+  overflow: hidden;
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-surface-2);
+}
+
+@media (min-width: 1280px) {
+  .lienzoCrear {
+    height: clamp(420px, calc(100dvh - 260px), 760px);
+  }
+}
+
+/* `MapaBase` llena la caja que le toque. */
+.mapa {
+  position: absolute;
+  inset: 0;
+}
+
+/* La tarjeta lisa del perfil con sus tiradores. */
+.marcoDelPerfil {
+  min-width: 0;
+  padding: 14px 12px 4px;
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-surface);
+}
+
+/*
+ * El perfil con sus dos tiradores. La pista deja 22 px a cada lado: así un
+ * tirador en un extremo cabe entero (su zona de toque mide 44) y no se sale de
+ * la tarjeta. El dedo que pasa por el perfil sigue bajando la página
+ * (`pan-y`); el que coge un tirador, no (`none`).
+ */
+.pista {
+  position: relative;
+  height: 112px;
+  margin: 0 22px;
+  touch-action: pan-y;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pista svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  border-radius: var(--radio-chip);
+  background: var(--color-surface-2);
+}
+
+/* Sin altitud: una barra de distancia. */
+.pistaLlana {
+  height: 56px;
+}
+
+.barraLlana {
+  position: absolute;
+  inset: 24px 0;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+}
+
+/* El trozo elegido: el tinte del acento entre sus dos filos. */
+.elegido {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-inline: 2px solid var(--color-acento-texto);
+  background: color-mix(in srgb, var(--color-acento-texto) 16%, transparent);
+  pointer-events: none;
+}
+
+.tirador {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 44px;
+  margin-left: -22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+/* El asa: un círculo al pie de la línea, donde cae el pulgar. */
+.asa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: -10px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-fg);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-surface);
+}
+
+.tirador:focus-visible {
+  outline: none;
+}
+
+.tirador:focus-visible .asa {
+  box-shadow: 0 0 0 3px var(--color-acento-relleno, var(--color-acento-texto));
+}
+
+/* Bajo la pista: de dónde a dónde llega lo que se ve, y acercar y alejar. */
+.bajoLaPista {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+}
+
+.zoom {
+  display: flex;
+  gap: 4px;
+}
+
+/* El ajuste fino de un extremo, a la derecha de su fila: ‹ 12,34 km ›. */
+.paso {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-right: -6px;
+}
+
+.pasoValor {
+  min-width: 80px;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--color-fg);
+}
+
+/* Las flechas del ajuste fino: en la tinta del acento. */
+.flecha {
+  color: var(--color-acento-texto);
+}
+
+/* Las medidas del trozo, en su fila: la cifra fuerte del kit, que puede partir. */
+.medidas {
+  padding-block: 11px;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+  color: var(--color-fg);
+  text-wrap: balance;
+}
+
+/* ═════════════════════════════════════════════════════════ Las siluetas */
+
+/* El hueco de una tabla o de un dibujo en su tarjeta, mientras llega. */
+.hueco {
+  border-radius: var(--radio-tarjeta);
+}

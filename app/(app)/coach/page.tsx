@@ -3,14 +3,13 @@ import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { fetchChannelMessages, fetchUnreadCount } from "@/lib/athlete/messages";
 import { markCoachMessagesRead } from "@/app/(app)/coach/actions";
+import { Avatar } from "@/components/chat/barra-del-chat";
+import { FalloDelChat } from "@/components/chat/fallo-del-chat";
 import { CoachChatView } from "@/components/coach-chat/coach-chat-view";
-import { Cielo } from "@/components/layout/cielo";
 import { Pantalla } from "@/components/layout/transiciones";
-import { SelectorDeVista } from "@/components/grupo-social/selector-de-vista";
 import { nombreLegibleDelEntrenador } from "@/lib/athlete/nombre-del-entrenador";
-import { leerMiGrupo } from "@/lib/grupo-social/lecturas";
-
-import styles from "@/components/coach-chat/coach-chat.module.css";
+import { VUELTA_A_HOY, vueltaDesde } from "@/lib/avisos/destinos";
+import { leerSesionesCitadas } from "@/lib/chat/sesiones-citadas";
 
 /**
  * Obtiene el nombre y las iniciales del entrenador desde `profiles`.
@@ -76,23 +75,18 @@ async function fetchCoachName(coachId: string): Promise<{
 export default async function CoachPage({
   searchParams,
 }: {
-  searchParams: Promise<{ "me-duele"?: string }>;
+  searchParams: Promise<{ "me-duele"?: string; desde?: string | string[] }>;
 }) {
-  const { "me-duele": meDuele } = await searchParams;
+  const { "me-duele": meDuele, desde } = await searchParams;
   const athlete = await requireAthlete();
 
-  // Cargar en paralelo: la última página del hilo (con sus adjuntos ya
-  // firmados), no-leídos, nombre del coach y
-  // si tiene grupo (para el selector Grupo · Entrenador de arriba).
-  const [messagesResult, unreadCount, coachInfo, grupo] = await Promise.all([
+  // En paralelo: la última página del hilo (40 mensajes, con sus adjuntos ya
+  // firmados), los no leídos y el nombre del entrenador. Nunca el hilo entero.
+  const [messagesResult, unreadCount, coachInfo] = await Promise.all([
     fetchChannelMessages(athlete.id),
     fetchUnreadCount(athlete.id),
     fetchCoachName(athlete.coach_id),
-    createClient().then((s) => leerMiGrupo(s)),
   ]);
-  // Sin grupo (o si no se pudo saber) no hay nada que elegir: el chat a pantalla
-  // entera, como siempre. Un fallo aquí no tumba el chat.
-  const conGrupo = grupo.estado === "con_grupo";
 
   // Marcar como leídos al abrir la pantalla, SOLO si hay algo sin leer.
   // No se `await` en el render: el atleta no debe esperar una escritura que
@@ -102,37 +96,31 @@ export default async function CoachPage({
     void markCoachMessagesRead();
   }
 
-  // Estado de error: la consulta de mensajes falló.
-  //
-  // Estaba escrito con `style={{}}` en línea, con un `15px` y un `13px` fuera
-  // de la rampa `--fs-*` que respeta el resto de la app. Un atributo `style` no
-  // admite `@media`, así que mientras esas reglas vivieran ahí este trozo de
-  // `/coach` no podía tener escritorio — el mismo bloqueo que tenían las tres
-  // vistas del canal y que se resolvió del mismo modo. Las clases y el porqué
-  // de cada tamaño están en `coach-chat.module.css`.
+  // Se llega desde Hoy (el botón de la cabecera), desde la lista «Mensajes» de
+  // Grupo o desde un aviso; los dos últimos lo dicen en la URL (`?desde=`) y
+  // la barra vuelve a donde se vino (`vueltaDesde`, el mapa único). Sin
+  // `desde`, o con uno que no se conoce, a Hoy.
+  const vuelta = vueltaDesde(desde) ?? VUELTA_A_HOY;
+  const volver = { href: vuelta.href, etiqueta: vuelta.texto };
+  const sinNombre = coachInfo.initials === "?";
+
   if (!messagesResult.ok) {
     return (
       <Pantalla>
-        {/* El mismo cielo que la conversación, con el aviso en una tarjeta de
-            vidrio encima (Amanecer). */}
-        <div className={styles.view}>
-          <Cielo alto="corto" />
-          <div className={styles.fallo}>
-            <div className={`vidrio ${styles.falloTarjeta}`}>
-              <p className={styles.falloTitulo}>No se pudo cargar la conversación</p>
-              <p className={styles.falloTexto}>
-                Comprueba tu conexión e inténtalo de nuevo. Si el problema persiste,
-                avisa a tu entrenador.
-              </p>
-            </div>
-          </div>
-        </div>
+        <FalloDelChat
+          barra={{
+            volver,
+            avatar: <Avatar nombre={sinNombre ? null : coachInfo.displayName} quien="entrenador" />,
+            nombre: coachInfo.displayName,
+          }}
+        />
       </Pantalla>
     );
   }
 
-  // Con grupo, el selector Grupo · Entrenador va arriba, sobre el mismo cielo
-  // que la cabecera del chat (Amanecer); sin grupo no hay nada que elegir.
+  // Las sesiones del plan que citan los mensajes de esta página (su tarjeta).
+  const sesiones = await leerSesionesCitadas(messagesResult.messages.map((m) => m.assignment_id));
+
   return (
     <Pantalla>
       <CoachChatView
@@ -141,7 +129,10 @@ export default async function CoachPage({
         coachDisplayName={coachInfo.displayName}
         coachInitials={coachInfo.initials}
         athleteId={athlete.id}
-        arriba={conGrupo ? <SelectorDeVista vista="entrenador" /> : undefined}
+        // El reloj del servidor: el cliente hidrata con el mismo «hoy».
+        ahora={new Date().toISOString()}
+        volver={volver}
+        sesiones={sesiones}
         // «Me duele algo» de Hoy: el campo arranca listo para contar dónde.
         textoInicial={meDuele ? "Me duele " : undefined}
       />

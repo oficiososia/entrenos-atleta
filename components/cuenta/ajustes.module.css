@@ -1,218 +1,503 @@
 /*
- * AJUSTES CON «AMANECER» (2-nov-2026, `docs/marca/AMANECER.md`): Ajustes y lo
- * que cuelga de él (Disponibilidad, Tus sitios para el tiempo, Borrar mi
- * cuenta), Zonas e Integraciones. Pantallas de lista y formulario: un cielo
- * CORTO (`<Cielo alto="corto">`) con el título grande encima, y debajo grupos
- * de filas en tarjetas de vidrio (la pieza común `.vidrio` de
- * `app/globals.css`). Todos los colores son tokens; aquí solo se compone.
+ * AJUSTES, CON LA BASE DE iPHONE (23-dic-2026; maqueta aprobada en
+ * `entrenos-archivo/2026-12-23-mockup-ajustes-chat-entrar`).
  *
- * Lo usan `cabecera-de-ajustes.tsx` y `lista-de-ajustes.tsx` (esta carpeta), y
- * por ellos las pantallas de arriba.
+ * Ajustes y todo lo que cuelga de él son LISTAS AGRUPADAS de iOS: el rótulo
+ * gris fuera, una tarjeta lisa con filas de 44 separadas por un filete que
+ * empieza donde el texto, y el pie gris debajo. Las subpantallas llevan arriba
+ * una barra de 44 con «‹ Ajustes» que se vuelve de vidrio cuando el título
+ * grande pasa por debajo (el desenfoque, solo en esa capa flotante).
+ *
+ * Aquí solo se compone con tokens de la marca (`marcas/nexo/kit.ts`): radios
+ * 12 / 10 / 8, hoja 14, letra del sistema. Las medidas en px son las de la
+ * maqueta, como en `components/layout/cabecera-grande.module.css`.
+ *
+ * Lo usan `cabecera-de-ajustes.tsx`, `lista-de-ajustes.tsx`, `formulario.tsx`
+ * (esta carpeta) y, por ellos, cada pantalla de Ajustes.
  */
 
-/* ═══════════════════════════════════════════════════════════ La cabecera */
+/* Los cuadrados de color de las filas (iOS). Blancos por dentro, así que el
+ * fondo se oscurece lo justo en oscuro. Los de la maqueta. */
+.grupos,
+.barra,
+.cabecera,
+.lista {
+  --sq-laton: light-dark(#b08a4a, #a8844a);
+  --sq-azul: light-dark(#2a4a7a, #3f62a3);
+  --sq-noche: light-dark(#3a4250, #4a5468);
+  --sq-verde: #2f8f4e;
+  --sq-rojo: light-dark(#e5484d, #d9403f);
+  /* El filete entre filas: el separador de iOS. */
+  --filete: light-dark(rgb(60 60 67 / 0.2), rgb(84 84 88 / 0.65));
+  /* El aviso de «falta algo»: tinta ámbar sobre su tinte (AA en los dos temas). */
+  --falta-tinta: light-dark(#915e06, #f5b23d);
+  --falta-tinte: light-dark(#fbf0dc, #33270f);
+}
 
-/* Barrido de estilo (21-dic-2026): la cabecera de marca (`.cabecera-marca`,
- * el degradado con solo texto blanco), la misma que Analítica y la entrada.
- * `--cielo-tx` se pone en blanco DENTRO de ella para que el «‹ Ajustes» del
- * móvil (`VolverAAjustes`, que pinta con esa tinta) siga leyéndose. */
+/* ═══════════════════════════════════════════ La cabecera de una subpantalla */
+
+/* La barra de 44: pegada arriba, transparente mientras el título grande se ve,
+ * de vidrio cuando ha pasado por debajo. De borde a borde aunque `<Page>` meta
+ * relleno (el mismo truco que la cabecera grande compartida), y por debajo de
+ * la franja de la barra de estado del shell (z 20). */
+.barra {
+  position: sticky;
+  top: var(--safe-top, 0px);
+  z-index: 19;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 44px;
+  margin: -24px calc(50% - 50vw) 0;
+  /* En horizontal, la muesca no tapa «Ajustes» ni «Guardar». */
+  padding: 0 calc(8px + env(safe-area-inset-right, 0px)) 0 calc(8px + env(safe-area-inset-left, 0px));
+  transition:
+    background-color 0.25s var(--ease-ios, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow 0.25s var(--ease-ios, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.barra[data-plegada] {
+  background: color-mix(in srgb, var(--color-bg) 97%, transparent);
+  box-shadow: 0 0.5px 0 var(--filete);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .barra[data-plegada] {
+    background: color-mix(in srgb, var(--color-bg) 74%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+}
+
+/* Quien pide menos transparencia: la barra, lisa. */
+@media (prefers-reduced-transparency: reduce) {
+  .barra[data-plegada] {
+    background: var(--color-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.barraTitulo {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-fg);
+  opacity: 0;
+  translate: 0 4px;
+  transition:
+    opacity 0.25s var(--ease-ios, cubic-bezier(0.22, 1, 0.36, 1)),
+    translate 0.25s var(--ease-ios, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.barra[data-plegada] .barraTitulo {
+  opacity: 1;
+  translate: none;
+}
+
+.barraIzq {
+  justify-self: start;
+  min-width: 0;
+}
+
+.barraDer {
+  justify-self: end;
+}
+
+/* «‹ Ajustes»: en la tinta del acento, 17, diana de 44. */
+.atras {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 0 8px 0 2px;
+  border-radius: var(--radio-chip);
+  font-size: 17px;
+  color: var(--color-acento-texto);
+  white-space: nowrap;
+}
+
+.atras svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra,
+  .barraTitulo {
+    transition: none;
+  }
+}
+
+/* En ordenador Ajustes está siempre en la barra lateral: sin barra ni vuelta. */
+@media (min-width: 1024px) {
+  .barra {
+    display: none;
+  }
+}
+
+/* El título grande y su línea. */
 .cabecera {
-  --cielo-tx: #ffffff;
-  margin-bottom: 20px;
-  padding: 20px 18px 18px;
-  color: #ffffff;
+  padding: 2px 0 8px;
+}
+
+/* El icono de la pantalla sobre el título (Zonas): el cuadrado de su fila, en grande. */
+.iconoGrande {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin: 4px 0 10px;
+  border-radius: var(--radio-hoja);
+  background: var(--sq, var(--sq-noche));
+  color: #fff;
+}
+
+.iconoGrande svg {
+  width: 34px;
+  height: 34px;
 }
 
 .titulo {
   font-family: var(--font-titulos);
-  font-size: var(--fs-display);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 41px;
+  letter-spacing: 0.01em;
+  color: var(--color-fg);
   text-wrap: balance;
 }
 
-@media (min-width: 640px) {
-  .titulo {
-    font-size: var(--fs-display-xl);
-  }
+/* Un título largo («Tus sitios para el tiempo») baja un escalón donde no cabe. */
+.titulo[data-largo] {
+  font-size: 28px;
+  line-height: 34px;
 }
 
 .descripcion {
-  margin-top: 6px;
+  margin-top: 2px;
   max-width: var(--layout-measure-desc);
-  font-size: var(--fs-4);
-  font-weight: 500;
-  line-height: 1.4;
-  opacity: 0.9;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-fg-muted);
   text-wrap: pretty;
+}
+
+.extra {
+  margin-top: 10px;
 }
 
 /* ═══════════════════════════════════════════════════════════ Los grupos */
 
-/* Una columna de grupos con aire entre ellos. */
+/* La columna de grupos: el aire entre ellos lo pone el rótulo de cada uno. */
 .grupos {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  min-width: 0;
 }
 
-/* El título de una sección que lleva grupos dentro («Tus zonas», «Tus
- * umbrales»): un escalón por encima del rótulo. */
+.grupo {
+  min-width: 0;
+}
+
+/* El rótulo de un grupo, FUERA de su tarjeta y alineado con el texto de las filas. */
+.rotulo {
+  padding: 18px 16px 7px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+}
+
+/* Un grupo sin rótulo: el mismo aire. */
+.grupo[data-sin-rotulo] {
+  padding-top: 28px;
+}
+
+/* El pie de un grupo: la frase gris que explica lo de arriba. */
+.pie {
+  padding: 7px 16px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+  text-wrap: pretty;
+}
+
+/* El título de una sección con grupos dentro, un escalón por encima del rótulo. */
 .seccion {
-  margin-bottom: 12px;
-  padding-inline: 4px;
-  font-size: var(--fs-5);
-  font-weight: 800;
-  line-height: 1.25;
+  padding: 22px 16px 0;
+  font-family: var(--font-titulos);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 25px;
   color: var(--color-fg);
 }
 
-/* La tarjeta de vidrio con las filas dentro, separadas por un filete. El
- * filete va con `* + *` y no en cada fila: una fila que no se pinta (la de
- * «Descargar app» con la app instalada) no deja una raya suelta. */
+/* La tarjeta lisa con las filas dentro. El filete va con `* + *` y no en cada
+ * fila: una fila que no se pinta (la de «Descargar app» con la app instalada)
+ * no deja una raya suelta. */
 .lista {
   overflow: hidden;
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-surface);
+}
+
+/* La tarjeta recorta lo que sobresale, y el anillo de foco de la casa va por
+ * fuera (offset 2px): dentro de una lista se dibuja por dentro, entero. */
+.lista :focus-visible {
+  outline-offset: -2px;
 }
 
 .lista > * + * {
-  border-top: 1px solid var(--color-border-subtle);
+  position: relative;
+}
+
+.lista > * + *::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--sepx, 16px);
+  border-top: 0.5px solid var(--filete);
+  pointer-events: none;
 }
 
 /* ═══════════════════════════════════════════════════════════ La fila */
 
-/* 52 de alto como mínimo (el suelo táctil es 44): icono, texto y chevron. */
+/* 44 de alto como mínimo (el suelo táctil): cuadrado, texto, valor y chevron. */
 .fila {
   display: flex;
-  min-height: 52px;
+  min-height: 44px;
   width: 100%;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 0 14px 0 16px;
   text-align: left;
+  font-size: 17px;
   color: var(--color-fg);
 }
 
-.icono {
-  flex-shrink: 0;
-  color: var(--color-fg-subtle);
+/* Con cuadrado, el filete de encima empieza donde el texto (16 + 29 + 12). */
+.fila:has(> .icono),
+.fila.conCuadrado {
+  --sepx: 57px;
 }
 
+/* El cuadrado de color con su icono blanco. Es el propio <svg>: 18 de dibujo
+ * y el relleno que lo hace de 29. */
+.fila .icono {
+  box-sizing: border-box;
+  width: 29px;
+  height: 29px;
+  flex: none;
+  padding: 5.5px;
+  border-radius: 7px;
+  background: var(--sq, var(--sq-noche));
+  color: #fff;
+}
+
+.fila[data-color="laton"],
+.iconoGrande[data-color="laton"] {
+  --sq: var(--sq-laton);
+}
+.fila[data-color="azul"],
+.iconoGrande[data-color="azul"] {
+  --sq: var(--sq-azul);
+}
+.fila[data-color="noche"],
+.iconoGrande[data-color="noche"] {
+  --sq: var(--sq-noche);
+}
+.fila[data-color="verde"],
+.iconoGrande[data-color="verde"] {
+  --sq: var(--sq-verde);
+}
+.fila[data-color="rojo"],
+.iconoGrande[data-color="rojo"] {
+  --sq: var(--sq-rojo);
+}
+
+/* El texto: el título y, si cabe a su derecha, el aviso de lo que falta; si no
+ * cabe, el aviso baja a su línea. El detalle, siempre debajo. */
 .texto {
   display: flex;
   min-width: 0;
   flex: 1;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+  row-gap: 3px;
+  padding: 11px 0;
+  line-height: 22px;
 }
 
 .tituloFila {
-  font-size: var(--fs-4);
-  font-weight: 600;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 22px;
 }
 
 .detalle {
-  font-size: var(--fs-2);
-  line-height: 1.45;
-  color: var(--color-fg-muted);
-}
-
-.chevron {
-  flex-shrink: 0;
+  flex-basis: 100%;
+  min-width: 0;
+  margin-top: -2px;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--color-fg-subtle);
 }
 
+/* El aviso de que falta algo: corto, en ámbar, a la derecha del título. */
+.falta {
+  flex: none;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--falta-tinte);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--falta-tinta);
+  white-space: nowrap;
+}
+
+/* El valor a la derecha: el dato en gris, en una línea. */
+.valor {
+  flex: none;
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  color: var(--color-fg-subtle);
+}
+
+.chevron {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: color-mix(in srgb, var(--color-fg-subtle) 70%, transparent);
+}
+
+/* Lo que va a la derecha y no es valor ni chevron (el icono de descargar). */
+.accion {
+  flex: none;
+  color: var(--color-acento-texto);
+}
+
 /* La acción que borra o cierra: en el token de peligro, nunca en oro. */
-.peligro,
-.peligro .icono {
+.peligro .tituloFila,
+.peligro {
   color: var(--color-danger-text);
+}
+
+.fila.peligro .icono {
+  --sq: var(--sq-rojo);
+}
+
+/* La fila centrada, sola en su tarjeta («Cerrar sesión»). */
+.centrada {
+  justify-content: center;
+  padding-inline: 16px;
+}
+
+.centrada .texto {
+  flex: none;
+  justify-content: center;
+  text-align: center;
+}
+
+/* La fila de la cuenta: quién eres, tu club y tu entrenador. */
+.perfil {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 12px 14px 12px 16px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  flex: none;
+  border-radius: 50%;
+  /* Gris neutro, como el avatar sin foto de iOS; iniciales blancas con AA. */
+  background: linear-gradient(160deg, light-dark(#6e737d, #70757e), light-dark(#565b65, #4d5159));
+  font-family: var(--font-cifras);
+  font-size: 21px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.perfilTexto {
+  min-width: 0;
+  flex: 1;
+}
+
+.perfilNombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 25px;
+  color: var(--color-fg);
+}
+
+.perfilSub {
+  margin-top: 1px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+  text-wrap: pretty;
+}
+
+/* El pie de la app: el logo y la versión. */
+.pieApp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 0 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+}
+
+.pieApp svg {
+  width: 28px;
+  height: 28px;
 }
 
 /* ═══════════════════════════════════════════════════ La tabla de zonas */
 
 /* La celda del chip de la zona, fija a la izquierda si la tabla scrollea de
  * lado (`app/(app)/zonas/zones-table.tsx`). Tiene que tapar lo que pasa por
- * debajo, pero un fondo opaco quieto se ve como una franja sobre el vidrio
- * translúcido. Así que solo se vuelve opaca cuando la tabla se ha desplazado
- * (animación ligada a su scroll, como la franja de arriba del shell); sin
- * scroll, la línea de tiempo está inactiva y la celda queda transparente.
- * Donde el navegador no sabe hacerlo, opaca siempre. */
+ * debajo: va con el fondo de la tarjeta. */
 .celdaFija {
   position: sticky;
   left: 0;
   z-index: 1;
-  background: var(--vidrio-solido);
-}
-
-@supports (animation-timeline: scroll()) {
-  .celdaFija {
-    background: transparent;
-    animation: celda-opaca linear both;
-    animation-timeline: scroll(nearest inline);
-    animation-range: 0 1px;
-  }
-}
-
-@keyframes celda-opaca {
-  to {
-    background: var(--vidrio-solido);
-  }
-}
-
-/* ═══════════════════════════════════════════════════ ESTILO iPHONE (20-dic-2026)
- * Canvas fd3b10eb («Atleta» · Ajustes): las listas agrupadas de iOS. Solo
- * aspecto, y todo con tokens: en Nexo los tokens nuevos valen lo de siempre.
- * - El título, en la letra de títulos de la marca (la del sistema en Nexo).
- * - El icono de cada fila, en un cuadradito de 30 con el tinte del acento
- *   (el icono es el propio <svg>: el relleno lo hace cuadrado sin tocar JSX).
- * - El filete entre filas empieza donde el texto, como en iOS. */
-.titulo {
-  font-family: var(--font-titulos);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.lista {
-  border-radius: var(--radius-tarjeta);
-}
-
-.lista > * + * {
-  border-top: 0;
-  background-image: linear-gradient(var(--color-border-subtle), var(--color-border-subtle));
-  background-size: calc(100% - 58px) 1px;
-  background-position: right top;
-  background-repeat: no-repeat;
-}
-
-.fila .icono {
-  box-sizing: content-box;
-  padding: 5px;
-  border-radius: 8px;
-  background: var(--color-acento-tinte);
-  color: var(--color-acento-texto);
-}
-
-.fila.peligro .icono {
-  background: color-mix(in srgb, var(--color-danger-text) 12%, var(--color-surface));
-  color: var(--color-danger-text);
-}
-
-.seccion {
-  font-family: var(--font-titulos);
-  font-weight: 700;
+  background: var(--color-surface);
 }
 
 /* ═════════════════════════════════════ La cabecera grande (raíz de Ajustes) */
 
 /* Ajustes (la raíz) lleva la cabecera grande compartida
- * (`components/layout/cabecera-grande`, 23-dic-2026); las subpantallas siguen
- * con `.cabecera`. La barra plegada descuenta los 24 px de `<Page>`. */
+ * (`components/layout/cabecera-grande`); las subpantallas, `.cabecera`.
+ * La barra plegada descuenta los 24 px de `<Page>`. */
 .paginaConCabecera {
   --cabecera-arriba: 24px;
 }
 
 .cabeceraGrande {
-  margin-bottom: 20px;
+  margin-bottom: 0;
 }
 
 /* El subtítulo de la pieza es de una línea (lo que llega tarde no mueve
@@ -221,4 +506,281 @@
   overflow: visible;
   white-space: normal;
   text-wrap: pretty;
+}
+
+/* En ordenador las listas no se estiran a todo el lienzo: una fila de una
+ * línea a 1100 px no se lee. */
+@media (min-width: 1024px) {
+  .grupos {
+    max-width: 720px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════ Formularios */
+
+/*
+ * Los formularios de las subpantallas, con las mismas filas (23-dic-2026):
+ * la etiqueta a la izquierda y el campo a la derecha, sin caja, como en los
+ * Ajustes de iOS. Lo que no cabe en una línea (un texto largo, un grupo de
+ * opciones) va en una fila de bloque: la etiqueta arriba y el control debajo.
+ */
+
+/* El dato de una fila que no se toca: la cifra fuerte y su unidad en gris. */
+.cifra {
+  flex: none;
+  font-family: var(--font-cifras, inherit);
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+  color: var(--color-fg);
+}
+
+.unidad {
+  flex: none;
+  min-width: 2.2em;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--color-fg-subtle);
+}
+
+/* El candado de lo que fija el entrenador. */
+.candado {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--color-fg-subtle);
+}
+
+/* El campo dentro de la fila: sin caja, alineado a la derecha, 44 de alto. El
+ * foco lo enseña la fila entera (abajo), no un aro alrededor del texto. 17 px:
+ * por debajo de 16, iOS hace zoom al enfocar. */
+.campo {
+  flex: 1 1 88px;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  font: inherit;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--color-fg);
+  appearance: none;
+  /* Al enfocarlo no se queda debajo de la barra de arriba ni del botón pegado. */
+  scroll-margin-block: 60px 96px;
+}
+
+.campo::placeholder {
+  color: var(--color-fg-subtle);
+  opacity: 1;
+}
+
+.campo[data-izquierda] {
+  text-align: left;
+}
+
+.campo:disabled {
+  color: var(--color-fg-subtle);
+}
+
+/* La fila que tiene dentro el foco del teclado, o un campo que no vale. */
+.fila:has(.campo:focus-visible),
+.bloque:has(.area:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--color-acento-relleno, var(--color-acento-texto));
+}
+
+.fila:has(.campo[aria-invalid="true"]),
+.bloque:has(.area[aria-invalid="true"]) {
+  box-shadow: inset 0 0 0 1.5px var(--color-danger-text);
+}
+
+/* La fila de bloque: la etiqueta arriba y el control debajo, al ancho. */
+.bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 16px 12px;
+  font-size: 17px;
+  color: var(--color-fg);
+}
+
+.etiqueta {
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--color-fg);
+}
+
+.ayuda {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+  text-wrap: pretty;
+}
+
+/* El texto largo: ocupa su fila de bloque, sin caja. */
+.area {
+  display: block;
+  width: 100%;
+  min-height: 132px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  font: inherit;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--color-fg);
+  resize: none;
+  scroll-margin-block: 60px 96px;
+}
+
+.area::placeholder {
+  color: var(--color-fg-subtle);
+  opacity: 1;
+}
+
+/* Las opciones de marcar varias (los días, el material): cuadradas de radio 8,
+ * 44 de alto, nunca cápsulas. La marcada, con el tinte y la tinta del acento. */
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.opciones[data-siete] {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.opcion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radio-chip);
+  background: var(--color-surface-2);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-fg);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    background-color 0.2s var(--ease-ios, cubic-bezier(0.22, 1, 0.36, 1)),
+    color 0.2s var(--ease-ios, cubic-bezier(0.22, 1, 0.36, 1)),
+    scale 0.25s var(--ease-spring, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+@media (hover: hover) {
+  .opcion:hover {
+    background: color-mix(in srgb, var(--color-fg) 9%, var(--color-surface-2));
+  }
+}
+
+.opciones[data-siete] .opcion {
+  min-width: 0;
+  padding: 0;
+}
+
+.opcion:active {
+  scale: 0.96;
+}
+
+.opcion[aria-pressed="true"],
+.opcion[aria-checked="true"],
+.opcion[data-marcada] {
+  background: var(--color-acento-tinte);
+  font-weight: 600;
+  color: var(--color-acento-texto);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-acento-texto) 55%, transparent);
+}
+
+.opcion:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* El pie de un formulario: el botón de guardar (el compartido, `Button`) al
+ * ancho, y debajo lo que ha pasado. */
+.acciones {
+  display: grid;
+  gap: 10px;
+  padding-top: 24px;
+}
+
+.estado {
+  min-height: 18px;
+  padding: 0 16px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-subtle);
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.estado[data-tono="hecho"] {
+  color: var(--color-success-text);
+}
+
+.estado[data-tono="error"] {
+  color: var(--color-danger-text);
+}
+
+/* «Guardar», a la derecha de la barra de arriba (`<AccionDeBarra>`): con el
+ * teclado abierto el botón del pie queda debajo; este no se tapa nunca. */
+.accionDeBarra {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: var(--radio-chip);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-acento-texto);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.accionDeBarra[data-peligro] {
+  color: var(--color-danger-text);
+}
+
+.accionDeBarra:disabled,
+.accionDeBarra[aria-disabled="true"] {
+  color: var(--color-fg-subtle);
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opcion {
+    transition: none;
+  }
+}
+
+/* ─────────────────────────── El panel de debajo de un selector de pestañas
+ *
+ * DIBUJADO POR DEFECTO: sin nada puesto, el panel se ve entero. El fundido al
+ * cambiar de pestaña es un añadido que solo existe mientras la caja lleva
+ * `data-entrada-viva`, y ese atributo lo pone `EntradaDeTrazos`
+ * (`components/forma/entrada.ts`) únicamente si la animación va a correr: en
+ * el HTML del servidor no está, y con el reloj de las animaciones parado
+ * tampoco. Con menos movimiento `--mov-sm` vale 0 y queda el fundido. */
+@keyframes panelEntra {
+  from {
+    opacity: 0;
+    transform: translateY(var(--mov-sm));
+  }
+}
+
+.panel[data-entrada-viva] {
+  animation: panelEntra var(--dur-base) var(--ease-out);
 }

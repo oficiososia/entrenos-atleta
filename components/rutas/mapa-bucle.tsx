@@ -72,7 +72,7 @@ export function MapaBucle({
       capas={capas}
       margen={16}
       etiqueta="Mapa de la ruta"
-      className={`${ALTO_MAPA} relative isolate w-full overflow-hidden rounded-lg bg-[color:var(--color-surface-2)] ${className ?? ""}`}
+      className={`${ALTO_MAPA} relative isolate w-full overflow-hidden rounded-[var(--radio-tarjeta)] bg-[color:var(--color-surface-2)] ${className ?? ""}`}
     />
   );
 }

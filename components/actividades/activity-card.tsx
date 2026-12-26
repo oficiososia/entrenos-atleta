@@ -15,6 +15,7 @@ import {
   formatHR,
   formatIntensity,
   formatPower,
+  formatTimeShort,
   intensityLabel,
 } from "@/lib/actividades/format";
 import type { ActivitySparkline } from "@/lib/actividades/sparkline";
@@ -169,10 +170,9 @@ export function ActivityCard({
   const tipo = tipoSiAporta(activity.sport_type, activity.name);
   const hora = activity.sin_hora
     ? null
-    : new Date(activity.start_date_local).toLocaleTimeString("es-ES", {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+    : // La hora del reloj del atleta, igual en el servidor y en el navegador
+      // (`formatTimeShort`, lib/actividades/format.ts): nunca el huso de quien pinta.
+      formatTimeShort(activity.start_date_local);
 
   // Solo las cifras que hay: una fila de «—» en cada tarjeta era ruido.
   const cifras: Array<{ etiqueta: string; valor: string }> = [

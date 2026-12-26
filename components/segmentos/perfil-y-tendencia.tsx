@@ -4,6 +4,7 @@ import { distanciasDe, trazoDelPerfil } from "@/lib/segmentos/perfil";
 import { largoCorto } from "@/lib/segmentos/resumen";
 import type { PasoPorSegmento, SegmentoConForma } from "@/lib/segmentos/segmento";
 
+import z from "./segmentos-ajustes.module.css";
 import styles from "./segmentos.module.css";
 
 /**
@@ -54,9 +55,9 @@ export function TendenciaDeTiempos({ pasos, mejorId }: { pasos: readonly PasoPor
   const x = (i: number) => ((t[i] - t0) / ancho) * 100;
   const y = (s: number) => ((s - rapido) / alto) * 100;
   return (
-    <div className={styles.tendencia} role="img" aria-label={`Tendencia de ${orden.length} tiempos; lo rápido, arriba`}>
-      <div className={styles.tendenciaLienzo}>
-        <svg className={styles.tendenciaLineas} aria-hidden>
+    <div className={z.tendencia} role="img" aria-label={`Tendencia de ${orden.length} tiempos; lo rápido, arriba`}>
+      <div className={z.tendenciaLienzo}>
+        <svg className={z.tendenciaLineas} aria-hidden>
           {orden.slice(1).map((p, i) => (
             <line key={p.id} x1={`${x(i)}%`} y1={`${y(orden[i].duracionS)}%`} x2={`${x(i + 1)}%`} y2={`${y(p.duracionS)}%`} />
           ))}
@@ -64,7 +65,7 @@ export function TendenciaDeTiempos({ pasos, mejorId }: { pasos: readonly PasoPor
         {orden.map((p, i) => (
           <span
             key={p.id}
-            className={p.id === mejorId ? styles.tendenciaMejor : styles.tendenciaPunto}
+            className={p.id === mejorId ? z.tendenciaMejor : z.tendenciaPunto}
             data-dudoso={p.calidad !== "ok"}
             style={{ left: `${x(i)}%`, top: `${y(p.duracionS)}%` }}
           />

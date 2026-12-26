@@ -17,7 +17,9 @@
  *    (es para bajar por la página): Ctrl + rueda o los botones.
  *
  * El color de la traza es el de la disciplina (`--discipline-*`), con una
- * funda clara para que se lea sobre las calles.
+ * funda del color de la superficie para que se lea sobre las calles. En
+ * oscuro el dibujo es el oscuro y los colores van con su rama oscura: lo hace
+ * `MapaBase` para todos los mapas, aquí no hay nada que decidir.
  *
  * OJO al maquetar: la hoja (`Sheet`) se ancla con `position: absolute` al
  * primer antecesor posicionado, que tiene que ser el shell. Por eso el
@@ -26,7 +28,7 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Maximize2 } from "lucide-react";
 
-import { decodificarPolilinea } from "@/lib/actividades/traza";
+import { decodificarPolilinea, type Punto } from "@/lib/actividades/traza";
 import { cajaDe, coleccionDelMapa, lineaDelMapa, puntoDelMapa } from "@/lib/mapa/geometria";
 import { Boton3d } from "@/components/mapa/boton-3d";
 import { MapaBase, type CapaDelMapa } from "@/components/mapa/mapa-base";
@@ -63,11 +65,24 @@ export function MapaDelRecorrido({
   traza,
   disciplina,
   className,
+  marcador,
+  etiquetas,
+  alto,
 }: {
   traza: string;
   /** `natacion`, `ciclismo`, `carrera` o `null` (la traza va en el color de marca). */
   disciplina: string | null;
   className?: string;
+  /**
+   * El punto que sigue al cursor de las gráficas (la ficha, 23-dic-2026):
+   * `undefined` = este mapa no lleva marcador; `null` = lo lleva, pero ahora
+   * no hay cursor. La capa existe siempre que se pase, y solo cambian sus datos.
+   */
+  marcador?: Punto | null;
+  /** Pastillas sobre el mapa, arriba a la izquierda («38,6 km», «431 m+»). */
+  etiquetas?: readonly string[];
+  /** `ficha`: 200 px en el móvil, como la maqueta de la ficha. */
+  alto?: "ficha";
 }) {
   const puntos = useMemo(() => decodificarPolilinea(traza), [traza]);
   const encuadre = useMemo(() => cajaDe(puntos), [puntos]);
@@ -87,21 +102,47 @@ export function MapaDelRecorrido({
       { tipo: "puntos", id: "salida", datos: coleccionDelMapa([puntoDelMapa(puntos[0])]), color: "var(--color-surface)", borde: color, radio: 5 },
     ];
   }, [puntos, disciplina]);
+  // El marcador va en su propia lista para que mover el cursor no rehaga la traza.
+  const conMarcador = marcador !== undefined;
+  const capasConMarcador = useMemo<CapaDelMapa[]>(() => {
+    if (!conMarcador || capas.length === 0) return capas;
+    return [
+      ...capas,
+      {
+        tipo: "puntos",
+        id: "cursor",
+        datos: coleccionDelMapa(marcador ? [puntoDelMapa(marcador)] : []),
+        color: "var(--color-fg)",
+        borde: "var(--color-surface)",
+        radio: 6,
+        anchoBorde: 2,
+      },
+    ];
+  }, [capas, conMarcador, marcador]);
   const tactil = useEsTactil();
   const [ampliado, setAmpliado] = useState(false);
   if (!encuadre || capas.length === 0) return null;
   return (
     <div className={className} data-testid="mapa-del-recorrido">
-      <div className={styles.lienzo}>
+      <div className={cn(styles.lienzo, alto === "ficha" && styles.lienzoDeFicha)}>
         <MapaBase
           encuadre={encuadre}
-          capas={capas}
+          capas={capasConMarcador}
           interactivo={!tactil}
           con3d={!tactil}
           etiqueta="Mapa del recorrido"
           className={styles.mapa}
           controles={tactil ? undefined : Boton3d}
         />
+        {etiquetas && etiquetas.length > 0 ? (
+          <ul className={styles.etiquetas} aria-label="Resumen del recorrido">
+            {etiquetas.map((e) => (
+              <li key={e} className="vidrio-pastilla">
+                {e}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {tactil && (
           <button type="button" onClick={() => setAmpliado(true)} className={`vidrio-pastilla pulsable ${styles.ampliar}`}>
             <Maximize2 className="size-4" aria-hidden />

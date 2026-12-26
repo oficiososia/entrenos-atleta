@@ -1,14 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { requireAthlete } from "@/lib/auth";
-import { Cielo } from "@/components/layout/cielo";
-import { Page } from "@/components/layout/layouts";
-import { Pantalla, VOLVER } from "@/components/layout/transiciones";
-import { Icon } from "@/components/ui/icon";
+import { MarcoDeRuta } from "@/components/rutas/marco";
 import { ModosDeNuevaRuta } from "@/components/rutas/modos-de-nueva-ruta";
 import { NuevaRuta } from "@/components/rutas/nueva-ruta";
-import styles from "@/components/rutas/mis-rutas.module.css";
 
 export const metadata: Metadata = { title: "Nueva ruta" };
 
@@ -17,27 +12,19 @@ export const metadata: Metadata = { title: "Nueva ruta" };
  * (`?con=pueblos`), las dos formas que decidió el dueño el 18-nov-2026 (sin
  * conexión con Strava: se retiró el 24-oct por su licencia). El formulario es
  * `NuevaRuta`; aquí solo la cabecera y la elección de la forma, como enlaces.
+ *
+ * Con la base de iPhone de Ajustes (23-dic-2026): la cabecera de las
+ * subpantallas, con «‹ Mis rutas» (`MarcoDeRuta`).
  */
 export default async function NuevaRutaPage({ searchParams }: { searchParams: Promise<{ con?: string | string[] }> }) {
   const modo = (await searchParams).con === "pueblos" ? "pueblos" : "gpx";
   await requireAthlete();
   return (
-    <Pantalla>
-      <Cielo>
-        <Page>
-          <div className={styles.columna}>
-            <header className={`cabecera-marca ${styles.cabecera}`}>
-              <Link href="/rutas" transitionTypes={VOLVER} className={`pulsable ${styles.volver}`}>
-                <Icon name="atras" className="size-5" aria-hidden />
-                Mis rutas
-              </Link>
-              <h1 className={styles.titular}>Nueva ruta</h1>
-            </header>
-            <ModosDeNuevaRuta actual={modo} />
-            <NuevaRuta key={modo} modo={modo} />
-          </div>
-        </Page>
-      </Cielo>
-    </Pantalla>
+    <MarcoDeRuta titulo="Nueva ruta" descripcion={DESCRIPCION_DE_NUEVA_RUTA} extra={<ModosDeNuevaRuta actual={modo} />}>
+      <NuevaRuta key={modo} modo={modo} />
+    </MarcoDeRuta>
   );
 }
+
+/** La misma línea en `/rutas/nueva` y en `/rutas/trazar`: el selector de formas no se mueve al cambiar. */
+const DESCRIPCION_DE_NUEVA_RUTA = "Con un GPX, con sus pueblos de paso o tocando puntos en el mapa.";

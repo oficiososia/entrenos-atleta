@@ -20,7 +20,13 @@
  *    acerca (y se suelta al alejarse: cada mapa es un contexto WebGL, y un
  *    móvil aguanta pocos a la vez).
  *  · Los colores llegan como CSS (`var(--…)`) y se resuelven aquí: MapLibre no
- *    lee variables. El lienzo es siempre de tema claro, como las teselas.
+ *    lee variables. Se resuelven con el tema del lienzo, que es el del dibujo.
+ *  · EL TEMA (25-dic-2026): el mapa sigue al de donde está (`lib/mapa/tema.ts`).
+ *    En oscuro pinta el dibujo oscuro del mismo proveedor, se pidiera «calles»
+ *    o el gris claro, y vuelve a pintarse si el tema cambia (el conmutador de
+ *    Ajustes pone `data-theme` en `<html>`). Ninguna pantalla tiene que
+ *    acordarse; la raíz lleva `data-oscuro` por si quiere saberlo su CSS. El
+ *    crédito y los botones se leen en los dos (`mapa-base.module.css`).
  *  · `interactivo={false}` es una VISTA: sin gestos, para que el dedo que pasa
  *    por encima siga desplazando la página.
  *  · El 3D (relieve + inclinación) está APAGADO hasta que alguien llama a
@@ -44,11 +50,15 @@ import type { ExpressionSpecification, FilterSpecification, GeoJSONSource, Map a
 import { mismaCaja, trazosDeReserva, type CajaDelMapa } from "@/lib/mapa/geometria";
 import {
   ESTILOS_DEL_MAPA,
+  estiloParaElTema,
   RELIEVE,
   RELIEVE_TILEJSON,
   ZOOM_MAXIMO,
   type EstiloDelMapa,
 } from "@/lib/mapa/proveedores";
+import { mapaEnOscuro } from "@/lib/mapa/tema";
+
+import estilos from "./mapa-base.module.css";
 
 /** Un color de CSS, o uno por valor de una propiedad de cada elemento. */
 export type ColorDelMapa = string | { segun: string; valores: Record<string, string>; resto: string };
@@ -379,7 +389,38 @@ function aireDelEncuadre(margen: Margen, interactivo: boolean): { top: number; r
   return { ...m, bottom: m.bottom + (interactivo ? 26 : 12) };
 }
 
-const HUESPED: CSSProperties = { position: "absolute", inset: 0, colorScheme: "light", fontFamily: "inherit" };
+const HUESPED: CSSProperties = { position: "absolute", inset: 0, fontFamily: "inherit" };
+
+const SISTEMA_OSCURO = "(prefers-color-scheme: dark)";
+
+/** Avisa cuando puede haber cambiado el tema: `<html>` (el conmutador de Ajustes) o el sistema. */
+function suscribirAlTema(avisar: () => void) {
+  const observador = new MutationObserver(avisar);
+  observador.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+  const sistema = window.matchMedia(SISTEMA_OSCURO);
+  sistema.addEventListener("change", avisar);
+  return () => {
+    observador.disconnect();
+    sistema.removeEventListener("change", avisar);
+  };
+}
+
+/**
+ * ¿Este mapa va en oscuro? Lo dice el tema de donde está su caja
+ * (`lib/mapa/tema.ts`). En el servidor, claro: es lo que pinta el primer HTML.
+ */
+function useMapaEnOscuro(caja: HTMLElement | null): boolean {
+  return useSyncExternalStore(
+    suscribirAlTema,
+    () =>
+      mapaEnOscuro({
+        esquema: getComputedStyle(caja ?? document.documentElement).colorScheme,
+        atributo: document.documentElement.getAttribute("data-theme"),
+        sistemaOscuro: window.matchMedia(SISTEMA_OSCURO).matches,
+      }),
+    () => false,
+  );
+}
 
 export function MapaBase({
   encuadre,
@@ -426,6 +467,15 @@ export function MapaBase({
   className?: string;
 }) {
   const raiz = useRef<HTMLDivElement>(null);
+  // La caja, también en el estado: su tema se lee al pintar (`useMapaEnOscuro`).
+  const [caja, setCaja] = useState<HTMLDivElement | null>(null);
+  const ponerRaiz = useCallback((el: HTMLDivElement | null) => {
+    raiz.current = el;
+    setCaja(el);
+  }, []);
+  // El dibujo que se pinta de verdad: en oscuro, el oscuro.
+  const pintado = estiloParaElTema(estilo, useMapaEnOscuro(caja));
+  const enOscuro = pintado === "oscuro";
   const huesped = useRef<HTMLDivElement>(null);
   const mapa = useRef<MapaGl | null>(null);
   const modulo = useRef<ModuloGl | null>(null);
@@ -469,7 +519,7 @@ export function MapaBase({
         if (!vivo) return;
         map = new gl.Map({
           container: lienzo,
-          style: ESTILOS_DEL_MAPA[estilo],
+          style: ESTILOS_DEL_MAPA[pintado],
           bounds: ultimo.current.encuadre,
           fitBoundsOptions: { padding: aireDelEncuadre(ultimo.current.margen, interactivo), maxZoom: ZOOM_MAXIMO - 1 },
           interactive: interactivo,
@@ -554,7 +604,7 @@ export function MapaBase({
       setListo(false);
       setTresD(false);
     };
-  }, [cerca, sinWebgl, estilo, interactivo, con3d, llenaLaPantalla, conZoom]);
+  }, [cerca, sinWebgl, pintado, interactivo, con3d, llenaLaPantalla, conZoom]);
 
   // Las capas.
   useEffect(() => {
@@ -588,8 +638,16 @@ export function MapaBase({
   }, []);
 
   return (
-    <div ref={raiz} className={className} role="region" aria-label={etiqueta} data-mapa={sinMapa ? "reserva" : listo ? "listo" : "cargando"}>
-      <div ref={huesped} style={HUESPED} />
+    <div
+      ref={ponerRaiz}
+      className={className}
+      role="region"
+      aria-label={etiqueta}
+      data-mapa={sinMapa ? "reserva" : listo ? "listo" : "cargando"}
+      data-oscuro={enOscuro || undefined}
+    >
+      {/* El lienzo lleva el tema del dibujo: los colores de las capas y las marcas se resuelven con él. */}
+      <div ref={huesped} className={estilos.huesped} style={{ ...HUESPED, colorScheme: enOscuro ? "dark" : "light" }} data-oscuro={enOscuro || undefined} />
       {sinMapa && <Reserva capas={capas} encuadre={encuadre} />}
       {Controles && <Controles c={{ listo, sinMapa, tresD, alternar3d }} />}
     </div>

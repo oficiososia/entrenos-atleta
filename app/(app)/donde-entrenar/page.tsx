@@ -8,11 +8,14 @@ import { TIPOS_INSTALACION, type TipoInstalacion } from "@/lib/instalaciones/tip
 import { Page } from "@/components/layout/layouts";
 import { SelectorSegmentadoDeEnlaces } from "@/components/ui/selector-segmentado";
 import { Cielo } from "@/components/layout/cielo";
-import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
-import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
+import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
+import { GruposDeAjustes } from "@/components/cuenta/lista-de-ajustes";
+import k from "@/components/cuenta/ajustes.module.css";
+import { EntradaDeTrazos } from "@/components/forma/entrada-de-trazos";
 
 import { AlAireLibre, type LoQueSeBusca } from "./al-aire-libre";
 import { BuscadorInstalaciones } from "./buscador-instalaciones";
+import { DESCRIPCION_DE_DONDE_ENTRENAR } from "./textos";
 import { Pantalla } from "@/components/layout/transiciones";
 
 export const metadata = { title: "Dónde entrenar" };
@@ -38,9 +41,12 @@ export const maxDuration = 300;
  * España, buscador con reglas y la IA de respaldo, entrada desde Ajustes y desde
  * el aviso de Hoy). La pestaña viaja en `?en=`; en la URL no va nada personal.
  *
- * Con Amanecer (2-nov-2026) va bajo `<Cielo>`, como las pantallas principales:
- * el cielo sustituye a la franja topográfica que tenía de cabecera, y las
- * fichas (rutas, tramos, instalaciones) son tarjetas de vidrio.
+ * Con la base de iPhone (23-dic-2026) es una subpantalla más de Ajustes: la
+ * cabecera común (`<CabeceraDeAjustes>`: «‹ Ajustes», el título grande y su
+ * línea), el segmentado compartido debajo y listas agrupadas del kit
+ * (`components/cuenta/lista-de-ajustes.tsx`): cada buscador es un grupo y cada
+ * resultado, una fila. Del 2-nov al 23-dic llevó una cabecera oscura propia y
+ * tarjetas de vidrio.
  */
 
 type Pestana = "aire-libre" | "interior";
@@ -122,19 +128,15 @@ export default async function DondeEntrenarPage({
   }
 
   return (
-    <Pantalla entrada="escalonada">
-      <Cielo>
+    <Pantalla>
+      <Cielo alto="corto">
         <Page>
-          <EntradaEscalonada className="flex flex-col gap-5">
-            {/* La cabecera de marca (barrido del 21-dic) con el título y,
-                debajo y fuera de ella, la pestaña en la pastilla de vidrio
-                del selector común: sobre el degradado no se leía igual. */}
-            <header className="cabecera-marca px-[18px] pt-5 pb-[18px]">
-              <VolverAAjustes />
-              <h1 className="font-[family-name:var(--font-titulos)] text-[length:var(--fs-display-xl)] leading-[1.02] font-extrabold tracking-[-0.02em] text-balance">
-                Dónde entrenar
-              </h1>
-            </header>
+          <CabeceraDeAjustes
+            volver
+            titulo="Dónde entrenar"
+            descripcion={DESCRIPCION_DE_DONDE_ENTRENAR}
+          />
+          <GruposDeAjustes>
             <SelectorSegmentadoDeEnlaces
               etiqueta="Dónde"
               valor={pestana}
@@ -142,19 +144,21 @@ export default async function DondeEntrenarPage({
                 { id: "aire-libre", etiqueta: "Al aire libre", href: "/donde-entrenar?en=aire-libre" },
                 { id: "interior", etiqueta: "Interior", href: "/donde-entrenar?en=interior" },
               ]}
-              className="w-full sm:max-w-sm"
+              className="mt-2"
             />
 
-            {/* `key`: al cambiar de pestaña lo de debajo se monta de nuevo y entra con
-                `.aparecer` (opacidad y 4 px, que `prefers-reduced-motion` anula). */}
-            <div key={pestana} className="aparecer">
+            {/* `key`: al cambiar de pestaña lo de debajo se monta de nuevo. Está
+                dibujado por defecto; el fundido (opacidad y 4 px, que
+                `prefers-reduced-motion` deja en fundido) solo se pone si va a
+                correr: `.panel` del kit con `EntradaDeTrazos`. */}
+            <EntradaDeTrazos como="div" key={pestana} className={`${k.panel} min-w-0`}>
               {pestana === "aire-libre" ? (
                 <AlAireLibre inicial={inicial} avisoDeHoy={avisoDeHoy} />
               ) : (
                 <BuscadorInstalaciones tipoInicial={tipoInicial ?? (sesionDentro ? "piscina" : null)} />
               )}
-            </div>
-          </EntradaEscalonada>
+            </EntradaDeTrazos>
+          </GruposDeAjustes>
         </Page>
       </Cielo>
     </Pantalla>

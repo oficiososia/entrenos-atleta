@@ -8,6 +8,7 @@ import {
   type FetchMessagesResult,
 } from "@/lib/athlete/messages";
 import { esquemaAdjunto, type AdjuntoSubido } from "@/lib/athlete/chat-adjuntos";
+import { leerSesionesCitadas, type SesionCitada } from "@/lib/chat/sesiones-citadas";
 
 /**
  * Resultado de las actions del canal coach↔atleta.
@@ -17,7 +18,7 @@ import { esquemaAdjunto, type AdjuntoSubido } from "@/lib/athlete/chat-adjuntos"
  * sería el mismo bug que ya ocurrió dos veces en este repo.
  */
 export type CoachMessageActionResult =
-  | { ok: true }
+  | { ok: true; id?: string }
   | { ok: false; error: string };
 
 /**
@@ -79,7 +80,9 @@ export async function sendMessage(
   // No se llama a `revalidatePath`: el canal usa Realtime para mensajes nuevos.
   // Revalidar aquí provocaría un refetch del Server Component que cargaría el
   // historial otra vez mientras el mensaje ya apareció por el socket.
-  return { ok: true };
+  // El `id` de la fila vuelve al cliente: con él la burbuja que salió al
+  // momento («Enviando») se casa con el mensaje de verdad y no se duplica.
+  return { ok: true, id: result.id };
 }
 
 /**
@@ -112,7 +115,7 @@ export async function markCoachMessagesRead(): Promise<CoachMessageActionResult>
 export async function cargarMensajesAnteriores(cursor: {
   created_at: string;
   id: string;
-}): Promise<FetchMessagesResult> {
+}): Promise<FetchMessagesResult & { sesiones?: Record<string, SesionCitada> }> {
   const athlete = await requireAthlete();
   if (
     typeof cursor?.created_at !== "string" ||
@@ -122,5 +125,8 @@ export async function cargarMensajesAnteriores(cursor: {
   ) {
     return { ok: false, error: "Cursor no válido." };
   }
-  return fetchChannelMessages(athlete.id, { created_at: cursor.created_at, id: cursor.id });
+  const pagina = await fetchChannelMessages(athlete.id, { created_at: cursor.created_at, id: cursor.id });
+  if (!pagina.ok) return pagina;
+  // Las sesiones que citan los mensajes de ESTA página, para su tarjeta.
+  return { ...pagina, sesiones: await leerSesionesCitadas(pagina.messages.map((m) => m.assignment_id)) };
 }

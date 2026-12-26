@@ -56,6 +56,7 @@ import { diaDeLaSemana, diaDelMes, fechaCorta, nombreDelMes, titularDelDia } fro
 import type { PuntoDeLaPmc } from "@/components/forma/forma";
 import { INICIALES, MONTH_NAMES } from "./labels";
 import { FormaDelDia } from "./forma-del-dia";
+import { hrefDeLaSesionSinHacer } from "@/lib/actividades/sin-hacer";
 import { hrefDeLaFicha } from "@/lib/detalle-sesion/enlace";
 import styles from "./agenda.module.css";
 
@@ -230,9 +231,11 @@ function FilaDeSesion({ s, fecha }: { s: SesionDeLaAgenda; fecha: string }) {
       {/* El día ENTERO precargado, como en «Hoy»: con el destino ya en caché se
        * pinta en el mismo commit y la sesión viaja a su tarjeta (`<Compartido>`);
        * sin precarga sale antes el esqueleto del detalle y no hay pareja. */}
-      {/* `?sesion=`: la ficha abre la sesión que se pulsó, no la primera del día. */}
+      {/* `?sesion=`: la ficha abre la sesión que se pulsó, no la primera del día.
+       * La que no consta que hiciera abre su pantalla («No realizado»), con la
+       * misma pareja: su cabecera lleva el mismo nombre compartido. */}
       <Link
-        href={hrefDeLaFicha(fecha, { sesion: s.compartido })}
+        href={s.sinHacer && s.compartido ? hrefDeLaSesionSinHacer(fecha, s.compartido) : hrefDeLaFicha(fecha, { sesion: s.compartido })}
         transitionTypes={IR_AL_DETALLE}
         prefetch
         className={styles.ses}

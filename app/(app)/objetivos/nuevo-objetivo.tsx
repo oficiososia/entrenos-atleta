@@ -1,46 +1,59 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Sheet } from "@/components/ui/sheet";
 
+import { useAnunciar } from "./aviso-de-objetivos";
 import { EventForm } from "./event-form";
-import s from "./objetivos.module.css";
+import o from "./objetivos.module.css";
+
+const sinCambios = () => () => {};
 
 /**
- * «Añadir objetivo»: un botón que abre el formulario de alta en una tarjeta de
- * vidrio, y que vuelve a ser botón al guardar o al cancelar. La pantalla dice
- * primero qué tienes apuntado; el alta va debajo y cerrada. Lo monta `page.tsx`.
- * Es el gesto principal de la pantalla: en oro (Amanecer), a todo el ancho en
- * el móvil y a su medida desde 640.
+ * «Añadir objetivo»: el botón principal de la pantalla y la hoja del alta que
+ * abre (base de iPhone, 23-dic-2026; antes el formulario se abría en una
+ * tarjeta, en el sitio). La hoja se cierra al guardar o al cancelar. Lo monta
+ * `page.tsx`: al pie de las listas o, sin carreras, dentro de la tarjeta que
+ * explica para qué sirven.
  */
 export function NuevoObjetivo({
-  dentroDelVacio = false,
   abiertoAlEntrar = false,
 }: {
-  dentroDelVacio?: boolean;
   /** Llega abierto (`/objetivos?nuevo=1`): desde Hoy o Ajustes sin carrera. */
   abiertoAlEntrar?: boolean;
 }) {
-  const [abierto, setAbierto] = useState(abiertoAlEntrar);
+  // La hoja se cuelga del shell, que no existe en el HTML del servidor: la que
+  // llega abierta sube en cuanto la pantalla está montada, no antes.
+  const montado = useSyncExternalStore(
+    sinCambios,
+    () => true,
+    () => false,
+  );
+  // Lo que el atleta ha hecho (abrir o cerrar) manda sobre cómo llegó.
+  const [elegido, setElegido] = useState<boolean | null>(null);
+  const abierto = elegido ?? (abiertoAlEntrar && montado);
+  const boton = useRef<HTMLButtonElement>(null);
+  const anunciar = useAnunciar();
+  const cerrar = useCallback(() => setElegido(false), []);
 
-  if (!abierto) {
-    return (
-      <Button variant="oro" size="lg" onClick={() => setAbierto(true)} className="sm:w-auto sm:justify-self-start">
+  return (
+    <>
+      {/* El gesto principal de la pantalla. */}
+      <Button ref={boton} variant="oro" size="lg" aria-haspopup="dialog" onClick={() => setElegido(true)}>
         Añadir objetivo
       </Button>
-    );
-  }
-
-  // Dentro del estado vacío (pulido 9-nov, C-15) el alta se abre EN esa
-  // tarjeta: otra tarjeta de vidrio dentro sería vidrio sobre vidrio.
-  return (
-    <section aria-labelledby="nuevo-objetivo" className={dentroDelVacio ? s.altaEnVacio : cn("vidrio", s.alta)}>
-      <h2 id="nuevo-objetivo" className="mb-4 text-[length:var(--fs-6)] font-extrabold text-[color:var(--color-fg)]">
-        Nuevo objetivo
-      </h2>
-      <EventForm initial={null} onDone={() => setAbierto(false)} />
-    </section>
+      <Sheet
+        open={abierto}
+        onClose={cerrar}
+        label="Nuevo objetivo"
+        className={o.hoja}
+        // La que llegó abierta no tuvo botón que la abriera: el foco vuelve a este.
+        devolverFoco={() => boton.current}
+      >
+        <EventForm initial={null} onDone={cerrar} onSaved={() => anunciar("Objetivo guardado.")} />
+      </Sheet>
+    </>
   );
 }

@@ -394,68 +394,6 @@
   }
 }
 
-/* La hoja de la campana (título: `SheetTitulo`): las filas sueltas, con un
- * filete entre ellas. */
-
-.avisosLista {
-  margin: 4px -4px 0;
-  padding: 0;
-  list-style: none;
-}
-
-.avisosLista > * + * {
-  border-top: 1px solid var(--color-border-subtle);
-}
-
-.avisosFila {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 12px 4px;
-  border-radius: var(--radio-control);
-  color: var(--color-fg-subtle);
-  text-decoration: none;
-}
-
-@media (hover: hover) {
-  .avisosFila:hover {
-    background: var(--color-surface-2);
-  }
-}
-
-.avisosFilaIcono {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--color-fg-muted);
-}
-
-.avisosFilaTexto {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.avisosFilaTitulo {
-  font-size: var(--fs-5);
-  font-weight: 600;
-  color: var(--color-fg);
-}
-
-.avisosFilaDetalle {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  font-size: var(--fs-3);
-  line-height: 1.45;
-  color: var(--color-fg-muted);
-}
-
 /* ───────────────────────────────────────────────  Nota del entrenador */
 /**
  * El entrenador en «Hoy»: su avatar en `--color-coach`, «Borja · tu

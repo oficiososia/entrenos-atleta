@@ -1,8 +1,6 @@
 "use client";
 
-import { BookOpen, ChevronRight } from "lucide-react";
-
-import { CLASE_FILA, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
+import { CLASE_FILA, ContenidoDeFila } from "@/components/cuenta/lista-de-ajustes";
 import { cn } from "@/lib/utils";
 
 import { abrirTutorial } from "./tutorial-estado";
@@ -22,12 +20,7 @@ export function VerTutorial() {
       data-tour="ajustes-tutorial"
       className={cn(CLASE_FILA, "cursor-pointer")}
     >
-      <BookOpen className={cn(f.icono, "size-5")} aria-hidden />
-      <span className={f.texto}>
-        <span className={f.titulo}>Ver el tutorial</span>
-        <span className={f.detalle}>Un recorrido por todas las pantallas</span>
-      </span>
-      <ChevronRight className={cn(f.chevron, "size-4")} aria-hidden />
+      <ContenidoDeFila titulo="Ver el tutorial" />
     </button>
   );
 }

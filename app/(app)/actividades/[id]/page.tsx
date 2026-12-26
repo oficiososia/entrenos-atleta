@@ -1,117 +1,111 @@
+import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { Briefcase, ChevronRight, ExternalLink, Flag, Home } from "lucide-react";
-import { Icon } from "@/components/ui/icon";
-import { CifraClave, CifrasClave } from "@/components/ui/cifra-clave";
-import { buttonClassName } from "@/components/ui/button-clases";
 
-import { cn } from "@/lib/utils";
-
-import { createClient } from "@/lib/supabase/server";
-import { DISCIPLINE_META, sportLabel } from "@/lib/actividades/discipline";
+import { FichaDeLaActividad, Seccion, type ChipDeEstado, type DatosDeLaFicha } from "@/components/actividades/ficha/ficha";
+import { TusMejores } from "@/components/actividades/ficha/mejores";
+import { ElTiempoQueHizo, HuecoDelTiempo } from "@/components/actividades/ficha/tiempo";
+import { VueltasDeLaFicha, type FilaDeVuelta } from "@/components/actividades/ficha/vueltas";
+import type { FilaDeZona } from "@/components/actividades/ficha/zonas";
+import fichaCss from "@/components/actividades/ficha/ficha.module.css";
+import { Pantalla } from "@/components/layout/transiciones";
+import { HuecoDeSegmentos, SegmentosDeLaActividad } from "@/components/segmentos/segmentos-de-la-actividad";
+import { leerAplausosDeLaFicha } from "@/lib/actividades/aplausos-de-la-ficha";
+import { climaDeLaActividad, puedeHaberClima } from "@/lib/actividades/clima-queries";
+import { leerDetalleYMarcas } from "@/lib/actividades/detalle-queries";
+import { sportLabel } from "@/lib/actividades/discipline";
 import { getSportConfig } from "@/lib/actividades/discipline-config";
+import { leerDuenoDeLaActividad } from "@/lib/actividades/dueno";
 import {
-  cadenceLabel,
-  formatCadence,
-  formatCalories,
+  cifrasDeLaFicha,
+  filasDelPlan,
+  horaCorta,
+  fraseDelRpe,
+  motivoSinRecorrido,
+  reducirSeries,
+  repeticionesDeLaFicha,
+  tiempoEnZona,
+  vueltaDeLaFicha,
+} from "@/lib/actividades/ficha";
+import {
   formatDistance,
-  formatDuration,
-  formatElevation,
-  formatHR,
   formatIntensity,
-  formatPower,
-  formatSpeed,
+  formatTimePrecise,
   formatTimeShort,
   intensityLabel,
-  conDato,
   SIN_DATO,
 } from "@/lib/actividades/format";
-import { largosTotales, swolfMedio } from "@/lib/actividades/largos";
-import { leerDetalleCompleto } from "@/lib/actividades/detalle-queries";
-import { ZoneBars } from "@/components/actividades/zone-bars";
-import {
-  StreamsChart,
-  type CompactStreams,
-} from "@/components/actividades/streams-chart";
-import { ComplianceRibbon } from "@/components/actividades/compliance-ribbon";
-import { AutoIntervalsList } from "@/components/actividades/auto-intervals-list";
-import { buildOverlay, type OverlaySpan } from "@/lib/actividades/overlay";
-import { detectIntervals } from "@/lib/actividades/intervals-detect";
-import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
-import { requireAthlete } from "@/lib/auth";
 import { esIdIntervals, esIdTp, etiquetaOrigen, type Actividad } from "@/lib/actividades/fusion";
-import { leerActividad } from "@/lib/actividades/leer";
-import { traerDetalleIcu } from "@/lib/intervals-icu/detalle";
-import { detectarAlLlegar } from "@/lib/segmentos/al-llegar";
-import { leerSegmentosDeLaSesion } from "@/lib/segmentos/segmentos-queries";
-import { getIcuToken } from "@/lib/intervals-icu/rpc";
-import { fetchMyAssignments, type AthleteAssignment } from "@/lib/athlete/queries";
-import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
-import { DetalleDelRecorrido, hayDetalleDelRecorrido } from "@/components/actividades/detalle-del-recorrido";
-import { tipoSiAporta } from "@/lib/actividades/tipo-si-aporta";
-import { MapaDelRecorrido } from "@/components/actividades/mapa-del-recorrido";
-import { SegmentosDeLaActividad } from "@/components/segmentos/segmentos-de-la-actividad";
-import {
-  AvisoSoloTrainingPeaks,
-  hayNotasDeTrainingPeaks,
-  NotasDeTrainingPeaksCard,
-} from "@/components/actividades/trainingpeaks-notas";
-import type { ZoneBucket } from "@/lib/actividades/zones";
-import { Page } from "@/components/layout/layouts";
-import { Badge } from "@/components/ui/badge";
-import { SportIcon, SPORT_COLOR } from "@/components/icons/sport";
-import { SelectorSegmentadoDeEnlaces } from "@/components/ui/selector-segmentado";
-import { Cielo } from "@/components/layout/cielo";
-import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
-import { todayIso } from "@/lib/athlete/agenda";
-import { tituloDelDia } from "@/lib/athlete/vista-del-calendario";
+import { detectIntervals } from "@/lib/actividades/intervals-detect";
+import { largosTotales } from "@/lib/actividades/largos";
+import { leerRecordsGuardados, marcasDeLaFicha } from "@/lib/actividades/marcas-de-la-ficha";
+import { vueltaDesde, type Desde } from "@/lib/avisos/destinos";
 import { hrefDeLaFicha } from "@/lib/detalle-sesion/enlace";
-
-import styles from "@/components/actividades/actividades.module.css";
-import s from "@/components/actividades/pantalla.module.css";
-import { Compartido, IR_AL_DETALLE, Pantalla, VOLVER } from "@/components/layout/transiciones";
+import { leerActividad, type FilaConocida } from "@/lib/actividades/leer";
+import { buildOverlay } from "@/lib/actividades/overlay";
+import type { Tramo } from "@/lib/actividades/parciales";
+import type { ZoneBucket } from "@/lib/actividades/zones";
+import { todayIso } from "@/lib/athlete/agenda";
+import { leerNotasDeLasSesiones } from "@/lib/athlete/nota-del-entrenador-queries";
+import { fetchMyAssignments, type AthleteAssignment, type AthleteFeeling } from "@/lib/athlete/queries";
+import { tituloDelDia } from "@/lib/athlete/vista-del-calendario";
+import { requireAthlete } from "@/lib/auth";
+import { leerUmbralesDeLaFicha } from "@/lib/actividades/umbrales-de-la-ficha";
+import { objetivoDe, SIN_UMBRALES } from "@/lib/descargar-al-reloj/objetivos";
+import { bucketToZone, zoneColor, zoneTextColor, type DisciplineCode } from "@/lib/design/tokens";
+import { formatPaceValue } from "@/lib/format";
+import { traerDetalleIcu } from "@/lib/intervals-icu/detalle";
+import { getIcuToken } from "@/lib/intervals-icu/rpc";
+import { detectarAlLlegar } from "@/lib/segmentos/al-llegar";
+import type { ClimaDeActividad } from "@/lib/meteo/historico";
+import { acabarSegmentos, empezarSegmentosDeLaSesion, segmentosSinLeer, type SegmentosDeLaActividad as DatosDeSegmentos } from "@/lib/segmentos/segmentos-queries";
+import { createClient } from "@/lib/supabase/server";
+import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 
 /**
- * LA ACTIVIDAD, de cualquier fuente (`lib/actividades`): la de intervals.icu
- * con lo que aporte su gemela de TrainingPeaks, o la que solo llega por
- * TrainingPeaks (`sin_hora`), que trae el resumen y lo que el atleta anotó,
- * pero ni hora ni streams.
+ * LA FICHA DE UNA ACTIVIDAD HECHA (dirección A · Ficha, 23-dic-2026), de
+ * cualquier fuente (`lib/actividades`): la de intervals.icu con lo que aporte
+ * su gemela de TrainingPeaks, la subida a mano (`NEXO_FIT`) o la que solo
+ * llega por TrainingPeaks (`sin_hora`: el resumen y lo que el atleta anotó).
  *
- * Amanecer (2-nov-2026): hermana del detalle de la sesión planificada
- * (`components/detalle-sesion/ficha-de-sesion.tsx`). El cielo arriba con el día en grande; el
- * héroe de vidrio con la disciplina, el título, las cifras grandes y la ruta;
- * lo que tocaba, si casó con una sesión; y el resto —cifras, zonas, la
- * gráfica, el recorrido— en tarjetas de vidrio.
+ * Esta página LEE y da forma; pinta `components/actividades/ficha`.
+ *
+ * EL ORDEN DE LAS LECTURAS (26-dic-2026): cada una empieza en cuanto se sabe lo
+ * que necesita, no cuando acaba la anterior.
+ *
+ *  1. PRIMERO, quién abre y de quién es (`leerDuenoDeLaActividad`). Solo se
+ *     carga si es de quien la abre. De otra persona es un 404 y no se lee nada
+ *     más: hasta aquí no empieza NINGUNA otra lectura.
+ *  2. A la vez: la actividad con su detalle, las sesiones de ese día, los
+ *     umbrales y, por la sesión con la que dice haber casado, su nota y sus
+ *     aplausos (si luego resulta ser otra, se piden los de esa).
+ *  3. Con la actividad: su traza y sus pasos por los segmentos, y su récord.
+ *  4. SIN ESPERARLO, en un `<Suspense>` con su hueco del mismo alto: el clima
+ *     (puede ser una llamada a Open-Meteo) y los nombres y las demás veces de
+ *     esos segmentos. Van al final de la ficha; si fallan, no la tumban.
+ *
+ *  · Es lo mismo que leía la página anterior y ni una lectura más de series.
+ *    Nada del histórico del atleta.
+ *  · Las series viajan al navegador reducidas a 360 puntos (`reducirSeries`).
  */
-type ActivityFull = Actividad;
+const TODO_EL_DETALLE = ["hr_zone_buckets", "power_zone_buckets", "pace_zone_times", "streams", "laps"] as const;
 
-interface DetailRow {
+interface DetalleGuardado {
   hr_zone_buckets: ZoneBucket[] | null;
   power_zone_buckets: ZoneBucket[] | null;
-  streams: CompactStreams | null;
+  streams: Parameters<typeof reducirSeries>[0];
   laps: unknown[] | null;
 }
-
-const TODO_EL_DETALLE = [
-  "hr_zone_buckets",
-  "power_zone_buckets",
-  "pace_zone_times",
-  "streams",
-  "laps",
-] as const;
 
 /**
  * La actividad y su detalle, fundidos. Un fallo de consulta NO es «esta
  * actividad no existe»: lanzar lleva al `error.tsx` de (app), que ofrece
  * reintentar, en vez de a un 404.
  */
-async function fetchActivity(id: string): Promise<ActivityFull | null> {
+async function leer(id: string, conocida: FilaConocida): Promise<Actividad | null> {
   const supabase = await createClient();
-  const r = await leerActividad(supabase, id, {
-    completa: true,
-    detalle: TODO_EL_DETALLE,
-  });
+  const r = await leerActividad(supabase, id, { completa: true, detalle: TODO_EL_DETALLE, conocida });
   if (!r.ok) {
     console.error("[actividad] lectura", r.error);
     throw new Error("No hemos podido cargar esta actividad.");
@@ -120,567 +114,471 @@ async function fetchActivity(id: string): Promise<ActivityFull | null> {
 }
 
 /** El detalle, o `null` si ninguna fuente tiene NADA guardado todavía. */
-function detalleDe(a: ActivityFull): DetailRow | null {
+function detalleDe(a: Actividad): DetalleGuardado | null {
   const d = a.detalle;
   if (!d) return null;
   const vacio = Object.values(d).every((v) => v == null || (Array.isArray(v) && v.length === 0));
-  return vacio ? null : (d as unknown as DetailRow);
+  return vacio ? null : (d as unknown as DetalleGuardado);
 }
 
 /**
  * Sin detalle guardado, se pide a intervals.icu (con el permiso del atleta).
- * Devuelve si se trajo algo. Con la serie llega su traza resumida, y con la
- * traza recién guardada se miden sus pasos por los segmentos del atleta
- * (`detectarAlLlegar`: es el ÚNICO sitio de Nexo que guarda una traza; nunca
- * tumba la página).
+ * Con la serie llega su traza resumida, y con la traza recién guardada se
+ * miden sus pasos por los segmentos del atleta (`detectarAlLlegar`). Nunca
+ * tumba la página.
  */
-async function traerDetalleQueFalta(a: ActivityFull, athleteId: string): Promise<boolean> {
-  if (a.intervals_id) {
-    const token = await getIcuToken(athleteId);
-    if (!token) return false;
-    const supabase = await createClient();
-    const r = await traerDetalleIcu({
-      supabase,
-      icuActivityId: a.intervals_id,
-      credential: { kind: "athlete-token", accessToken: token },
-    });
-    if (r.ok) await detectarAlLlegar(supabase, a.intervals_id);
-    return r.ok;
-  }
-  return false;
+async function traerDetalleQueFalta(a: Actividad, athleteId: string): Promise<boolean> {
+  if (!a.intervals_id) return false;
+  const token = await getIcuToken(athleteId);
+  if (!token) return false;
+  const supabase = await createClient();
+  const r = await traerDetalleIcu({
+    supabase,
+    icuActivityId: a.intervals_id,
+    credential: { kind: "athlete-token", accessToken: token },
+  });
+  if (r.ok) await detectarAlLlegar(supabase, a.intervals_id);
+  return r.ok;
+}
+
+/** La actividad y su detalle, con el id CANÓNICO: si no existe es un 404, y pedida por el de su gemela, una redirección. */
+async function leerConSuDetalle(id: string, conocida: FilaConocida, athleteId: string, desde: Desde): Promise<{ activity: Actividad; detail: DetalleGuardado | null }> {
+  const primera = await leer(id, conocida);
+  if (!primera) notFound();
+  // Pedida por el id de TrainingPeaks de una sesión que también está en
+  // intervals.icu: la actividad es UNA, con el id de intervals.icu.
+  // La redirección conserva de dónde se vino.
+  if (primera.id !== id) redirect(`/actividades/${primera.id}${vueltaDesde(desde) ? `?desde=${desde}` : ""}`);
+  const detail = detalleDe(primera);
+  // Sin detalle guardado: se pide a su fuente (camino excepcional) y se relee.
+  if (detail || !(await traerDetalleQueFalta(primera, athleteId))) return { activity: primera, detail };
+  const activity = (await leer(id, conocida)) ?? primera;
+  return { activity, detail: detalleDe(activity) };
+}
+
+/** Las sesiones del plan de un día, leídas como las lee el detalle del día. */
+async function leerSesionesDelDia(dia: string): Promise<AthleteAssignment[]> {
+  return (await fetchMyAssignments({ from: dia, to: dia })).filter((a) => a.scheduled_date === dia);
 }
 
 /**
- * LO QUE TOCABA: la sesión del plan con la que casó esta actividad, leída como
- * la lee el detalle del día (`fetchMyAssignments`): emparejada en la base
- * (`matched_assignment_id`) o casada por día y deporte, que es como casa lo que
- * llega solo por TrainingPeaks. `null` si no casó con ninguna. Accesorio: si
- * la lectura falla, `fetchMyAssignments` lo registra y devuelve vacío, y la
- * pantalla solo deja de comparar con lo prescrito.
+ * Una lectura que ya ha empezado y se espera más tarde. Si falla mientras tanto,
+ * el fallo sale al esperarla (y entonces hace lo de siempre), no como un
+ * rechazo que nadie recoge.
  */
-async function leerLoQueTocaba(actividadId: string, dia: string): Promise<AthleteAssignment | null> {
-  const delDia = await fetchMyAssignments({ from: dia, to: dia });
+function yaPedida<T>(lectura: Promise<T>): Promise<T> {
+  lectura.catch(() => {});
+  return lectura;
+}
+
+/** Una lectura que se pinta cuando llega: si falla se registra y sale `siFalla`. Nunca tumba la ficha. */
+function sinTumbar<T>(que: string, lectura: Promise<T>, siFalla: T): Promise<T> {
+  return lectura.catch((e) => {
+    console.error(`[actividad] ${que}`, e);
+    return siFalla;
+  });
+}
+
+type ItemConAplausos = Parameters<typeof leerAplausosDeLaFicha>[1];
+const mismoItem = (a: ItemConAplausos, b: ItemConAplausos) => a?.tipo === b?.tipo && a?.id === b?.id;
+
+/** «Mis segmentos» de esta salida: lo primero, leído; lo demás (`pendientes`), empezado. SOLO SE LEE. */
+async function leerSusSegmentos(activity: Actividad) {
+  const empezados = await empezarSegmentosDeLaSesion(activity);
+  if (!empezados || empezados.acabado) return { empezados, pendientes: null };
+  return { empezados, pendientes: sinTumbar("segmentos", acabarSegmentos(empezados), segmentosSinLeer(empezados)) };
+}
+
+/**
+ * Lo que sale de la propia actividad: lo reconstruido de su serie (mapa,
+ * altitud, parciales, vueltas, largos, marcas), de sus streams o de lo guardado
+ * de su .FIT; con ello, sus segmentos (solo con traza) y su récord. El clima se
+ * queda empezado (`null` = no puede haberlo: bajo techo o sin saber dónde).
+ */
+async function leerLoDeLaSalida(supabase: Awaited<ReturnType<typeof createClient>>, activity: Actividad, athleteId: string) {
+  const { detalle, marcas, paraElClima } = await leerDetalleYMarcas(supabase, activity);
+  const clima = puedeHaberClima(paraElClima) ? sinTumbar("clima", climaDeLaActividad(supabase, paraElClima), null) : null;
+  // El récord sale de la copia guardada de los picos (una fila, por su clave):
+  // solo se pide si hay marcas del deporte de esa curva. Nada del histórico.
+  const disciplina = getSportConfig(activity.sport_type).discipline;
+  const conRecord = (disciplina === "ciclismo" && marcas.potencia.length > 0) || (disciplina === "carrera" && marcas.distancia.length > 0);
+  const [segmentos, records] = await Promise.all([
+    detalle?.traza ? leerSusSegmentos(activity) : null,
+    conRecord ? leerRecordsGuardados(supabase, athleteId) : null,
+  ]);
+  return { reconstruido: detalle, marcas, clima, segmentos, records };
+}
+
+const SENSACION: Record<AthleteFeeling, string> = {
+  very_bad: "Muy mal",
+  bad: "Mal",
+  normal: "Normal",
+  good: "Bien",
+  very_good: "Muy bien",
+};
+
+/** El estado frente al plan, en un chip con su palabra (nunca solo el color). */
+function chipDelPlan(plan: AthleteAssignment | null): ChipDeEstado | null {
+  switch (plan?.compliance?.kind) {
+    case "ok":
+      return { texto: "Cumplido", estado: "bien" };
+    case "hecho":
+      return { texto: "Hecho", estado: "bien" };
+    case "partial":
+      return { texto: "Parcial", estado: "aviso" };
+    case "off":
+      return { texto: "Fuera de rango", estado: "aviso" };
+    default:
+      return null;
+  }
+}
+
+/** Una fila por zona, con su «Z4» y su tinta. `null` sin tiempo en ninguna. */
+function filasDeZona(buckets: ZoneBucket[] | null | undefined): FilaDeZona[] | null {
+  if (!buckets?.length) return null;
+  const tiempos = buckets.map((b) => (typeof b.time === "number" && b.time > 0 ? b.time : 0));
+  const total = tiempos.reduce((a, b) => a + b, 0);
+  if (total <= 0) return null;
+  const max = Math.max(...tiempos);
+  // Las zonas de arriba que no se pisaron no se listan (un rodaje suave no
+  // enseña cuatro filas de «0 min»); las de en medio sí, para no saltarse letras.
+  const ultima = tiempos.reduce((u, t, i) => (t >= 1 ? i : u), 0);
+  return tiempos.slice(0, ultima + 1).map((t, i) => {
+    const zona = bucketToZone(i, buckets.length);
+    return {
+      zona,
+      tiempo: tiempoEnZona(t),
+      ancho: Math.round((t / max) * 100),
+      pct: Math.round((t / total) * 100),
+      color: zoneColor(zona),
+      tinta: zoneTextColor(zona),
+    };
+  });
+}
+
+/** Una cifra que no hay es `null` (la tabla deja el hueco y lo dice a quien no ve), no una raya. */
+const sinRaya = (texto: string) => (texto === SIN_DATO ? null : texto);
+
+function filasDeVuelta(tramos: Tramo[], nombre: (t: Tramo) => string, conPotencia: boolean, disciplina: DisciplineCode | null): FilaDeVuelta[] {
+  return tramos.map((t) => ({
+    n: t.n,
+    nombre: nombre(t),
+    tiempo: formatTimePrecise(t.tiempo_s),
+    esfuerzo: conPotencia ? (t.vatios != null ? `${Math.round(t.vatios)} W` : null) : sinRaya(formatIntensity(t.velocidad_ms, disciplina)),
+    pulso: t.fc != null ? String(Math.round(t.fc)) : null,
+  }));
+}
+
+/** El clima, cuando llega. Si no lo hay (o Open-Meteo no responde), la sección no existe. */
+async function ElTiempoCuandoLlegue({ clima }: { clima: Promise<ClimaDeActividad | null> }) {
+  const c = await clima;
+  return c ? <ElTiempoQueHizo clima={c} /> : null;
+}
+
+/** «Más de esta salida»: lo que el atleta escribió y las tablas de sus segmentos. Sin nada de eso, no existe. */
+function MasDeEstaSalida({ descripcion, children }: { descripcion: string | null; children: ReactNode }) {
+  if (!descripcion && !children) return null;
   return (
-    delDia.find(
-      (a) => a.scheduled_date === dia && a.actividades_emparejadas.some((m) => m.activity.id === actividadId),
-    ) ?? null
+    <Seccion id="mas" titulo="Más de esta salida" tarjeta={false}>
+      <div className={fichaCss.masDatos}>
+        {descripcion ? <p className={fichaCss.descripcion}>{descripcion}</p> : null}
+        {children}
+      </div>
+    </Seccion>
   );
 }
 
-/** «95 % del plan», o nada si no hay con qué comparar. */
-function delPlan(hecho: number | null | undefined, plan: number | null): string | undefined {
-  if (!hecho || !plan || plan <= 0) return undefined;
-  return `${Math.round((hecho / plan) * 100)} % del plan`;
+function tablasDeSegmentos(datos: DatosDeSegmentos | null): ReactNode {
+  if (!datos || (datos.pasos !== null && datos.pasos.length === 0 && datos.subidas.length === 0)) return null;
+  return <SegmentosDeLaActividad actividadId={datos.actividadId} datos={datos} />;
 }
 
-type TabKey = "resumen" | "recorrido" | "zonas";
+async function MasCuandoLlegue({ descripcion, segmentos }: { descripcion: string | null; segmentos: Promise<DatosDeSegmentos> }) {
+  return <MasDeEstaSalida descripcion={descripcion}>{tablasDeSegmentos(await segmentos)}</MasDeEstaSalida>;
+}
 
-const TAB_LABELS: Record<TabKey, string> = {
-  resumen: "Resumen",
-  recorrido: "Recorrido",
-  zonas: "Zonas",
-};
+const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre;
 
 export default async function ActivityDetailPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ desde?: string | string[] }>;
 }) {
-  const { id } = await params;
-  // Id canónico: el de intervals.icu (`i` + dígitos) o el de TrainingPeaks
-  // (`tp-<uuid>`).
+  const [{ id }, { desde }] = await Promise.all([params, searchParams]);
+  // Id canónico: el de intervals.icu (`i` + dígitos) o el de TrainingPeaks (`tp-<uuid>`).
   if (!esIdTp(id) && !esIdIntervals(id)) notFound();
 
-  const firstActivity = await fetchActivity(id);
-  if (!firstActivity) notFound();
-  // Pedida por el id de TrainingPeaks de una sesión que también está en
-  // intervals.icu: la actividad es UNA, con el id de intervals.icu.
-  if (firstActivity.id !== id) redirect(`/actividades/${firstActivity.id}`);
+  // ── Quién abre y de quién es. Antes de empezar ninguna otra lectura. ──
+  const [athlete, cabeceras, dueno] = await Promise.all([
+    requireAthlete(),
+    headers(),
+    createClient().then((sb) => leerDuenoDeLaActividad(sb, id)),
+  ]);
+  const hoy = todayIso();
 
-  let activity: ActivityFull = firstActivity;
-  let detail: DetailRow | null = detalleDe(firstActivity);
+  if (!dueno.ok) throw new Error("No hemos podido cargar esta actividad.");
+  if (!dueno.athleteId || !dueno.fila) notFound();
 
-  // Sin detalle guardado: se pide a su fuente (camino excepcional) y se relee.
-  if (!detail) {
-    const athleteParaDetalle = await requireAthlete();
-    if (await traerDetalleQueFalta(activity, athleteParaDetalle.id)) {
-      activity = (await fetchActivity(id)) ?? activity;
-      detail = detalleDe(activity);
-    }
-  }
+  // De otra persona: un 404, como el que ya da la base a quien no puede verla.
+  // Quien además de atleta es entrenador SÍ pasa las políticas de la base con
+  // las actividades de sus atletas: aquí tampoco las ve (las ve en la app del
+  // entrenador), y de ellas no se lee nada más. La vista con lo que Grupo
+  // comparte (`components/actividades/ficha/ajena.tsx`) queda sin ruta hasta
+  // que haya una lectura pensada para compañeros de grupo.
+  if (dueno.athleteId !== athlete.id) notFound();
+
+  // ── Es suya: todo lo que no depende de otra cosa empieza ya. ──
+  const supabase = await createClient();
+  const { fila } = dueno;
+  const notaDe = async (sesionId: string) =>
+    athlete.coach_id ? (await leerNotasDeLasSesiones(athlete.id, athlete.coach_id, [sesionId])).get(sesionId) : undefined;
+  const aplausosDe = (item: ItemConAplausos) => leerAplausosDeLaFicha(supabase, item);
+
+  const actividadPedida = yaPedida(leerConSuDetalle(id, fila, athlete.id, desde));
+  const diaConocido = fila.start_date_local.slice(0, 10);
+  const volver = vueltaDeLaFicha({ desde, referer: cabeceras.get("referer"), host: cabeceras.get("host"), dia: diaConocido });
+  const sesionesPedidas = yaPedida(leerSesionesDelDia(diaConocido));
+  // Los umbrales VIGENTES (los de sus zonas): con ellos se reconocen las
+  // series. Si no se pueden leer, no se reconoce ninguna.
+  const umbralesPedidos = yaPedida(
+    leerUmbralesDeLaFicha(supabase, athlete.id, typeof athlete.body_weight_kg === "number" && athlete.body_weight_kg > 0 ? athlete.body_weight_kg : null),
+  );
+  // La nota y los aplausos, por lo que ya dice la fila. Solo valen si el plan
+  // confirma que son de ESA sesión: los de otra no se enseñan nunca.
+  const casada = fila.matched_assignment_id ?? null;
+  const notaPedida = casada ? yaPedida(notaDe(casada)) : null;
+  const itemPedido: ItemConAplausos = casada ? { tipo: "sesion", id: casada } : esIdIntervals(id) ? { tipo: "actividad", id } : null;
+  const aplausosPedidos = yaPedida(aplausosDe(itemPedido));
+
+  // La actividad manda: si es un 404 o una redirección, gana a lo demás.
+  const { activity, detail } = await actividadPedida;
 
   const cfg = getSportConfig(activity.sport_type);
-  // El enlace a intervals.icu si la tiene (y un rótulo discreto del origen).
-  const intervalsUrl = activity.intervals_id
-    ? `https://intervals.icu/activities/${activity.intervals_id}`
-    : null;
-  const origen = etiquetaOrigen(activity);
-  const tipo = tipoSiAporta(activity.sport_type, activity.name);
+  const disciplina = cfg.discipline;
   // El día, de los diez primeros caracteres de `start_date_local` (la fecha
   // local): sin hora es la medianoche UTC, y formatearla en la zona del
   // servidor podría caer en el día anterior.
   const dia = activity.start_date_local.slice(0, 10);
-  const notasTp = {
-    rpe: activity.rpe,
-    sensacion: activity.sensacion,
-    comentarioAtleta: activity.comentario_atleta,
-    comentarioEntrenador: activity.comentario_entrenador,
+  const titulo = activity.name ?? sportLabel(activity.sport_type);
+
+  // LO QUE TOCABA: la sesión del plan con la que casó (`null` si con ninguna),
+  // con su nota del entrenador y los aplausos del grupo a ese ítem.
+  const leerLoQueTocaba = async () => {
+    const delDia = await (dia === diaConocido ? sesionesPedidas : leerSesionesDelDia(dia));
+    const plan = delDia.find((a) => a.actividades_emparejadas.some((m) => m.activity.id === activity.id)) ?? null;
+    const item: ItemConAplausos = plan ? { tipo: "sesion", id: plan.id } : activity.intervals_id ? { tipo: "actividad", id: activity.intervals_id } : null;
+    const [nota, aplausos] = await Promise.all([
+      plan ? (plan.id === casada ? notaPedida : notaDe(plan.id)) : undefined,
+      mismoItem(item, itemPedido) ? aplausosPedidos : aplausosDe(item),
+    ]);
+    return { plan, sesionesDelDia: delDia.length, nota, aplausos };
+  };
+  const [{ plan, sesionesDelDia, nota, aplausos }, { reconstruido, marcas, clima, segmentos, records }, deSusZonas] = await Promise.all([
+    leerLoQueTocaba(),
+    leerLoDeLaSalida(supabase, activity, athlete.id),
+    umbralesPedidos,
+  ]);
+
+  const overlay = plan?.structure && disciplina && activity.moving_time_s ? buildOverlay(plan.structure, activity.moving_time_s, disciplina) : [];
+
+  const physiology = deSusZonas?.umbrales ?? null;
+  const intervalos = detail?.streams && physiology ? detectIntervals(detail.streams as Parameters<typeof detectIntervals>[0], disciplina, physiology) : [];
+
+  // La «Z5» del plan, en SUS vatios: la misma cuenta que lleva el entreno al reloj.
+  const paraElReloj = { ...SIN_UMBRALES, zonas: { ciclismo: deSusZonas?.zonas.find((z) => z.disciplineKind === "ciclismo")?.zones ?? [] }, ftpWatts: physiology?.ftpWatts ?? null };
+  const vatiosDeLaZona = (zona: string) => {
+    const o = objetivoDe({ zone: zona }, "ciclismo", paraElReloj);
+    return o.tipo === "potencia" ? { min: o.bajoW, max: o.altoW } : null;
   };
 
-  // Overlay del plan: aplanamos la `WorkoutStructure` del entreno con el que
-  // casó y la estiramos a la duración real de la actividad para pintarla sobre
-  // los streams. Si no casó o no tiene estructura, no se pinta nada.
-  const plan = await leerLoQueTocaba(activity.id, dia);
-  const overlay: OverlaySpan[] =
-    plan?.structure && cfg.discipline && activity.moving_time_s
-      ? buildOverlay(plan.structure, activity.moving_time_s, cfg.discipline)
-      : [];
+  const traza = reconstruido?.traza ?? null;
+  const largos = cfg.showSwimLengths ? largosTotales(activity.distance_m, activity.pool_length ?? reconstruido?.piscina_m) : null;
 
-  // Intervalos auto-detectados sobre los streams reales. Pasamos los umbrales
-  // fisiológicos del atleta autenticado (la página exige sesión arriba en el
-  // árbol — no recargamos sesión si ya tenemos `requireAthlete` cacheado).
-  const athlete = await requireAthlete();
-  // Los umbrales VIGENTES (los de sus zonas, los de su entrenador): las
-  // etiquetas Z1–Z8 de los intervalos tienen que decir lo mismo que /zonas.
-  // Si no se pueden leer, no se etiqueta nada antes que etiquetar con otros.
-  const physiology = await getUmbralesVigentes(
-    await createClient(),
-    athlete.id,
-    typeof athlete.body_weight_kg === "number" && athlete.body_weight_kg > 0
-      ? athlete.body_weight_kg
-      : null,
-  );
-  const autoIntervals =
-    detail?.streams && physiology
-      ? detectIntervals(detail.streams, cfg.discipline, physiology)
-      : [];
-  const intervalMarkers = autoIntervals.map((iv) => ({
-    at_s: iv.start_s,
-    label: iv.zone != null ? `Z${iv.zone}` : undefined,
-  }));
+  const empezados = segmentos?.empezados ?? null;
 
-  // Lo reconstruido de la serie (mapa, altitud, parciales, vueltas, largos,
-  // marcas y clima): de sus streams o de lo guardado de su .FIT.
-  const datos = await leerDetalleCompleto(await createClient(), activity);
-  const largos = datos.detalle?.largos ?? [];
-  const swolfAvg = cfg.showSwimLengths ? swolfMedio(largos) : null;
-  const lengthsCount = cfg.showSwimLengths
-    ? largosTotales(activity.distance_m, activity.pool_length ?? datos.detalle?.piscina_m)
+  // ── Las series, reducidas. Sin ellas no hay gráficas (ni se inventan). ──
+  const series = reducirSeries(detail?.streams);
+  const conPotencia = cfg.showPower && !!series?.potencia;
+
+  // ── Zonas ──
+  const zonasDePulso = filasDeZona(detail?.hr_zone_buckets);
+  const zonasDePotencia = cfg.showPower ? filasDeZona(detail?.power_zone_buckets) : null;
+
+  // ── Vueltas: las del reloj; si no las hay, los parciales. ──
+  let vueltas: DatosDeLaFicha["vueltas"] = null;
+  const tramosDeVuelta = reconstruido?.vueltas && reconstruido.vueltas.length > 1 ? reconstruido.vueltas : null;
+  const parciales = reconstruido?.parciales && reconstruido.parciales.tramos.length > 1 ? reconstruido.parciales : null;
+  if (tramosDeVuelta) {
+    vueltas = {
+      titulo: "Vueltas",
+      filas: filasDeVuelta(tramosDeVuelta, (t) => `Vuelta ${t.n}`, conPotencia, disciplina),
+      columna: conPotencia ? "Potencia" : intensityLabel(disciplina),
+      conPulso: tramosDeVuelta.some((t) => t.fc != null),
+    };
+  } else if (parciales) {
+    const km = parciales.cada_m / 1000;
+    vueltas = {
+      titulo: km === 1 ? "Parciales por km" : `Parciales cada ${km} km`,
+      filas: filasDeVuelta(parciales.tramos, (t) => `Km ${(Math.round(t.n * km * 10) / 10).toLocaleString("es-ES")}`, conPotencia, disciplina),
+      columna: conPotencia ? "Potencia" : intensityLabel(disciplina),
+      conPulso: parciales.tramos.some((t) => t.fc != null),
+    };
+  }
+
+  // ── Cómo te ha ido: lo de Nexo (en la sesión del plan) o lo de TrainingPeaks. ──
+  let sensaciones: DatosDeLaFicha["sensaciones"] = null;
+  if (plan && (plan.athlete_rpe != null || plan.athlete_feeling != null || plan.athlete_feedback)) {
+    sensaciones = {
+      rpe: plan.athlete_rpe,
+      frase: plan.athlete_rpe != null ? fraseDelRpe(plan.athlete_rpe) : plan.athlete_feeling ? `Sensación: ${SENSACION[plan.athlete_feeling].toLowerCase()}` : null,
+      nota: plan.athlete_feedback,
+      deDonde: plan.athlete_rpe != null && plan.athlete_feeling ? `Sensación: ${SENSACION[plan.athlete_feeling].toLowerCase()}` : null,
+    };
+  } else if (activity.rpe != null || activity.sensacion != null || activity.comentario_atleta) {
+    sensaciones = {
+      rpe: activity.rpe,
+      frase: activity.rpe != null ? fraseDelRpe(activity.rpe) : activity.sensacion != null ? `Sensación: ${activity.sensacion} de 5` : null,
+      nota: activity.comentario_atleta,
+      deDonde: "Apuntado en TrainingPeaks",
+    };
+  }
+  const sesionParaLaHoja = plan
+    ? { id: plan.id, title: plan.title, when: tituloDelDia(dia, hoy), rpe: plan.athlete_rpe, feeling: plan.athlete_feeling, feedback: plan.athlete_feedback }
     : null;
 
-  const showPower = cfg.showPower && activity.average_watts != null;
-  // En natación la cadencia de la actividad es la de brazada.
-  const cadenceValue = activity.average_cadence;
-
-  // Las cifras de la pestaña «Resumen», agrupadas por lo que miden. Un grupo
-  // sin ninguna cifra no se pinta.
-  type Cifra = { etiqueta: string; valor: string };
-  const marcha: Cifra[] = [];
-  if (activity.elapsed_time_s != null && activity.elapsed_time_s !== activity.moving_time_s) {
-    marcha.push({ etiqueta: "Tiempo total", valor: formatDuration(activity.elapsed_time_s) });
+  // ── El entrenador: su nota de Nexo anclada a la sesión, o la de TrainingPeaks. ──
+  let comentario: DatosDeLaFicha["comentario"] = null;
+  if (nota) {
+    const nombre = primerNombre(nota.nombre);
+    comentario = { nombre, responderA: nombre, iniciales: nota.iniciales, cuando: nota.cuando, texto: nota.texto };
+  } else if (activity.comentario_entrenador) {
+    comentario = { nombre: "Tu entrenador", responderA: "tu entrenador", iniciales: "", cuando: null, texto: activity.comentario_entrenador };
   }
-  if (cfg.showMaxSpeed && activity.max_speed != null) {
-    marcha.push(
-      cfg.discipline === "carrera"
-        ? { etiqueta: "Ritmo máx", valor: formatIntensity(activity.max_speed, cfg.discipline) }
-        : { etiqueta: "Vel. máx", valor: formatSpeed(activity.max_speed) },
-    );
+
+  const enInterior = activity.trainer === true || /^Virtual/.test(activity.sport_type ?? "");
+  const notas: string[] = [];
+  if (enInterior) notas.push("Interior");
+  if (activity.origen === "NEXO_FIT") notas.push("Subida a mano");
+  if (disciplina === "ciclismo" && activity.device_watts === false && activity.average_watts != null) notas.push("Potencia estimada");
+
+  const opciones: DatosDeLaFicha["menu"]["opciones"] = [];
+  if (empezados) opciones.push({ etiqueta: "Crear segmento", href: `/rutas/segmentos/nuevo?actividad=${empezados.actividadId}` });
+  if (activity.intervals_id && activity.origen !== "NEXO_FIT") {
+    opciones.push({ etiqueta: "Ver en intervals.icu", href: `https://intervals.icu/activities/${activity.intervals_id}`, externo: true });
   }
-  if (cfg.showSwimLengths && swolfAvg != null) {
-    marcha.push({ etiqueta: "SWOLF medio", valor: String(swolfAvg) });
-  }
-  if (!cfg.showSwimLengths && cfg.showElevation && activity.calories != null) {
-    marcha.push({ etiqueta: "Calorías", valor: formatCalories(activity.calories) });
-  }
-  const cuerpo: Cifra[] = [];
-  if (activity.has_heartrate) {
-    cuerpo.push({ etiqueta: "FC media", valor: formatHR(activity.average_heartrate) });
-    cuerpo.push({ etiqueta: "FC máxima", valor: formatHR(activity.max_heartrate) });
-  }
-  if (cfg.cadenceKind != null && cadenceValue != null) {
-    cuerpo.push({ etiqueta: cadenceLabel(cfg.cadenceKind), valor: formatCadence(cadenceValue, cfg.cadenceKind) });
-  }
-  const potencia: Cifra[] = [];
-  if (showPower) {
-    potencia.push({ etiqueta: "Potencia media", valor: formatPower(activity.average_watts) });
-    if (activity.weighted_average_watts != null) {
-      potencia.push({ etiqueta: "Potencia norm.", valor: formatPower(activity.weighted_average_watts) });
-    }
-    if (activity.max_watts != null) {
-      potencia.push({ etiqueta: "Potencia máx", valor: formatPower(activity.max_watts) });
-    }
-    if (activity.kilojoules != null) {
-      potencia.push({ etiqueta: "Trabajo", valor: `${Math.round(activity.kilojoules)} kJ` });
-    }
-  }
-  // Una cifra sin dato («—») no se pinta: ni en el héroe ni en los grupos.
-  const cifrasDelHeroe = conDato<Cifra>([
-    { etiqueta: "Distancia", valor: formatDistance(activity.distance_m, cfg.discipline) },
-    { etiqueta: "Tiempo móvil", valor: formatDuration(activity.moving_time_s) },
-    { etiqueta: intensityLabel(cfg.discipline), valor: formatIntensity(activity.average_speed_ms, cfg.discipline) },
-    cfg.showElevation
-      ? { etiqueta: "Desnivel +", valor: formatElevation(activity.total_elevation_gain) }
-      : cfg.showSwimLengths
-        ? { etiqueta: "Largos", valor: lengthsCount != null ? String(lengthsCount) : SIN_DATO }
-        : { etiqueta: "Calorías", valor: formatCalories(activity.calories) },
-  ]);
-  const gruposSecundarios = [
-    { nombre: "Tiempo y velocidad", cifras: conDato(marcha) },
-    { nombre: "Pulso y cadencia", cifras: conDato(cuerpo) },
-    { nombre: "Potencia", cifras: conDato(potencia) },
-  ].filter((g) => g.cifras.length > 0);
 
-  const sportColor = cfg.discipline ? SPORT_COLOR[cfg.discipline] : "text-[color:var(--color-fg-muted)]";
-
-  // ---- Tabs (mobile only) ----
-  const hasHrZones = !!detail?.hr_zone_buckets?.length;
-  const hasPowerZones = !!(cfg.showPower && detail?.power_zone_buckets?.length);
-  const hasStreams = !!detail?.streams;
-  const hasZonesTab = hasHrZones || hasPowerZones || hasStreams;
-
-  // El mapa va arriba y fuera de las pestañas: la de «Recorrido» solo existe si
-  // hay algo más (altitud, parciales, vueltas, largos, marcas o clima).
-  const traza = datos.detalle?.traza ?? null;
-  // «Mis segmentos» de esta salida: solo si es de bici o carrera con su traza resumida guardada (la de
-  // intervals.icu si la tiene; si no, la del fichero de TrainingPeaks que importó su entrenador). Con ella salen
-  // «Crear segmento», los segmentos por los que pasó y las subidas que se le proponen. SOLO SE LEE: los pasos ya
-  // estaban medidos y las subidas se calculan al pintar.
-  const deSegmentos = traza ? await leerSegmentosDeLaSesion(activity) : null;
-  const origenDeSegmento = deSegmentos?.actividadId ?? null;
-  const haySegmentos = !!deSegmentos && (deSegmentos.pasos === null || deSegmentos.pasos.length > 0 || deSegmentos.subidas.length > 0);
-  const hasRecorridoTab = hayDetalleDelRecorrido(datos) || haySegmentos;
-
-  const orderByDiscipline: TabKey[] = ["resumen", "recorrido", "zonas"];
-
-  const tabAvailable: Record<TabKey, boolean> = {
-    resumen: true,
-    recorrido: hasRecorridoTab,
-    zonas: hasZonesTab,
-  };
-
-  const availableTabs = orderByDiscipline.filter((k) => tabAvailable[k]);
-
-  const rawTab = (await searchParams).tab;
-  const requested = (rawTab ?? "resumen") as TabKey;
-  const activeTab: TabKey = availableTabs.includes(requested)
-    ? requested
-    : "resumen";
-
-  // Visibilidad por pestaña: por debajo de 1024px solo se ve la sección de la
-  // pestaña activa; a partir de ahí se ve TODO, porque en escritorio no hay
-  // pestañas (la barra lleva `lg:hidden`) y el documento se reparte en filas.
-  //
-  // Ojo al escribir JSX con esto: `tabClass` mete `block`/`hidden`, y `cn` es
-  // `twMerge`, así que si la misma cadena de clases trae además un `grid` o un
-  // `flex` sin prefijo, twMerge se queda con el último y el otro no llega nunca
-  // al navegador. La regla de la pantalla es tenerlos separados: la visibilidad
-  // en un elemento, la maqueta en otro (o con prefijo `sm:`/`lg:`, que twMerge
-  // no cruza con las clases sin prefijo).
-  const tabClass = (k: TabKey) =>
-    cn(activeTab === k ? "block" : "hidden", "lg:block");
-
-  const tabHref = (k: TabKey) =>
-    k === "resumen"
-      ? `/actividades/${activity.id}`
-      : `/actividades/${activity.id}?tab=${k}`;
-
-  const disciplinaMeta = cfg.discipline ? DISCIPLINE_META[cfg.discipline] : null;
-  // Lo que tocaba frente a lo hecho: solo lo que el plan prescribió.
-  const planT = plan?.planned?.duration_s || null;
-  const planD = plan?.planned?.distance_m || null;
-  const cifrasDelPlan = [
-    planT
-      ? { etiqueta: "Tiempo del plan", valor: formatDuration(planT), detalle: delPlan(activity.moving_time_s, planT) }
-      : null,
-    planD
+  const d: DatosDeLaFicha = {
+    id: activity.id,
+    titulo,
+    disciplina,
+    fecha: `${tituloDelDia(dia, hoy)}${activity.sin_hora ? "" : `, ${horaCorta(formatTimeShort(activity.start_date_local))}`}`,
+    chip: chipDelPlan(plan) ?? (plan ? null : { texto: "Sin plan", estado: "neutro" }),
+    sinPlan: plan
+      ? null
+      : sesionesDelDia === 0
+        ? { titulo: "Sin plan para este día.", texto: "La has hecho por tu cuenta: cuenta en tu carga, sin comparar con nada." }
+        : { titulo: "No está unida a ninguna sesión.", texto: "Ese día tenías plan, pero esta actividad no casó con él: cuenta en tu carga, sin comparar con nada." },
+    notas,
+    volver,
+    cifras: cifrasDeLaFicha(activity, cfg, largos),
+    mapa: traza
       ? {
-          etiqueta: "Distancia del plan",
-          valor: formatDistance(planD, cfg.discipline),
-          detalle: delPlan(activity.distance_m, planD),
+          traza,
+          etiquetas: [
+            formatDistance(activity.distance_m, disciplina),
+            activity.total_elevation_gain != null && activity.total_elevation_gain > 0 ? `${Math.round(activity.total_elevation_gain)} m+` : SIN_DATO,
+          ].filter((x) => x !== SIN_DATO),
         }
       : null,
-  ].filter((c) => c != null);
+    sinRecorrido: traza ? null : motivoSinRecorrido({ origen: activity.origen, sin_hora: activity.sin_hora, enInterior, disciplina }),
+    series,
+    conPotencia,
+    plan: plan
+      ? {
+          titulo: tituloConTipo(plan.title, plan.tipo),
+          // A ESA sesión del día, no a la primera (`lib/detalle-sesion/enlace.ts`).
+          href: hrefDeLaFicha(dia, { sesion: plan.id }),
+          filas: filasDelPlan(
+            { duration_s: plan.planned?.duration_s ?? null, distance_m: plan.planned?.distance_m ?? null, tss: plan.planned_tss ?? null },
+            { moving_time_s: activity.moving_time_s, distance_m: activity.distance_m, tss: activity.tss },
+            disciplina,
+          ),
+          repeticiones: repeticionesDeLaFicha(intervalos, overlay, vatiosDeLaZona, disciplina === "natacion"),
+        }
+      : null,
+    zonas: zonasDePotencia || zonasDePulso ? { potencia: zonasDePotencia, pulso: zonasDePulso } : null,
+    vueltas,
+    sensaciones,
+    sesionParaLaHoja,
+    comentario,
+    aplausos,
+    menu: {
+      opciones,
+      origen: [etiquetaOrigen(activity), activity.device_name].filter(Boolean).join(", con ") || null,
+    },
+  };
+
+  // ── Lo que la maqueta no dibuja y la pantalla ya enseñaba, en el idioma de
+  // la ficha: los largos de la piscina, las mejores marcas, el clima y, al
+  // final, lo que el atleta escribió y los segmentos de la salida. Altitud,
+  // vueltas y parciales ya van arriba, en las gráficas y en su tabla.
+  const largosNadados = reconstruido?.largos && reconstruido.largos.length > 0 ? reconstruido.largos : null;
+  const filasDeLargos: FilaDeVuelta[] | null = largosNadados
+    ? largosNadados.map((l, i) => ({
+        n: i,
+        nombre: l.descanso ? "Descanso" : `Largo ${l.n ?? ""}${l.estilo ? `, ${l.estilo.toLowerCase()}` : ""}`.trim(),
+        tiempo: formatTimePrecise(l.tiempo_s),
+        esfuerzo: l.ritmo_100m_s ? formatPaceValue(l.ritmo_100m_s) : null,
+        pulso: l.brazadas != null ? String(l.brazadas) : null,
+      }))
+    : null;
+  const nadados = largosNadados?.filter((l) => !l.descanso).length ?? 0;
+
+  const mejores = marcasDeLaFicha(marcas, {
+    disciplina,
+    ids: [activity.id, activity.intervals_id, activity.trainingpeaks_id, activity.trainingpeaks_id ? `tp-${activity.trainingpeaks_id}` : null],
+    records,
+  });
+
+  const extra = (
+    <>
+      {filasDeLargos ? (
+        <Seccion id="largos" titulo="Largos" alLado={`${nadados} × ${reconstruido?.piscina_m ?? "?"} m`} className={fichaCss.tarjetaDeTabla}>
+          <VueltasDeLaFicha
+            filas={filasDeLargos}
+            columnaDeEsfuerzo="Ritmo /100 m"
+            conPulso={filasDeLargos.some((f) => f.pulso != null)}
+            columnaDePulso="Brazadas"
+          />
+        </Seccion>
+      ) : null}
+      <TusMejores grupos={mejores} />
+      {clima ? (
+        <Suspense fallback={<HuecoDelTiempo />}>
+          <ElTiempoCuandoLlegue clima={clima} />
+        </Suspense>
+      ) : null}
+      {empezados && !empezados.acabado && segmentos?.pendientes ? (
+        <Suspense
+          fallback={
+            <MasDeEstaSalida descripcion={activity.description}>
+              <HuecoDeSegmentos deporte={empezados.deporte} previsto={empezados.previsto} />
+            </MasDeEstaSalida>
+          }
+        >
+          <MasCuandoLlegue descripcion={activity.description} segmentos={segmentos.pendientes} />
+        </Suspense>
+      ) : (
+        <MasDeEstaSalida descripcion={activity.description}>{tablasDeSegmentos(empezados?.acabado ? empezados.datos : null)}</MasDeEstaSalida>
+      )}
+    </>
+  );
 
   return (
-    /* `<Page>` pone la medida y `.documento` (`actividades.module.css`) es la
-     * rejilla que en escritorio sube «Ver en intervals.icu» a la primera fila,
-     * junto al «‹ Actividades». El porqué de cada clase de ancho está escrito
-     * allí; el aspecto Amanecer, en `pantalla.module.css`.
-     *
-     * LAS PESTAÑAS siguen apagadas en escritorio: quien abre el detalle de un
-     * entreno en un monitor viene a verlo entero y a comparar la gráfica con
-     * los intervalos y con las zonas, y cada pestaña es una navegación de
-     * servidor con `?tab=`. En su lugar, filas que emparejan lo que se explica
-     * junto (las dos zonas, la gráfica con sus intervalos).
-     */
-    <Pantalla entrada="escalonada">
-      <Cielo>
-        <Page>
-          <div className={styles.documento}>
-            <Link href="/actividades" transitionTypes={VOLVER} className={cn("pulsable", s.volver, styles.volver)}>
-              <Icon name="atras" className="size-5" aria-hidden />
-              Actividades
-            </Link>
-
-            {/* El día, como antetítulo sobre el cielo: el titular es el nombre
-                de la sesión, en el héroe (B-23: dos titulares casi iguales
-                competían, el día a 32 y la sesión a 28). */}
-            <p className={s.fecha}>{tituloDelDia(dia, todayIso())}</p>
-
-            <EntradaEscalonada className="flex flex-col gap-4">
-              {/* La cabeza: el héroe y, a su lado en el iPad, lo que lo
-                  acompaña (`.cabeza` en `pantalla.module.css`). */}
-              <div className={s.cabeza}>
-                {/* EL HÉROE — la misma actividad que su ficha en la lista
-                    (`activity-card.tsx`): la disciplina en su color, el título,
-                    las cifras principales SIEMPRE visibles (no dependen de la
-                    pestaña) y, si hay GPS, la ruta al pie. */}
-                <Compartido nombre={`actividad-${activity.id}`}>
-                  {/* `concentrica` con el relleno de las demás tarjetas (16 → 20):
-                      el mismo borde de texto que «Lo que tocaba», y el mapa toma
-                      su radio interior (B-23, B-26). */}
-                  <section className={cn("vidrio concentrica", s.heroe)} data-disciplina={cfg.discipline ?? undefined}>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                      <span className={cn(s.disciplina, sportColor)}>
-                        <SportIcon discipline={cfg.discipline} className="size-5 shrink-0" aria-hidden />
-                        {disciplinaMeta && <span className="truncate">{disciplinaMeta.label}</span>}
-                      </span>
-                      {/* El chip solo sale si el tipo aporta algo («Trail», «Gravel»). */}
-                      {tipo && <Badge tone="neutral">{tipo}</Badge>}
-                      {activity.trainer && (
-                        <Badge tone="neutral">
-                          <Home className="size-3" aria-hidden /> Indoor
-                        </Badge>
-                      )}
-                      {activity.commute && (
-                        <Badge tone="neutral">
-                          <Briefcase className="size-3" aria-hidden /> Commute
-                        </Badge>
-                      )}
-                      {cfg.discipline === "ciclismo" && activity.device_watts === false && (
-                        <Badge tone="neutral">
-                          <Icon name="potencia" className="size-3" aria-hidden /> Potencia estimada
-                        </Badge>
-                      )}
-                    </div>
-                    <h1 className={s.titulo}>{activity.name ?? sportLabel(activity.sport_type)}</h1>
-                    <p className={s.meta}>
-                      {!activity.sin_hora && <>{formatTimeShort(activity.start_date_local)} · </>}
-                      {activity.device_name && <>{activity.device_name} · </>}
-                      {/* «Vía TrainingPeaks» no se parte en dos líneas. */}
-                      <span className="whitespace-nowrap">Vía {origen}</span>
-                      {cfg.showSwimLengths && activity.pool_length && (
-                        <> · Piscina {Math.round(activity.pool_length)}m</>
-                      )}
-                    </p>
-
-                    {/* LAS CIFRAS — `CifrasClave grande` (components/ui/cifra-clave.tsx),
-                        las grandes del boceto: una fila que salta de línea. */}
-                    {cifrasDelHeroe.length > 0 && (
-                      <CifrasClave sinMarco grande aria-label="Cifras principales" className={s.cifras}>
-                        {cifrasDelHeroe.map((c) => (
-                          <CifraClave key={c.etiqueta} etiqueta={c.etiqueta} valor={c.valor} />
-                        ))}
-                      </CifrasClave>
-                    )}
-
-                    {activity.description && <p className={s.descripcion}>{activity.description}</p>}
-
-                    {/* EL MAPA — dentro del héroe, como el perfil en el de la
-                        sesión planificada: visible siempre, fuera de las
-                        pestañas. Sin GPS no hay traza y no sale nada (ni hueco). */}
-                    {traza && <MapaDelRecorrido traza={traza} disciplina={cfg.discipline} className={s.mapa} />}
-                    {origenDeSegmento && (
-                      <div className="mt-3 flex justify-end">
-                        <Link
-                          href={`/rutas/segmentos/nuevo?actividad=${origenDeSegmento}`}
-                          transitionTypes={IR_AL_DETALLE}
-                          className={buttonClassName({ variant: "outline", size: "sm" })}
-                        >
-                          <Flag className="size-4" aria-hidden />
-                          Crear segmento
-                        </Link>
-                      </div>
-                    )}
-                  </section>
-                </Compartido>
-
-                <div className={s.lado}>
-                  {/* Las pestañas (solo por debajo de 1024px): el selector común,
-                      justo bajo el héroe para que no salte al cambiar. */}
-                  {availableTabs.length > 1 && (
-                    <div className="sticky top-2 z-10 lg:hidden" data-solo-movil>
-                      <SelectorSegmentadoDeEnlaces
-                        etiqueta="Secciones de la actividad"
-                        valor={activeTab}
-                        opciones={availableTabs.map((k) => ({
-                          id: k,
-                          etiqueta: k === "recorrido" && cfg.showSwimLengths ? "Largos" : TAB_LABELS[k],
-                          href: tabHref(k),
-                        }))}
-                      />
-                    </div>
-                  )}
-
-                  {/* LO QUE TOCABA — si casó con una sesión del plan: su nombre, lo
-                      prescrito frente a lo hecho y el enlace al detalle del día.
-                      Pestaña «Resumen». */}
-                  {plan && (
-                    <section className={cn("vidrio relleno-tarjeta", tabClass("resumen"))}>
-                      <div className={s.rotuloFila}>
-                        <h2 className="rotulo">Lo que tocaba</h2>
-                        <Link
-                          href={hrefDeLaFicha(plan.scheduled_date, { sesion: plan.id })}
-                          transitionTypes={IR_AL_DETALLE}
-                          className={buttonClassName({ variant: "tertiary", size: "sm", className: "-my-3 gap-0.5 px-0" })}
-                        >
-                          Ver la sesión
-                          <ChevronRight className="size-4 text-[color:var(--color-fg-subtle)]" aria-hidden />
-                        </Link>
-                      </div>
-                      <p className={cn(s.planNombre, cifrasDelPlan.length > 0 && "mb-2")}>{tituloConTipo(plan.title, plan.tipo)}</p>
-                      {cifrasDelPlan.length > 0 && (
-                        <CifrasClave sinMarco compacta aria-label="Lo que tocaba" className="-mx-2.5 -mb-2">
-                          {cifrasDelPlan.map((c) => (
-                            <CifraClave key={c.etiqueta} etiqueta={c.etiqueta} valor={c.valor} detalle={c.detalle} />
-                          ))}
-                        </CifrasClave>
-                      )}
-                    </section>
-                  )}
-
-                  {/* Las demás cifras, en la pestaña «Resumen», agrupadas por lo que
-                      miden —la marcha, el cuerpo (pulso y cadencia) y la potencia—,
-                      cada grupo en su vidrio. Cada grupo crece en proporción a sus
-                      cifras (`flex: n 1 n·150px`), así que las celdas de grupos
-                      vecinos miden lo mismo y los grupos se reparten las filas solos.
-                      La visibilidad de la pestaña va en el envoltorio y nunca en una
-                      celda: `tabClass` mete `block`/`hidden`. */}
-                  {gruposSecundarios.length > 0 && (
-                    <div className={tabClass("resumen")}>
-                      <div className="flex flex-wrap gap-4">
-                        {gruposSecundarios.map((grupo) => (
-                          <section
-                            key={grupo.nombre}
-                            className="vidrio relleno-tarjeta"
-                            style={{ flex: `${grupo.cifras.length} 1 ${grupo.cifras.length * 150}px` }}
-                          >
-                            <h2 className="rotulo">{grupo.nombre}</h2>
-                            {/* -2.5 = el relleno de la celda compacta: la cifra cae al
-                                borde del rótulo (B-23: 31 frente a 33). */}
-                            <CifrasClave sinMarco enFila compacta aria-label={grupo.nombre} className="-mx-2.5 -mb-2">
-                              {grupo.cifras.map((c) => (
-                                <CifraClave key={c.etiqueta} etiqueta={c.etiqueta} valor={c.valor} />
-                              ))}
-                            </CifrasClave>
-                          </section>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Lo que TrainingPeaks aporta además de las cifras: RPE, sensación y
-                      comentarios (si los hay), y, si la sesión solo llega por allí, el
-                      aviso de por qué no hay hora ni gráficas. Pestaña «Resumen». */}
-                  {activity.sin_hora && (
-                    <div className={tabClass("resumen")}>
-                      <AvisoSoloTrainingPeaks />
-                    </div>
-                  )}
-                  {hayNotasDeTrainingPeaks(notasTp) && (
-                    <div className={tabClass("resumen")}>
-                      <NotasDeTrainingPeaksCard notas={notasTp} />
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* EL RECORRIDO → pestaña «Recorrido» («Largos» en natación): los
-                  segmentos por los que pasó y las subidas que se le proponen
-                  (`SegmentosDeLaActividad`), y altitud, clima, marcas,
-                  parciales, vueltas y largos, cada uno en su vidrio; lo que no
-                  hay no sale. La visibilidad de la pestaña, en el envoltorio;
-                  la maqueta, dentro. */}
-              {hasRecorridoTab && (
-                <div className={tabClass("recorrido")}>
-                  <div className="flex flex-col gap-4">
-                    {haySegmentos && origenDeSegmento && <SegmentosDeLaActividad actividadId={origenDeSegmento} datos={deSegmentos} />}
-                    <DetalleDelRecorrido datos={datos} disciplina={cfg.discipline} />
-                  </div>
-                </div>
-              )}
-
-              {/* Zonas (FC + potencia) → pestaña «Zonas».
-
-                  EL `lg:grid` VA DESPUÉS DE `tabClass` A PROPÓSITO: `cn` es
-                  `twMerge` y ante dos utilidades de `display` con el MISMO
-                  prefijo se queda con la última. Poniendo el `lg:grid` detrás,
-                  gana él sobre el `lg:block`; y como lleva prefijo, el teléfono
-                  no se entera. */}
-              {(detail?.hr_zone_buckets?.length || detail?.power_zone_buckets?.length) && (
-                <div className={cn("grid-cols-1 gap-4", tabClass("zonas"), "lg:grid lg:grid-cols-2")}>
-                  {detail.hr_zone_buckets && detail.hr_zone_buckets.length > 0 && (
-                    <section className="vidrio relleno-tarjeta mb-4 lg:mb-0">
-                      <ZoneBars buckets={detail.hr_zone_buckets} kind="hr" title="Tiempo en zonas de FC" />
-                    </section>
-                  )}
-                  {cfg.showPower && detail.power_zone_buckets && detail.power_zone_buckets.length > 0 && (
-                    <section className="vidrio relleno-tarjeta">
-                      <ZoneBars buckets={detail.power_zone_buckets} kind="power" title="Tiempo en zonas de potencia" />
-                    </section>
-                  )}
-                </div>
-              )}
-
-              {/* GRÁFICA DE SERIES + INTERVALOS DETECTADOS → pestaña «Zonas».
-                  La cinta de cumplimiento va DENTRO de la tarjeta de la gráfica
-                  —describe el mismo eje de tiempo—; el porqué del umbral de
-                  contenedor, en `.parejaSerie`. */}
-              {detail?.streams && (
-                <div className={cn(tabClass("zonas"), styles.consulta)}>
-                  <div className={styles.parejaSerie}>
-                    <StreamsChart
-                      streams={detail.streams}
-                      overlay={overlay.length > 0 ? overlay : undefined}
-                      discipline={cfg.discipline}
-                      markers={intervalMarkers.length > 0 ? intervalMarkers : undefined}
-                      pie={
-                        overlay.length > 0 ? (
-                          <ComplianceRibbon overlay={overlay} streams={detail.streams} discipline={cfg.discipline} />
-                        ) : undefined
-                      }
-                    />
-                    {autoIntervals.length > 0 && (
-                      <div className="mt-4">
-                        <AutoIntervalsList intervals={autoIntervals} discipline={cfg.discipline} />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </EntradaEscalonada>
-
-            {/* ACCIONES DE PANTALLA — últimas en el DOM: en el teléfono el
-                pulgar llega al final del documento; en escritorio la rejilla de
-                `.documento` las sube arriba a la derecha sin moverlas del DOM. */}
-            <div className={cn("mt-4 flex flex-wrap items-center gap-2 lg:mt-0", styles.acciones)}>
-              {intervalsUrl && (
-                <a
-                  href={intervalsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonClassName({ variant: "outline", size: "sm" })}
-                >
-                  Ver en intervals.icu
-                  <ExternalLink className="size-4" aria-hidden />
-                </a>
-              )}
-            </div>
-          </div>
-        </Page>
-      </Cielo>
+    <Pantalla>
+      <FichaDeLaActividad d={d} extra={extra} />
     </Pantalla>
   );
 }

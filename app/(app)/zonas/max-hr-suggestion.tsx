@@ -8,7 +8,8 @@ import {
 } from "@/lib/athlete/max-hr";
 import { estimarUmbralHr, normalizarSexo } from "@/lib/athlete/threshold-hr";
 
-import { MaxHrBanner } from "./max-hr-banner";
+import { MaxHrBanner, UmbralHrBanner } from "./max-hr-banner";
+import { queSugerir } from "./sugerencia-de-pulso";
 
 /**
  * Ofrece el pulso máximo calculado del histórico —y con él el de umbral.
@@ -18,7 +19,9 @@ import { MaxHrBanner } from "./max-hr-banner";
  * reservarle hueco a algo que casi nunca llega es una promesa falsa.
  *
  * CUÁNDO CALLA, que es casi siempre:
- *   - el atleta ya tiene los dos valores y el máximo no se ha movido
+ *   - el atleta ya tiene los dos valores y lo visto no SUPERA al máximo
+ *     guardado (`sugerencia-de-pulso.ts`: un máximo visto es un suelo, y
+ *     nunca se propone bajarlo)
  *   - no hay histórico suficiente (lo dice `/perfil`, no hace falta repetirlo)
  *   - la consulta falla (se calla; NUNCA finge «no tienes datos»)
  *
@@ -26,9 +29,6 @@ import { MaxHrBanner } from "./max-hr-banner";
  * haberlo puesto el entrenador tras ver entrenar al atleta, y una media de
  * población no tiene ningún derecho a machacarlo.
  */
-
-/** Sube el umbral de «se ha movido» para no dar la lata por 1-2 latidos. */
-const DIFERENCIA_MINIMA_LPM = 5;
 
 /** `athletes.gender`, tal cual: texto libre, lo interpreta quien lo usa. */
 function extraerSexo(athlete: Athlete): unknown {
@@ -75,19 +75,22 @@ export async function MaxHrSuggestion() {
   );
   if (!estimacion) return null;
 
-  // El umbral solo se propone si NO hay uno guardado — ver cabecera.
-  const proponerUmbral = umbralActual == null || umbralActual <= 0;
-  const umbral = proponerUmbral
-    ? estimarUmbralHr(estimacion.lpm, normalizarSexo(extraerSexo(athlete)))
-    : null;
-
-  const maxSeMueve =
-    maxHrActual == null ||
-    maxHrActual <= 0 ||
-    Math.abs(estimacion.lpm - maxHrActual) >= DIFERENCIA_MINIMA_LPM;
-
+  const sugerencia = queSugerir(estimacion.lpm, maxHrActual, umbralActual);
   // Si no hay nada que ofrecer, no se ocupa sitio.
-  if (!maxSeMueve && !proponerUmbral) return null;
+  if (sugerencia.que === "nada") return null;
+
+  const sexo = normalizarSexo(extraerSexo(athlete));
+
+  // El máximo guardado se queda (lo visto no lo supera) y solo falta el
+  // umbral: sale del máximo guardado, y el aviso no habla de bajar nada.
+  if (sugerencia.que === "solo-umbral") {
+    const umbral = estimarUmbralHr(sugerencia.maximoGuardado, sexo);
+    if (!umbral) return null;
+    return <UmbralHrBanner maxHrGuardado={sugerencia.maximoGuardado} umbral={umbral} />;
+  }
+
+  // El umbral solo se propone si NO hay uno guardado (ver cabecera).
+  const umbral = sugerencia.conUmbral ? estimarUmbralHr(sugerencia.maximo, sexo) : null;
 
   return (
     <MaxHrBanner

@@ -44,6 +44,10 @@ import styles from "./mapa-de-rutas.module.css";
  * Los datos llegan ya aligerados del servidor (`leerElMapaDeMisRutas`); las
  * cuentas son de `lib/rutas/mapa-de-trazas.ts`.
  *
+ * Con la base de iPhone de Ajustes (23-dic-2026): los chips van sueltos sobre
+ * el fondo y el mapa en su marco liso (radio de tarjeta, sin vidrio ni borde
+ * doble). El interior del mapa no cambia.
+ *
  * Solo lo ve el propio atleta: este mapa dice dónde vive.
  */
 
@@ -190,7 +194,7 @@ export function MapaDeMisEntrenos({
 
   if (!base.encuadre) return null;
   return (
-    <div className={`vidrio concentrica ${styles.tarjeta}`}>
+    <div className={styles.tarjeta}>
       <div className={styles.filtros}>
         {deportes.length > 1 && (
           <div role="group" aria-label="Deporte" className={styles.chips}>

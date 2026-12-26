@@ -1,19 +1,36 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 
-import { CampoDeBusqueda } from "@/components/ui/campo-de-busqueda";
+import k from "@/components/cuenta/ajustes.module.css";
+import {
+  CLASE_LISTA,
+  CLASE_PIE,
+  CLASE_ROTULO,
+  CLASE_SECCION,
+  GruposDeAjustes,
+  piezasDeFormulario as pf,
+} from "@/components/cuenta/lista-de-ajustes";
+import { Button } from "@/components/ui/button";
 import type { Exigencia } from "@/lib/rutas/exigencia";
 import type { DistanciaObjetivo } from "@/lib/rutas/distancia-sesion";
+import { cn } from "@/lib/utils";
 
 import { interpretarLaBusqueda } from "./acciones-busqueda";
 import { BuscadorRutas } from "./buscador-rutas";
 import { BuscadorTramos } from "./buscador-tramos";
+import e from "./donde-entrenar.module.css";
+import { FILA_QUIETA } from "./piezas";
 
 /**
  * «Al aire libre»: lo que se busca —la sesión de hoy o lo que el atleta
  * escriba— y, debajo, las dos respuestas: la ruta en bucle que mide la sesión
  * entera y los tramos donde caben las series.
+ *
+ * Con la base de iPhone (23-dic-2026) son listas agrupadas del kit de Ajustes:
+ * el buscador es un grupo (el rótulo fuera, el campo como fila con su «Buscar»
+ * de texto a la derecha y la ayuda de pie) y cada respuesta, una sección con
+ * sus grupos (`buscador-rutas.tsx`, `buscador-tramos.tsx`).
  */
 
 export type LoQueSeBusca = {
@@ -39,10 +56,9 @@ export function AlAireLibre({
   const [vuelta, setVuelta] = useState(0);
   const [pendiente, startTransition] = useTransition();
 
-  // El campo es controlado desde que vive en `<CampoDeBusqueda>` (pulido
-  // 9-nov, C-02): la cápsula común lo pide así, y el botón no se apaga por
-  // estar vacío (se comprueba al enviar), así que lo escrito antes de hidratar
-  // tampoco deja nada bloqueado.
+  // El campo es controlado y el botón no se apaga por estar vacío (se
+  // comprueba al enviar), así que lo escrito antes de hidratar tampoco deja
+  // nada bloqueado.
   const [texto, setTexto] = useState("");
 
   function enviar() {
@@ -68,32 +84,46 @@ export function AlAireLibre({
     });
   }
 
+  function alEnviar(evento: FormEvent) {
+    evento.preventDefault();
+    if (pendiente) return;
+    enviar();
+  }
+
   const tipo = busca?.deporte === "bici" ? "riding" : "running";
 
   return (
-    <div className="flex flex-col gap-8">
-      {/* Lo que se busca, en una tarjeta de vidrio sobre el cielo. El campo y
-          su «Buscar» van en UNA cápsula (`<CampoDeBusqueda>`, pulido 9-nov,
-          C-02): antes eran un `<Input>` de 48 y un oro de 44 sueltos, con radios
-          6 y 8. En píldora: con el relleno de 16 de la tarjeta, la forma
-          `interior` dejaba el «Buscar» en el radio mínimo (6). El ejemplo largo va en la ayuda, no en el placeholder, que
-          a 320 se cortaba. */}
-      <div className="vidrio relleno-tarjeta flex flex-col gap-2 sm:max-w-[var(--layout-measure-desc)]">
-        <label htmlFor="que-vas-a-hacer" className="text-[length:var(--fs-4-5)] font-extrabold text-[color:var(--color-fg)]">
-          ¿Qué vas a hacer?
-        </label>
-        <CampoDeBusqueda
-          valor={texto}
-          alCambiar={setTexto}
-          alBuscar={enviar}
-          etiqueta="¿Qué vas a hacer?"
-          placeholder="Ej.: 6x1000"
-          textoBoton="Buscar"
-          buscando={pendiente}
-          forma="pildora"
-          campo={{ id: "que-vas-a-hacer", name: "texto", autoComplete: "off", maxLength: 300 }}
-        />
-        <p className="text-sm text-[color:var(--color-fg-muted)]">
+    <GruposDeAjustes>
+      {/* Lo que se busca: el rótulo fuera (es la etiqueta del campo), el campo
+          como fila y «Buscar» a su derecha, de texto. El ejemplo largo va en
+          el pie, no en el placeholder, que a 320 se cortaba. */}
+      <section className={k.grupo} aria-labelledby="que-vas-a-hacer-rotulo">
+        <h2 id="que-vas-a-hacer-rotulo" className={CLASE_ROTULO}>
+          <label htmlFor="que-vas-a-hacer">¿Qué vas a hacer?</label>
+        </h2>
+        <form role="search" onSubmit={alEnviar} className={CLASE_LISTA}>
+          <div className={cn(FILA_QUIETA, e.filaDelCampo)}>
+            <input
+              id="que-vas-a-hacer"
+              name="texto"
+              type="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              autoCapitalize="none"
+              maxLength={300}
+              value={texto}
+              onChange={(evento) => setTexto(evento.target.value)}
+              placeholder="Ej.: 6x1000"
+              aria-describedby="que-vas-a-hacer-ayuda"
+              data-izquierda=""
+              className={cn(pf.campo, e.campoDeBusqueda)}
+            />
+            <Button type="submit" variant="ghost" size="sm" loading={pendiente} className={e.botonDeTexto}>
+              Buscar
+            </Button>
+          </div>
+        </form>
+        <p id="que-vas-a-hacer-ayuda" className={CLASE_PIE}>
           {busca
             ? busca.origen === "hoy"
               ? "Tu sesión de hoy"
@@ -105,15 +135,15 @@ export function AlAireLibre({
                 "Hoy no tienes carrera ni bici. Escribe lo que vas a hacer, por ejemplo «6x1000 en llano» o «60 km en bici»."}
         </p>
         {aviso && (
-          <p className="text-sm text-[color:var(--color-warning-text)]" role="status">
+          <p className={cn(CLASE_PIE, e.aviso)} role="status">
             {aviso}
           </p>
         )}
-      </div>
+      </section>
 
       {(busca?.objetivo || busca?.puerto?.nombre) && (
-        <section className="flex flex-col gap-4" aria-labelledby="la-ruta">
-          <h2 id="la-ruta" className="text-[length:var(--fs-5)] font-extrabold text-[color:var(--color-fg)]">
+        <section className="min-w-0" aria-labelledby="la-ruta">
+          <h2 id="la-ruta" className={CLASE_SECCION}>
             La ruta
           </h2>
           <BuscadorRutas
@@ -127,14 +157,13 @@ export function AlAireLibre({
       )}
 
       {busca?.exigencia && (
-        <section className="flex flex-col gap-4" aria-labelledby="los-tramos">
-          <h2 id="los-tramos" className="text-[length:var(--fs-5)] font-extrabold text-[color:var(--color-fg)]">
+        <section className="min-w-0" aria-labelledby="los-tramos">
+          <h2 id="los-tramos" className={CLASE_SECCION}>
             Tramos para las series
           </h2>
           <BuscadorTramos key={`tramos-${vuelta}`} exigencia={busca.exigencia} deporte={busca.deporte} />
         </section>
       )}
-
-    </div>
+    </GruposDeAjustes>
   );
 }

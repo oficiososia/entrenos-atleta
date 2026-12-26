@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Route } from "lucide-react";
+import { Flag, Route } from "lucide-react";
 
 import { sumarDias } from "@/lib/athlete/vista-del-calendario";
 import { requireAthlete } from "@/lib/auth";
@@ -12,14 +11,12 @@ import { DIAS_DE_PREVISION, dentroDeLaPrevision, enMadrid } from "@/lib/meteo/pr
 import { salidaPorDefecto } from "@/lib/meteo/salida-en-ruta";
 import { kmDe, NOMBRE_DEL_DEPORTE } from "@/lib/rutas/mis-rutas";
 import { leerRuta, leerVelocidadesHabituales } from "@/lib/rutas/rutas-queries";
-import { Cielo } from "@/components/layout/cielo";
-import { Page } from "@/components/layout/layouts";
-import { Pantalla, VOLVER } from "@/components/layout/transiciones";
-import { buttonClassName } from "@/components/ui/button-clases";
-import { Icon } from "@/components/ui/icon";
+import { FilaDeAjustes, GrupoDeAjustes } from "@/components/cuenta/lista-de-ajustes";
 import { DescargarGpx } from "@/components/rutas/descargar-gpx";
+import { RutaEsqueleto } from "@/components/rutas/esqueletos";
+import { CabeceraDeRuta, LienzoDeRutas } from "@/components/rutas/marco";
 import { RutaDelDia } from "@/components/rutas/ruta-del-dia";
-import styles from "@/components/rutas/mis-rutas.module.css";
+import { NotaDeRutas } from "@/components/rutas/seccion";
 
 export const metadata: Metadata = { title: "Mis rutas" };
 
@@ -32,6 +29,11 @@ export const metadata: Metadata = { title: "Mis rutas" };
  *
  * En la URL, el id de la ruta y el día (`?dia=`, de hoy a hoy+6; fuera, hoy);
  * nunca coordenadas.
+ *
+ * Con la base de iPhone de Ajustes (23-dic-2026): la cabecera de las
+ * subpantallas, con «‹ Mis rutas» y el nombre de la ruta de título
+ * (`CabeceraDeRuta`, dentro del `<Suspense>` porque el nombre llega con los
+ * datos), y sus acciones como filas de un grupo bajo el mapa.
  */
 export default async function RutaPage({
   params,
@@ -51,37 +53,21 @@ export default async function RutaPage({
   if (crudo !== undefined && crudo !== fecha) redirect(`/rutas/${id}`);
 
   return (
-    <Pantalla>
-      <Cielo>
-        <Page>
-          <Suspense fallback={<Esperando />}>
-            <LaRuta id={id} fecha={fecha} hoy={hoy} ahoraMs={ahora.getTime()} />
-          </Suspense>
-        </Page>
-      </Cielo>
-    </Pantalla>
+    <LienzoDeRutas>
+      <Suspense fallback={<Esperando />}>
+        <LaRuta id={id} fecha={fecha} hoy={hoy} ahoraMs={ahora.getTime()} />
+      </Suspense>
+    </LienzoDeRutas>
   );
 }
 
-function Volver() {
-  return (
-    <Link href="/rutas" transitionTypes={VOLVER} className={`pulsable ${styles.volver}`}>
-      <Icon name="atras" className="size-5" aria-hidden />
-      Mis rutas
-    </Link>
-  );
-}
-
+/** La cabecera sin el nombre (su hueco, en hueso) y la silueta de la ruta: lo mismo que pinta `loading.tsx`. */
 function Esperando() {
   return (
-    <div className={styles.columna}>
-      <header className={`cabecera-marca ${styles.cabecera}`}>
-        <Volver />
-        <div className="esqueleto h-10 w-3/4 rounded-[var(--radio-pequeno)]" aria-hidden />
-      </header>
-      <div className="esqueleto h-40 rounded-[var(--radio-tarjeta)]" aria-hidden />
-      <div className="esqueleto h-96 rounded-[var(--radio-tarjeta)]" aria-hidden />
-    </div>
+    <>
+      <CabeceraDeRuta titulo={null} />
+      <RutaEsqueleto />
+    </>
   );
 }
 
@@ -90,14 +76,12 @@ async function LaRuta({ id, fecha, hoy, ahoraMs }: { id: string; fecha: string; 
   if (lectura.estado === "ok" && !lectura.datos) notFound();
   if (lectura.estado !== "ok") {
     return (
-      <div className={styles.columna}>
-        <header className={`cabecera-marca ${styles.cabecera}`}>
-          <Volver />
-        </header>
-        <p className={`vidrio ${styles.aviso}`}>
-          {lectura.estado === "sin-tabla" ? "Aún no se pueden guardar rutas." : "No se ha podido leer la ruta."}
-        </p>
-      </div>
+      <>
+        <CabeceraDeRuta titulo="Ruta" />
+        <NotaDeRutas>
+          {lectura.estado === "sin-tabla" ? "Aún no se pueden guardar rutas." : "No se ha podido leer la ruta. Recarga la página."}
+        </NotaDeRutas>
+      </>
     );
   }
   const ruta = lectura.datos!;
@@ -109,25 +93,17 @@ async function LaRuta({ id, fecha, hoy, ahoraMs }: { id: string; fecha: string; 
   });
 
   return (
-    <div className={styles.columna}>
-      <header className={`cabecera-marca ${styles.cabecera}`}>
-        <Volver />
-        <h1 className={styles.titularRuta}>{ruta.nombre}</h1>
-        <p className={styles.meta}>
-          {NOMBRE_DEL_DEPORTE[ruta.deporte]} · {kmDe(ruta.largoM)}
-          {ruta.subidaM > 0 ? ` · ${ruta.subidaM} m+` : ""}
-          {ruta.enLineaRecta ? " · en línea recta" : ""}
-        </p>
-      </header>
-      <div className={styles.acciones}>
-        <DescargarGpx nombre={ruta.nombre} puntos={ruta.puntos} size="sm" />
-        {!ruta.enLineaRecta && (
-          <Link href={`/rutas/trazar?ruta=${ruta.id}`} className={buttonClassName({ variant: "outline", size: "sm" })}>
-            <Route className="size-4" aria-hidden />
-            Trazar de nuevo
-          </Link>
-        )}
-      </div>
+    <>
+      <CabeceraDeRuta
+        titulo={ruta.nombre}
+        descripcion={
+          <>
+            {NOMBRE_DEL_DEPORTE[ruta.deporte]} · {kmDe(ruta.largoM)}
+            {ruta.subidaM > 0 ? ` · ${ruta.subidaM} m+` : ""}
+            {ruta.enLineaRecta ? " · en línea recta" : ""}
+          </>
+        }
+      />
       <RutaDelDia
         ruta={ruta}
         fecha={fecha}
@@ -137,7 +113,18 @@ async function LaRuta({ id, fecha, hoy, ahoraMs }: { id: string; fecha: string; 
         prevision={prevision.ok ? prevision.prevision : null}
         ahoraMs={ahoraMs}
         atribucion={ATRIBUCION_OPEN_METEO_ENLACE}
+        acciones={
+          <GrupoDeAjustes id="ruta-acciones">
+            <DescargarGpx nombre={ruta.nombre} puntos={ruta.puntos} variante="fila" />
+            {!ruta.enLineaRecta && (
+              <>
+                <FilaDeAjustes href={`/rutas/trazar?ruta=${ruta.id}`} icono={Route} color="laton" titulo="Trazar de nuevo" />
+                <FilaDeAjustes href={`/rutas/segmentos/nuevo?ruta=${ruta.id}`} icono={Flag} color="azul" titulo="Crear segmento" />
+              </>
+            )}
+          </GrupoDeAjustes>
+        }
       />
-    </div>
+    </>
   );
 }

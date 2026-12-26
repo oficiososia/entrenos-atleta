@@ -2,14 +2,18 @@
 
 import { useRouter } from "next/navigation";
 
+import s from "@/components/cuenta/ajustes.module.css";
 import { Icon } from "@/components/ui/icon";
+import { cn } from "@/lib/utils";
 
 /**
  * «‹ Volver» de la ayuda del reloj. Aquí SÍ es «atrás» y no un enlace fijo
  * (como «‹ Ajustes», `components/layout/volver-a-ajustes.tsx`): se llega desde
  * la hoja de una sesión, en «Hoy» o en el día, y la vuelta es a esa sesión.
  * La etiqueta no promete un sitio. Abierta sin historial (un enlace suelto),
- * a «Hoy». Misma forma que «‹ Ajustes», en el móvil.
+ * a «Hoy». Misma forma que «‹ Ajustes», en el móvil: va en la barra de arriba
+ * (`<CabeceraDeAjustes vuelta>`), en la tinta del acento y con diana de 44
+ * (la clase `atras` del kit, la misma de `VolverAAjustes`).
  */
 export function VolverALaSesion() {
   const router = useRouter();
@@ -17,9 +21,9 @@ export function VolverALaSesion() {
     <button
       type="button"
       onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
-      className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 cursor-pointer items-center gap-0.5 self-start rounded-[var(--radio-pildora)] pr-3 pl-1 text-[length:var(--fs-4)] font-medium text-[color:var(--cielo-tx)] pulsable lg:hidden"
+      className={cn(s.atras, "pulsable cursor-pointer lg:hidden")}
     >
-      <Icon name="atras" className="size-5" aria-hidden />
+      <Icon name="atras" aria-hidden />
       Volver
     </button>
   );

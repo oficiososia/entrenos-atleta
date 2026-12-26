@@ -424,6 +424,16 @@ export async function ultimaActividadPorAtleta(
   return out;
 }
 
+/** La fila de una actividad que ya se ha leído por su clave (`dueno.ts`): de quién es, cuándo fue y con qué sesión casó. */
+export interface FilaConocida {
+  athlete_id: string;
+  start_date_local: string;
+  /** Solo en `trainingpeaks_activities`. */
+  workout_day?: string | null;
+  /** Solo en `intervals_activities`: la sesión del plan con la que casó. */
+  matched_assignment_id?: string | null;
+}
+
 /**
  * UNA actividad por su id canónico (el de intervals.icu que empieza por `i`, o
  * el de TrainingPeaks `tp-…`), con lo que aporte su gemela de la otra fuente.
@@ -432,28 +442,35 @@ export async function ultimaActividadPorAtleta(
  * Si se pide por el id de TrainingPeaks de una fila que tiene gemela de
  * intervals.icu, devuelve la actividad con el id CANÓNICO (el de
  * intervals.icu): quien pinta puede redirigir.
+ *
+ * `conocida`: esa misma fila si quien llama ya la leyó (la ficha mira antes de
+ * quién es). Ahorra el paso 1 y nada más: el resultado es el mismo.
  */
 export async function leerActividad(
   supabase: ClienteActividades,
   id: string,
-  opciones: { completa?: boolean; detalle?: readonly CampoDetalle[] } = {},
+  opciones: { completa?: boolean; detalle?: readonly CampoDetalle[]; conocida?: FilaConocida } = {},
 ): Promise<{ ok: true; actividad: Actividad | null } | { ok: false; error: string }> {
   const deIntervals = esIdIntervals(id);
   const deTp = esIdTp(id);
   if (!deIntervals && !deTp) return { ok: true, actividad: null };
 
-  // 1. La fila pedida, para saber de quién es y cuándo empezó.
-  const tabla = deTp ? "trainingpeaks_activities" : "intervals_activities";
-  const { data, error } = await supabase
-    .from(tabla)
-    .select(deTp ? "athlete_id, start_date_local, workout_day" : "athlete_id, start_date_local")
-    .eq("id", id)
-    .maybeSingle();
-  if (error) {
-    console.error("[actividades.leerActividad]", error);
-    return { ok: false, error: error.message };
+  // 1. La fila pedida, para saber de quién es y cuándo empezó (si no la traen ya leída).
+  let fila = opciones.conocida;
+  if (!fila) {
+    const tabla = deTp ? "trainingpeaks_activities" : "intervals_activities";
+    const { data, error } = await supabase
+      .from(tabla)
+      .select(deTp ? "athlete_id, start_date_local, workout_day" : "athlete_id, start_date_local")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) {
+      console.error("[actividades.leerActividad]", error);
+      return { ok: false, error: error.message };
+    }
+    if (!data) return { ok: true, actividad: null };
+    fila = data as unknown as FilaConocida;
   }
-  if (!data) return { ok: true, actividad: null };
 
   // 2. Las dos tablas alrededor: ahí están sus gemelas, si las tiene. Una
   //    sesión de TrainingPeaks no tiene hora (es la medianoche de su día) y su
@@ -462,7 +479,6 @@ export async function leerActividad(
   //    se vería su gemela de TrainingPeaks, y con solo una parte del día el
   //    reparto entre dos sesiones del mismo día podría salir distinto al de la
   //    lista (la pareja de cada una se decide mirando TODAS las del día).
-  const fila = data as unknown as { athlete_id: string; start_date_local: string; workout_day?: string };
   const dia = deTp ? (fila.workout_day ?? fila.start_date_local).slice(0, 10) : new Date(fila.start_date_local).toISOString().slice(0, 10);
   const inicioDia = Date.parse(`${dia}T00:00:00.000Z`);
   const finDia = Date.parse(`${dia}T23:59:59.999Z`);

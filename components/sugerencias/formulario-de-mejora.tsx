@@ -6,14 +6,25 @@
  * que llega rellena si se viene de una (`desde`, p. ej. desde la pantalla de
  * error). Al enviar, «¡Gracias! Le llega al equipo» y se vacía para otra.
  * Valida el servidor (`app/(app)/ajustes/mejora/actions.ts`).
+ *
+ * Con la base de iPhone (23-dic-2026), como los demás formularios de Ajustes
+ * (`components/cuenta/lista-de-ajustes.tsx`, `piezasDeFormulario`):
+ *  · «Qué es»: el segmentado compartido, suelto bajo su rótulo.
+ *  · una tarjeta con el texto en una fila de bloque (la etiqueta arriba, el
+ *    área sin caja y, debajo, el error del campo y el contador) y «En qué
+ *    pantalla» como fila con el desplegable a la derecha, sin caja.
+ *  · «Enviar», el botón principal compartido a todo el ancho al pie, con la
+ *    línea de lo que ha pasado (enviado o el error) debajo; y, para cuando el
+ *    teclado lo tapa, el mismo envío arriba a la derecha de la barra.
  */
 import { useActionState, useState } from "react";
-import { CircleCheck } from "lucide-react";
 
 import { mandarMejoraAction, type EstadoDeLaMejora } from "@/app/(app)/ajustes/mejora/actions";
+import { GuardarEnLaBarra } from "@/components/cuenta/accion-de-barra";
+import k from "@/components/cuenta/ajustes.module.css";
+import v from "@/components/cuenta/subpantallas.module.css";
+import { CLASE_ROTULO, GrupoDeAjustes, piezasDeFila as f, piezasDeFormulario as pf } from "@/components/cuenta/lista-de-ajustes";
 import { Button } from "@/components/ui/button";
-import { Campo, etiquetaClassName, textareaClassName } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 import {
   MAX_TEXTO,
@@ -24,6 +35,8 @@ import {
   type TipoDeSugerencia,
 } from "@/lib/sugerencias/sugerencias";
 import { cn } from "@/lib/utils";
+
+const ID_FORM = "mejora-form";
 
 export function FormularioDeMejora({
   tipoInicial,
@@ -53,84 +66,88 @@ export function FormularioDeMejora({
   const errorGeneral = estado && !estado.ok && estado.campo !== "texto" ? estado.error : undefined;
 
   return (
-    <form action={accion} className="flex flex-col gap-5">
+    <form id={ID_FORM} action={accion}>
       <input type="hidden" name="tipo" value={tipo} />
       {desde ? <input type="hidden" name="desde" value={desde} /> : null}
 
-      <div className="flex flex-col gap-1.5">
-        <span className={etiquetaClassName} id="mejora-tipo">
+      <section aria-labelledby="mejora-tipo" className="min-w-0">
+        <h2 className={CLASE_ROTULO} id="mejora-tipo">
           Qué es
-        </span>
-        {/* Dentro de una tarjeta blanca el carril de vidrio no se veía (pulido
-            9-nov, C-30): aquí va en `surface-2` con su filete. */}
-        <SelectorSegmentado
-          opciones={TIPOS_DE_SUGERENCIA}
-          valor={tipo}
-          onCambio={setTipo}
-          etiqueta="Qué es"
-          className="border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] backdrop-blur-none"
-        />
+        </h2>
+        <SelectorSegmentado opciones={TIPOS_DE_SUGERENCIA} valor={tipo} onCambio={setTipo} etiqueta="Qué es" />
+      </section>
+
+      <GrupoDeAjustes id="mejora-detalle">
+        <div className={pf.bloque}>
+          <label id="mejora-texto" htmlFor="mejora-texto-campo" className={pf.etiqueta}>
+            {tipo === "fallo" ? "Qué ha pasado" : "Qué se te ocurre"}
+          </label>
+          <textarea
+            id="mejora-texto-campo"
+            name="texto"
+            required
+            maxLength={MAX_TEXTO}
+            rows={5}
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder={tipo === "fallo" ? "Toqué… y pasó…" : "Estaría bien que…"}
+            enterKeyHint="enter"
+            aria-invalid={errorTexto ? true : undefined}
+            aria-describedby={errorTexto ? "mejora-texto-error mejora-contador" : "mejora-contador"}
+            className={pf.area}
+          />
+          <div className={v.bajoElArea}>
+            {errorTexto ? (
+              <span id="mejora-texto-error" role="alert" className={v.errorDeCampo}>
+                {errorTexto}
+              </span>
+            ) : null}
+            <span id="mejora-contador" className={v.contador} data-lleno={largo >= MAX_TEXTO ? "" : undefined}>
+              {largo}/{MAX_TEXTO}
+            </span>
+          </div>
+        </div>
+
+        <div className={cn(k.fila, v.conSelector)}>
+          <label id="mejora-pantalla" htmlFor="mejora-pantalla-campo" className={cn(f.titulo, "flex-none py-[11px] pr-3 whitespace-nowrap")}>
+            En qué pantalla
+          </label>
+          <span className={v.cajaDeSelector}>
+            <select id="mejora-pantalla-campo" name="pantalla" defaultValue={pantallaInicial ?? PANTALLA_GENERAL} className={v.selectorDeFila}>
+              <option value={PANTALLA_GENERAL}>En general</option>
+              {PANTALLAS.map((p) => (
+                <option key={p.etiqueta} value={p.etiqueta}>
+                  {p.etiqueta}
+                </option>
+              ))}
+            </select>
+            <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M7 9.5l5-5 5 5M7 14.5l5 5 5-5" />
+            </svg>
+          </span>
+        </div>
+      </GrupoDeAjustes>
+
+      <div className={pf.acciones}>
+        <Button type="submit" variant="oro" size="lg" disabled={largo === 0 || pendiente} loading={pendiente}>
+          {pendiente ? "Enviando…" : "Enviar"}
+        </Button>
+        {errorGeneral ? (
+          <p role="alert" className={pf.estado} data-tono="error">
+            {errorGeneral}
+          </p>
+        ) : estado?.ok ? (
+          <p role="status" key={estado.enviadaEn} className={pf.estado} data-tono="hecho">
+            ¡Gracias! Le llega al equipo.
+          </p>
+        ) : (
+          <p className={pf.estado} />
+        )}
       </div>
 
-      <Campo id="mejora-texto" etiqueta={tipo === "fallo" ? "Qué ha pasado" : "Qué se te ocurre"} error={errorTexto}>
-        <textarea
-          name="texto"
-          required
-          maxLength={MAX_TEXTO}
-          rows={5}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder={tipo === "fallo" ? "Toqué… y pasó…" : "Estaría bien que…"}
-          className={textareaClassName}
-        />
-      </Campo>
-      <p
-        aria-live="polite"
-        className={cn(
-          "-mt-3.5 self-end text-[length:var(--fs-2)] tabular-nums",
-          largo >= MAX_TEXTO ? "text-[color:var(--color-danger-text)]" : "text-[color:var(--color-fg-muted)]",
-        )}
-      >
-        {largo}/{MAX_TEXTO}
-      </p>
-
-      <Campo id="mejora-pantalla" etiqueta="En qué pantalla">
-        <Select name="pantalla" defaultValue={pantallaInicial ?? PANTALLA_GENERAL}>
-          <option value={PANTALLA_GENERAL}>En general</option>
-          {PANTALLAS.map((p) => (
-            <option key={p.etiqueta} value={p.etiqueta}>
-              {p.etiqueta}
-            </option>
-          ))}
-        </Select>
-      </Campo>
-
-      {errorGeneral ? (
-        <p role="alert" className="text-[length:var(--fs-4)] text-[color:var(--color-danger-text)]">
-          {errorGeneral}
-        </p>
-      ) : null}
-      {estado?.ok ? (
-        <p
-          role="status"
-          key={estado.enviadaEn}
-          className="flex items-center gap-2 text-[length:var(--fs-4)] font-semibold text-[color:var(--color-success-text)]"
-        >
-          <CircleCheck className="size-5 shrink-0" aria-hidden />
-          ¡Gracias! Le llega al equipo.
-        </p>
-      ) : null}
-
-      <Button
-        type="submit"
-        variant="oro"
-        size="lg"
-        disabled={largo === 0 || pendiente}
-        loading={pendiente}
-        className="w-full sm:w-auto sm:self-start"
-      >
+      <GuardarEnLaBarra form={ID_FORM} guardando={pendiente} desactivado={largo === 0} ocupado="Enviando…">
         Enviar
-      </Button>
+      </GuardarEnLaBarra>
     </form>
   );
 }

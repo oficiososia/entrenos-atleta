@@ -2,18 +2,34 @@
 
 /**
  * Un consentimiento en Ajustes › Privacidad: su estado con fecha, lo que pasa
- * si lo retira (una línea), el texto entero plegado y el botón para darlo o
+ * si lo retira (una línea), el texto entero plegado y la acción para darlo o
  * retirarlo. Retirar el de salud pide confirmación en la misma tarjeta (es el
  * que más cambia); el de la IA se retira de un toque, igual de fácil que se da
  * (art. 7.3). Los términos no se retiran aquí: se enlaza «Borrar mi cuenta».
+ *
+ * Con la base de iPhone (23-dic-2026) es UN GRUPO de filas
+ * (`components/cuenta/lista-de-ajustes.tsx`), con el nombre del permiso como
+ * rótulo fuera:
+ *  · el estado: «Dado el 2 de diciembre de 2026» y, a la derecha, «Sí» o «No»;
+ *  · «Leer el texto», que se despliega ahí mismo (un `<details>`);
+ *  · la acción: «Retirar» en el token de peligro, o «Dar el permiso» /
+ *    «Permitir» / «Aceptar» en la tinta del acento. Al retirar el de salud,
+ *    en su sitio salen la pregunta, «Sí, retirar» y «Cancelar».
+ * El pie dice qué pasa si lo retira y, tras tocar, lo que ha pasado (guardado
+ * o el error), además del aviso flotante de siempre. Los enlaces a los textos
+ * legales, que iban en la tarjeta de los términos, están en el grupo «Textos»
+ * de la página.
  */
-import Link from "next/link";
 import { useState, useTransition } from "react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { cambiarConsentimientoAction } from "@/app/(app)/ajustes/privacidad/actions";
-import { Button } from "@/components/ui/button";
+import k from "@/components/cuenta/ajustes.module.css";
+import v from "@/components/cuenta/subpantallas.module.css";
+import { CLASE_FILA, ContenidoDeFila, GrupoDeAjustes, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
 import { NOMBRE_CONSENTIMIENTO, SI_LO_RETIRAS, type TipoDeConsentimiento } from "@/lib/consentimientos/textos";
+import { cn } from "@/lib/utils";
 
 const FECHA = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
 
@@ -44,87 +60,105 @@ export function FilaDeConsentimiento({
   necesitaSalud?: boolean;
 }) {
   const [confirmando, setConfirmando] = useState(false);
+  const [vuelve, setVuelve] = useState(false);
   const [guardando, empezar] = useTransition();
+  const [resultado, setResultado] = useState<{ tono: "hecho" | "error"; texto: string } | null>(null);
   const dado = estado.otorgado === true;
 
   function cambiar(otorgado: "si" | "no") {
+    setResultado(null);
     empezar(async () => {
       const r = await cambiarConsentimientoAction(tipo, otorgado);
       setConfirmando(false);
-      if (r.ok) toast.success(otorgado === "si" ? "Permiso dado" : "Permiso retirado", { description: "Puedes cambiarlo cuando quieras." });
-      else toast.error(r.error);
+      if (r.ok) {
+        toast.success(otorgado === "si" ? "Permiso dado" : "Permiso retirado", { description: "Puedes cambiarlo cuando quieras." });
+        setResultado({ tono: "hecho", texto: otorgado === "si" ? "Guardado: permiso dado." : "Guardado: permiso retirado." });
+      } else {
+        toast.error(r.error);
+        setResultado({ tono: "error", texto: r.error });
+      }
     });
   }
 
+  const giro = guardando ? <Loader2 className={cn(v.giro, "animate-spin")} aria-hidden /> : null;
+  const CLASE_ACCION = cn(CLASE_FILA, v.accion, "cursor-pointer");
+  const CLASE_PELIGRO = cn(CLASE_FILA, f.peligro, v.peligroQuieto, "cursor-pointer");
+
   return (
-    <section className="vidrio flex flex-col gap-3 p-4" aria-labelledby={`consentimiento-${tipo}`}>
-      <div className="flex flex-col gap-0.5">
-        <h2 id={`consentimiento-${tipo}`} className="text-[length:var(--fs-5)] font-bold text-[color:var(--color-fg)]">
-          {NOMBRE_CONSENTIMIENTO[tipo]}
-        </h2>
-        <p
-          className={
-            dado
-              ? "text-[length:var(--fs-4)] font-semibold text-[color:var(--color-success-text)]"
-              : "text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg-muted)]"
-          }
-        >
-          {lineaDeEstado(tipo, estado)}
-        </p>
-        <p className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
+    <GrupoDeAjustes
+      id={`consentimiento-${tipo}`}
+      titulo={NOMBRE_CONSENTIMIENTO[tipo]}
+      pie={
+        <>
           {necesitaSalud ? "Solo tiene efecto si das también el de datos de salud." : SI_LO_RETIRAS[tipo]}
-        </p>
+          {resultado ? (
+            <span role={resultado.tono === "error" ? "alert" : "status"} className={v.estadoDelPie} data-tono={resultado.tono}>
+              {resultado.texto}
+            </span>
+          ) : null}
+        </>
+      }
+    >
+      <div className={k.fila}>
+        <ContenidoDeFila
+          titulo={lineaDeEstado(tipo, estado)}
+          chevron={false}
+          derecha={<span className={cn(f.valor, dado && v.si)}>{dado ? "Sí" : "No"}</span>}
+        />
       </div>
 
-      <details className="group">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-[length:var(--fs-4)] font-semibold underline underline-offset-4 pulsable">
-          Leer el texto
+      <details className={v.desplegable}>
+        <summary className={CLASE_FILA}>
+          <ContenidoDeFila titulo="Leer el texto" />
         </summary>
-        <p className="mt-1 text-[length:var(--fs-4)] leading-snug text-[color:var(--color-fg-muted)] [overflow-wrap:anywhere]">{texto}</p>
+        <p className={v.cuerpo} data-tono="apagado">
+          {texto}
+        </p>
       </details>
 
       {tipo === "terminos" ? (
-        <div className="flex flex-wrap gap-x-4">
-          <Link href="/terminos" className="inline-flex min-h-11 items-center text-[length:var(--fs-4)] font-semibold underline underline-offset-4 pulsable">
-            Términos de uso
-          </Link>
-          <Link href="/privacidad" className="inline-flex min-h-11 items-center text-[length:var(--fs-4)] font-semibold underline underline-offset-4 pulsable">
-            Política de privacidad
-          </Link>
-          {!dado ? (
-            <Button variant="oro" size="sm" onClick={() => cambiar("si")} loading={guardando} disabled={guardando}>
-              Aceptar
-            </Button>
-          ) : null}
-        </div>
+        !dado ? (
+          <button type="button" className={CLASE_ACCION} onClick={() => cambiar("si")} disabled={guardando} aria-busy={guardando || undefined}>
+            <ContenidoDeFila titulo="Aceptar" chevron={false} derecha={giro} />
+          </button>
+        ) : null
       ) : confirmando ? (
-        <div className="flex flex-col gap-2" role="group" aria-label="Confirmar la retirada">
-          <p className="text-[length:var(--fs-4)] font-semibold text-[color:var(--color-fg)]">¿Retirar el permiso de salud?</p>
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" size="sm" onClick={() => setConfirmando(false)} disabled={guardando}>
-              Cancelar
-            </Button>
-            <Button variant="danger" size="sm" onClick={() => cambiar("no")} loading={guardando} disabled={guardando}>
-              Sí, retirar
-            </Button>
-          </div>
+        <div className={v.subfilas} role="group" aria-label="Confirmar la retirada">
+          <p className={v.nota}>¿Retirar el permiso de salud?</p>
+          <button type="button" className={CLASE_PELIGRO} onClick={() => cambiar("no")} disabled={guardando} aria-busy={guardando || undefined}>
+            <ContenidoDeFila titulo="Sí, retirar" chevron={false} derecha={giro} />
+          </button>
+          <button
+            type="button"
+            className={CLASE_ACCION}
+            // El botón «Retirar» que tenía el foco se va al abrir esto: el foco
+            // pasa a «Cancelar», y al cancelar vuelve a «Retirar».
+            autoFocus
+            onClick={() => {
+              setConfirmando(false);
+              setVuelve(true);
+            }}
+            disabled={guardando}
+          >
+            <ContenidoDeFila titulo="Cancelar" chevron={false} />
+          </button>
         </div>
       ) : dado ? (
-        <Button
-          variant="outline"
-          size="sm"
-          className="self-start"
+        <button
+          type="button"
+          className={CLASE_PELIGRO}
+          autoFocus={vuelve}
           onClick={() => (tipo === "salud" ? setConfirmando(true) : cambiar("no"))}
-          loading={guardando}
           disabled={guardando}
+          aria-busy={guardando || undefined}
         >
-          Retirar
-        </Button>
+          <ContenidoDeFila titulo="Retirar" chevron={false} derecha={giro} />
+        </button>
       ) : (
-        <Button variant="oro" size="sm" className="self-start" onClick={() => cambiar("si")} loading={guardando} disabled={guardando}>
-          {tipo === "ia_salud" ? "Permitir" : "Dar el permiso"}
-        </Button>
+        <button type="button" className={CLASE_ACCION} onClick={() => cambiar("si")} disabled={guardando} aria-busy={guardando || undefined}>
+          <ContenidoDeFila titulo={tipo === "ia_salud" ? "Permitir" : "Dar el permiso"} chevron={false} derecha={giro} />
+        </button>
       )}
-    </section>
+    </GrupoDeAjustes>
   );
 }

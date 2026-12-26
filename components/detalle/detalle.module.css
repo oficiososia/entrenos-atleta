@@ -27,7 +27,22 @@
 .lienzo {
   --curva: var(--ease-ios, cubic-bezier(0.32, 0.72, 0, 1));
   --margen: 16px;
-  --vidrio-de-barra: color-mix(in srgb, var(--color-bg) 78%, transparent);
+  /*
+   * El fondo de las dos barras pegadas: la de arriba al plegarse el titular y
+   * la de acción. Es OPACO, el color del lienzo: nada de lo que pasa por
+   * detrás se puede leer, en claro, en oscuro y en cualquier navegador.
+   *
+   * Fue vidrio y dejó de serlo midiendo (26-dic-2026). El estilo de la marca
+   * apaga `--vidrio-desenfoque` (sus tarjetas son opacas, marcas/index.ts), y
+   * con él apagado la barra era un 78 % de fondo sin desenfocar: se leía
+   * entero lo de detrás. Con desenfoque propio tampoco bastó: Chromium, a
+   * densidad 2, deja pasar las letras a través de `blur(20px)` en una barra
+   * de 44 px. La misma barra con el titular detrás y sin él: 1,27:1 con el
+   * tinte al 82 %, 1,08:1 al 94 % (el «3 actividades» aún se adivinaba), y
+   * 1:1 solo cuando es opaca. Alargar la capa y recortarla con máscara no
+   * cambia nada. El desenfoque sigue en hojas y menús (components/ui).
+   */
+  --fondo-de-barra: var(--color-bg);
 }
 
 .lienzo.lienzo {
@@ -118,9 +133,7 @@
   position: absolute;
   inset: calc(var(--safe-top) * -1) 0 0;
   z-index: -1;
-  background: var(--vidrio-de-barra);
-  -webkit-backdrop-filter: var(--vidrio-desenfoque);
-  backdrop-filter: var(--vidrio-desenfoque);
+  background: var(--fondo-de-barra);
   border-bottom: 0.5px solid var(--color-border);
   opacity: 0;
   transition: opacity 0.25s var(--curva);
@@ -252,18 +265,6 @@
 
   .navTitulo {
     transform: none;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .lienzo {
-    --vidrio-de-barra: var(--color-bg);
-  }
-
-  .nav::before,
-  .barra {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 }
 
@@ -497,9 +498,7 @@
   z-index: 18;
   margin-top: auto;
   padding: 10px var(--margen) max(10px, var(--safe-bottom));
-  background: var(--vidrio-de-barra);
-  -webkit-backdrop-filter: var(--vidrio-desenfoque);
-  backdrop-filter: var(--vidrio-desenfoque);
+  background: var(--fondo-de-barra);
   border-top: 0.5px solid var(--color-border);
 }
 
@@ -509,20 +508,12 @@
   gap: 8px;
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .lienzo {
-    --vidrio-de-barra: var(--color-bg);
-  }
-}
-
 /* En escritorio no hay pulgar que alcanzar: la acción va al pie, sin pegarse. */
 @media (min-width: 1024px) {
   .barra {
     position: static;
     padding: 0 var(--margen) 32px;
     background: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
     border-top: 0;
   }
 

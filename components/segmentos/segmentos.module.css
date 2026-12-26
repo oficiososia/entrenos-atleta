@@ -1,11 +1,11 @@
 /*
- * «MIS SEGMENTOS» (`/rutas/segmentos`, su ficha y «Crear segmento»): la forma
- * de sus piezas. El material es el global (UN concepto, UN sitio): `.vidrio` +
- * `.concentrica` en las tarjetas, `.rotulo` en sus títulos, `<Casilla>` en los
- * chips, `<Button>` e `inputClassName` en los controles. La cabecera de
- * pantalla, la columna y el aviso son los de «Mis rutas»
- * (`components/rutas/mis-rutas.module.css`). Aquí: las tablas densas, el
- * perfil con sus tiradores y las cajas de los mapas.
+ * LO QUE QUEDA AQUÍ (25-dic-2026): las tablas densas de «Segmentos» y
+ * «Subidas» en el detalle de una ACTIVIDAD (`segmentos-de-la-actividad.tsx`,
+ * `filas-plegadas.tsx`) y el perfil de un segmento (`PerfilDelSegmento`, que
+ * también pintan «Dónde hacerlo» y «Trazar un recorrido»).
+ *
+ * Las tres pantallas de un segmento (crearlo, su ficha y comparar dos pasos)
+ * tienen su hoja: `segmentos-ajustes.module.css`.
  *
  * Sin `tabular-nums` (regla de «El tiempo», ENCARGO-6).
  */
@@ -52,41 +52,6 @@
   padding-right: 14px;
 }
 
-/* Una cabecera que ordena: el botón llena la celda (diana de 44 de alto). */
-.thBoton {
-  padding: 0;
-}
-
-.ordenar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-  width: 100%;
-  min-height: var(--touch);
-  padding: 0 8px;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-.th:first-child .ordenar {
-  justify-content: flex-start;
-  padding-left: 14px;
-}
-
-.th:last-child .ordenar {
-  padding-right: 14px;
-}
-
-.ordenar[aria-pressed="true"] {
-  color: var(--color-fg);
-}
-
 .td {
   padding: 0 8px;
   height: var(--touch);
@@ -118,22 +83,6 @@
 }
 
 .fila:has(.enlaceDeFila:hover) {
-  background: var(--color-surface-2);
-}
-
-/* La primera columna, fija al desplazar de lado (el patrón de las vueltas de una actividad). */
-.fija {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--vidrio-solido);
-}
-
-.th.fija {
-  background: var(--color-surface-2);
-}
-
-.fila:has(.enlaceDeFila:hover) .fija {
   background: var(--color-surface-2);
 }
 
@@ -171,12 +120,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Un segmento archivado: ya no se mide. */
-.archivado {
-  font-weight: 500;
-  color: var(--color-fg-muted);
-}
-
 .nombre svg {
   flex: none;
   color: var(--color-fg-muted);
@@ -185,12 +128,6 @@
 .medidas {
   display: block;
   margin-top: 2px;
-  font-size: var(--fs-2);
-  color: var(--color-fg-muted);
-}
-
-.fechaDebajo {
-  display: block;
   font-size: var(--fs-2);
   color: var(--color-fg-muted);
 }
@@ -213,99 +150,7 @@
   }
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-/* Los chips de año, dentro de la tarjeta de la tabla (que no tiene relleno). */
-.tarjetaTabla .chips {
-  padding: 0 14px 12px;
-}
-
-/* ───────────────────────────── La ficha */
-
-.cabeceraFicha {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.cabeceraFicha > :first-child {
-  min-width: 0;
-}
-
-/* El ⋯ va sobre el cielo. */
-.menu {
-  flex: none;
-  margin-top: 28px;
-}
-
-.rejillaFicha {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-
-.rejillaFicha > * {
-  min-width: 0;
-}
-
-@media (min-width: 1280px) {
-  .rejillaFicha {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-  }
-}
-
-.columna {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
-.tarjetaMapa {
-  --relleno: 8px;
-  min-width: 0;
-}
-
-.lienzo {
-  position: relative;
-  isolation: isolate;
-  height: 240px;
-  overflow: hidden;
-  border-radius: var(--radio-interior);
-  background: var(--color-surface-2);
-}
-
-@media (min-width: 640px) {
-  .lienzo {
-    height: 320px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .lienzo {
-    height: 420px;
-  }
-}
-
-/* `MapaBase` llena la caja que le toque. */
-.mapa {
-  position: absolute;
-  inset: 0;
-}
-
-.tarjeta {
-  --relleno: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
+/* ───────────────────────────── El perfil de un segmento */
 
 .perfil {
   display: block;
@@ -330,279 +175,6 @@
   justify-content: space-between;
   font-size: var(--fs-2);
   color: var(--color-fg-muted);
-}
-
-/* La tendencia: los puntos van en % dentro de un lienzo con aire (no se cortan en los bordes). */
-.tendencia {
-  height: 96px;
-  padding: 8px;
-}
-
-.tendenciaLienzo {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
-
-.tendenciaLineas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.tendenciaLineas line {
-  stroke: var(--color-border);
-  stroke-width: 1;
-}
-
-.tendenciaPunto,
-.tendenciaMejor {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
-  border-radius: 50%;
-  border: 1.5px solid var(--color-fg-muted);
-  background: var(--vidrio-solido);
-}
-
-.tendenciaPunto[data-dudoso="true"] {
-  border-style: dashed;
-}
-
-.tendenciaMejor {
-  width: 12px;
-  height: 12px;
-  margin: -6px 0 0 -6px;
-  border-color: var(--color-brand-solid);
-  background: var(--color-brand-solid);
-}
-
-/* La búsqueda en las salidas: una barra fina que va y viene, y su botón. */
-.busqueda {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: var(--touch);
-  padding: 0 4px;
-  font-size: var(--fs-4);
-  font-weight: 600;
-  color: var(--cielo-tx);
-}
-
-.barra {
-  position: relative;
-  flex: 1;
-  height: 3px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--cielo-tx) 22%, transparent);
-}
-
-/*
- * El trozo que va y viene: su recorrido sale de `--mov-x` (28 px; 0 con
- * reduced-motion, y entonces se queda quieto a la izquierda), multiplicado
- * hasta cruzar la barra.
- */
-.barra::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 40%;
-  border-radius: inherit;
-  background: var(--cielo-tx);
-  animation: buscando 1.1s ease-in-out infinite alternate;
-}
-
-@keyframes buscando {
-  from {
-    translate: none;
-  }
-
-  to {
-    translate: calc(var(--mov-x) * 5.4) 0;
-  }
-}
-
-/* ───────────────────────────── Crear segmento */
-
-.crear {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-
-.crear > * {
-  min-width: 0;
-}
-
-@media (min-width: 1280px) {
-  .crear {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    align-items: start;
-  }
-}
-
-/* El mapa: el 40 % del alto de la pantalla en el teléfono. */
-.lienzoCrear {
-  position: relative;
-  isolation: isolate;
-  height: clamp(220px, 40dvh, 420px);
-  overflow: hidden;
-  border-radius: var(--radio-interior);
-  background: var(--color-surface-2);
-}
-
-@media (min-width: 1280px) {
-  .lienzoCrear {
-    height: clamp(420px, calc(100dvh - 260px), 760px);
-  }
-}
-
-/*
- * El perfil con sus dos tiradores. La pista deja 22 px a cada lado: así un
- * tirador en un extremo cabe entero (su zona de toque mide 44) y no se sale de
- * la tarjeta. El dedo que pasa por el perfil sigue bajando la página
- * (`pan-y`); el que coge un tirador, no (`none`).
- */
-.pista {
-  position: relative;
-  height: 112px;
-  margin: 0 22px;
-  touch-action: pan-y;
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.pista svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  border-radius: var(--radio-pequeno);
-  background: var(--color-surface-2);
-}
-
-/* Sin altitud: una barra de distancia. */
-.pistaLlana {
-  height: 56px;
-}
-
-.barraLlana {
-  position: absolute;
-  inset: 24px 0;
-  border-radius: 999px;
-  background: var(--color-surface-2);
-}
-
-.elegido {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  background: color-mix(in srgb, var(--color-brand-solid) 14%, transparent);
-  border-inline: 2px solid var(--color-brand-solid);
-  pointer-events: none;
-}
-
-.tirador {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 44px;
-  margin-left: -22px;
-  padding: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  background: none;
-  border: 0;
-  cursor: ew-resize;
-  touch-action: none;
-}
-
-/* El asa: una píldora al pie de la línea, donde cae el pulgar. */
-.asa {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  margin-bottom: -10px;
-  border-radius: 50%;
-  border: 2px solid var(--vidrio-solido);
-  background: var(--color-brand-solid);
-  color: var(--color-brand-fg);
-  font-size: var(--fs-1);
-  font-weight: 800;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--marca-tinta) 14%, transparent);
-}
-
-.bajoLaPista {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 6px;
-  font-size: var(--fs-2);
-  color: var(--color-fg-muted);
-}
-
-.zoom {
-  display: flex;
-  gap: 4px;
-}
-
-/* El ajuste fino: «Inicio ‹ 12,34 km ›» y «Fin ‹ 14,16 km ›». */
-.ajustes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.ajuste {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.ajusteControles {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2px;
-}
-
-.ajusteValor {
-  min-width: 0;
-  font-size: var(--fs-4);
-  font-weight: 700;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.cifras {
-  margin: 0;
-  font-size: var(--fs-5);
-  font-weight: 800;
-  color: var(--color-fg);
-}
-
-.guardar {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-/* El atajo de una ruta («La ruta entera»), bajo el ajuste fino. */
-.atajos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 
 /* ───────────────────────────── En el detalle de una actividad */
@@ -644,6 +216,26 @@
   color: var(--color-fg-muted);
 }
 
+/* El hueco de las tablas mientras llegan (`HuecoDeSegmentos`): lo que ya se sabe
+ * se ve; lo que falta va tapado, con un texto transparente que mide lo que
+ * medirá. El brillo es el de `.esqueleto`, quieto con movimiento reducido. */
+.porLlegar .tapado {
+  color: transparent;
+  background: var(--color-surface-2);
+}
+
+/* Arriba, y no en la línea base: así la línea no crece por ser una caja. */
+.valorTapado {
+  display: inline-block;
+  vertical-align: top;
+  border-radius: var(--radius-sm);
+}
+
+/* «Ver las N» aún no se pulsa: su sitio, sin el texto. */
+.porLlegar .verTodas {
+  visibility: hidden;
+}
+
 /* La celda de «Guardar»: lo que mide su botón, pegada al borde. */
 .celdaAccion {
   width: 1%;
@@ -672,67 +264,4 @@
 .verTodas:hover {
   color: var(--color-fg);
   background: var(--color-surface-2);
-}
-
-/* ───────────────────────────── Comparar dos pasos (`comparar-pasos.tsx`) */
-
-.elegirPasos {
-  display: grid;
-  gap: 8px;
-}
-
-@media (min-width: 640px) {
-  .elegirPasos {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.elegirPaso {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.letraPaso {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  font-weight: 700;
-  font-size: var(--fs-3);
-  color: var(--color-surface);
-  background: var(--color-brand);
-}
-
-.letraPaso[data-lado="b"] {
-  background: var(--color-laton);
-  color: var(--color-fg);
-}
-
-.celdaDiferencia {
-  position: relative;
-  min-width: 84px;
-}
-
-.barraDiferencia {
-  position: absolute;
-  inset-block: 25%;
-  inset-inline-start: 0;
-  border-radius: 4px;
-  opacity: 0.22;
-}
-
-.barraDiferencia[data-signo="gana"] {
-  background: var(--color-success);
-}
-
-.barraDiferencia[data-signo="pierde"] {
-  background: var(--color-danger);
-}
-
-.cifraDiferencia {
-  position: relative;
 }
