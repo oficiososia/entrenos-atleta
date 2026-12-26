@@ -21,10 +21,10 @@ import {
   domingoDeLaSemana,
   lunesDeLaSemana,
   rodajesLargosDeLaSemana,
-  tipoDeEntreno,
   tipoSesionDeLaFila,
   type TipoDeEntreno,
 } from "@/lib/workouts/tipo-de-entreno";
+import { tipoDeEntreno } from "@/lib/workouts/tipo-leido";
 import {
   bloquesDeEstructura,
   entrenoPorBloques,
