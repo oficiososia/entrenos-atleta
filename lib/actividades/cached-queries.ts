@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { after } from "next/server";
 
+import { todayIso } from "@/lib/athlete/agenda";
 import { createClient } from "@/lib/supabase/server";
 import { totalesDesdeActividades, type AthleteTotals } from "@/lib/actividades/totales";
 import { getAthletePmcForecast, type PmcConPrevision } from "@/lib/actividades/metrics-sql";
@@ -158,7 +159,7 @@ export const getAthleteTotalsForAthlete = cache(async (
     console.error("[getAthleteTotalsForAthlete]", lectura.error);
     return { state: "unavailable" };
   }
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = todayIso();
   const totals = totalesDesdeActividades(lectura.actividades, hoy);
   return totals ? { state: "ok", totals } : { state: "empty" };
 });
@@ -298,7 +299,7 @@ export const getMmpForAthlete = cache(async (
   athleteId: string,
   days = 90,
 ): Promise<LecturaCurvaDePotencia> => {
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = todayIso();
   const actual = { desde: diasAntes(hoy, days - 1), hasta: hoy };
   const anterior = { desde: diasAntes(hoy, 2 * days - 1), hasta: diasAntes(hoy, days) };
 
@@ -475,7 +476,7 @@ type PicosDelAtletaLeidos =
  * `getPicosForAthlete` y `getRunPowerForAthlete` comparten una sola lectura.
  */
 const leerPicosCalculados = cache(async (athleteId: string): Promise<PicosDelAtletaLeidos> => {
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = todayIso();
   // El cliente se crea AQUÍ, durante el render: dentro de `after` ya no se pueden leer las cookies.
   const supabase = await createClient();
   // El motivo de un cálculo fallido, cuando se calcula aquí (sin la migración).

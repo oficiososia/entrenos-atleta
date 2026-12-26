@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { DISCIPLINE_META, sportToDiscipline } from "@/lib/actividades/discipline";
 import { formatDistance } from "@/lib/actividades/format";
 import { duracionAlMinuto } from "@/lib/duracion";
+import { hoyEnMadrid } from "@/lib/grupo-social/semana";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
 import s from "./pantalla.module.css";
@@ -47,7 +48,8 @@ export function WeeklySummary({
   /** Sesiones de la semana marcadas como hechas sin actividad del reloj (no son «0»). */
   marcadasComoHechas?: number;
 }) {
-  const ref = weekRef ?? new Date();
+  // El día de Madrid, a mediodía: el servidor va en UTC y de madrugada aún está en ayer.
+  const ref = weekRef ?? new Date(`${hoyEnMadrid()}T12:00:00`);
   const weekStart = startOfWeek(ref);
   const nextWeek = new Date(weekStart);
   nextWeek.setDate(weekStart.getDate() + 7);
