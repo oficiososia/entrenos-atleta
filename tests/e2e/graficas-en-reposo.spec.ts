@@ -39,6 +39,13 @@ import { STORAGE_STATE } from "../helpers/cuenta";
  *
  *   E2E_BASE_URL=http://localhost:3100 npx playwright test tests/e2e/graficas-en-reposo.spec.ts --project=movil --no-deps
  *
+ * Y LO QUE NO ES GRÁFICA (25-dic-2026): la misma regla vale para el contenido
+ * de una pantalla. «Avisos» marca con `data-contenido` sus filas (`fila`), el
+ * punto de lo no leído (`punto`) y su estado vacío (`vacio`), y la segunda
+ * tanda de tests mira, en las mismas seis condiciones, que estén pintados: la
+ * tinta de su texto (o el color del punto) contada en la captura. Si la cuenta
+ * no tiene avisos, lo que tiene que verse es el vacío.
+ *
  * Mejor contra un build de producción (`next build` + `next start`). Solo
  * lectura: se aborta toda petición que no sea GET. Una pantalla donde la
  * cuenta no tiene datos (sin trazos) se anota y se salta.
@@ -132,8 +139,8 @@ async function trazos(page: Page): Promise<Trazo[]> {
 }
 
 /** Cuenta, en la captura, los píxeles del color de cada trazo dentro de su caja. */
-async function leer(page: Page, lector: Page, sinAnimaciones: boolean): Promise<Lectura[]> {
-  const lista = await trazos(page);
+async function leer(page: Page, lector: Page, sinAnimaciones: boolean, medidos?: Trazo[]): Promise<Lectura[]> {
+  const lista = medidos ?? (await trazos(page));
   const png = await page.screenshot({ scale: "css", animations: sinAnimaciones ? "disabled" : "allow" });
   const cuentas = await lector.evaluate(
     async ({ b64, lista }) => {
@@ -255,6 +262,94 @@ for (const condicion of CONDICIONES) {
   test(`las gráficas están dibujadas al cargar, sin tocar nada: ${condicion}`, async ({ browser, baseURL }) => {
     test.setTimeout(180_000);
     await recorrer(browser, baseURL!, condicion);
+  });
+}
+
+/* ─────────────────────────────────────────  Lo que no es gráfica: el contenido */
+
+/** Pantallas cuyo contenido (filas, puntos, vacío) lleva `data-contenido`. */
+const CON_CONTENIDO = ["/avisos"];
+
+/** La tinta mínima de un texto para darlo por pintado: una letra suelta no llega. */
+const TINTA_MINIMA_PX = 40;
+
+/** Cada pieza de contenido, con el color de lo que pinta: su texto, o su fondo si es un punto. */
+async function contenido(page: Page): Promise<Trazo[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("[data-contenido]")]
+      .filter((el) => el.checkVisibility())
+      .map((el, n) => {
+        const r = el.getBoundingClientRect();
+        const tipo = el.getAttribute("data-contenido") ?? "";
+        // El texto que manda: el título de la fila o del vacío, no la letra gris de debajo.
+        const conTexto = tipo === "punto" ? el : (el.querySelector<HTMLElement>("h2, h3, [class*='titulo']") ?? el);
+        const cs = getComputedStyle(conTexto);
+        let opacidad = 1;
+        for (let nodo: Element | null = el; nodo; nodo = nodo.parentElement) opacidad *= parseFloat(getComputedStyle(nodo).opacity);
+        return {
+          n,
+          tipo,
+          color: tipo === "punto" ? cs.backgroundColor : cs.color,
+          x: r.x,
+          y: r.y,
+          w: r.width,
+          h: r.height,
+          opacidad,
+          enPantalla: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth,
+        };
+      }),
+  );
+}
+
+async function leerContenido(page: Page, lector: Page, sinAnimaciones: boolean): Promise<Lectura[]> {
+  return leer(page, lector, sinAnimaciones, await contenido(page));
+}
+
+function pintado(ruta: string, lecturas: Lectura[], cuando: string) {
+  for (const m of lecturas) {
+    const que = `${ruta} · ${m.tipo} nº ${m.n} (${m.color}, ${Math.round(m.w)}×${Math.round(m.h)} px), ${cuando}`;
+    expect.soft(m.enPantalla, `${que}: fuera de la vista, no se puede contar`).toBe(true);
+    expect.soft(m.opacidad, `${que}: opacidad`).toBeGreaterThan(0.99);
+    if (m.tipo === "punto") expect.soft(m.pixeles, `${que}: el punto está pintado`).toBeGreaterThanOrEqual(0.3 * m.w * m.h);
+    else expect.soft(m.pixeles, `${que}: su texto está pintado`).toBeGreaterThanOrEqual(TINTA_MINIMA_PX);
+  }
+}
+
+for (const condicion of CONDICIONES) {
+  test(`el contenido está dibujado al cargar, sin tocar nada: ${condicion}`, async ({ browser, baseURL }) => {
+    test.setTimeout(120_000);
+    const ctx = await contexto(browser, baseURL!, condicion);
+    const aparte = await browser.newContext();
+    const lector = await aparte.newPage();
+    const sinAnimaciones = condicion === "captura sin animaciones" || condicion === "pausa y captura sin animaciones";
+    try {
+      for (const ruta of CON_CONTENIDO) {
+        const page = await ctx.newPage();
+        if (condicion === "reloj parado") {
+          const cdp = await ctx.newCDPSession(page);
+          await cdp.send("Animation.enable");
+          await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+        }
+        await page.goto(ruta, { waitUntil: "commit" });
+        // Con avisos o sin ellos, algo tiene que haber: filas o el vacío.
+        await page.locator("[data-contenido]").first().waitFor({ state: "attached", timeout: 15_000 });
+        expect(new URL(page.url()).pathname, `${ruta}: la cuenta llega a la pantalla`).toBe(ruta);
+        const t0 = Date.now();
+        await page.waitForTimeout(700);
+        const pronto = await leerContenido(page, lector, sinAnimaciones);
+        expect.soft(pronto.length, `${ruta}: hay contenido antes de 1 s`).toBeGreaterThan(0);
+        pintado(ruta, pronto, "antes de 1 s");
+        await page.waitForTimeout(Math.max(0, REPOSO_MS - (Date.now() - t0)));
+        const reposo = await leerContenido(page, lector, sinAnimaciones);
+        expect.soft(reposo.length, `${ruta}: hay contenido en reposo`).toBeGreaterThan(0);
+        pintado(ruta, reposo, "en reposo");
+        test.info().annotations.push({ type: "contenido", description: `${ruta}: ${reposo.map((m) => m.tipo).join(", ")}` });
+        await page.close();
+      }
+    } finally {
+      await ctx.close();
+      await aparte.close();
+    }
   });
 }
 

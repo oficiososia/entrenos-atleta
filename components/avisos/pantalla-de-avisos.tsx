@@ -9,6 +9,9 @@
  *    exacto. «Leer todo» los lee todos. Entrar en la pantalla no lee nada.
  *  · Lo leído lo recuerda ESTE dispositivo (`lib/avisos/leidos.ts`); la
  *    campana de «Hoy» lee lo mismo, así que su punto y esta lista coinciden.
+ *  · Todo está dibujado por defecto: ni filas, ni puntos, ni el vacío nacen
+ *    ocultos tras una animación. Lo vigila `tests/e2e/graficas-en-reposo.spec.ts`
+ *    por `data-contenido`.
  *  · El comentario de tu entrenador, además, se marca leído donde vive
  *    (`marcar-leido.ts`): el globo del chat deja de contarlo. Y al revés:
  *    leído en el chat, aquí llega leído (`leidoEnOrigen`).
@@ -88,10 +91,11 @@ function Fila({ aviso, leido, alTocar }: { aviso: AvisoPintado; leido: boolean; 
         transitionTypes={IR_AL_DETALLE}
         className={`pulsable pulsable-fila ${s.fila}`}
         data-sin-leer={leido ? undefined : ""}
+        data-contenido="fila"
         aria-label={`${dicho}.`}
         onClick={alTocar}
       >
-        {leido ? null : <span className={s.punto} aria-hidden />}
+        {leido ? null : <span className={s.punto} data-contenido="punto" aria-hidden />}
         <span className={s.icono} style={color(d ? COLOR_DE_DISCIPLINA[d] : COLOR_DE_TIPO[aviso.tipo])} aria-hidden>
           <Icono />
         </span>
@@ -201,7 +205,7 @@ export function PantallaDeAvisos({
             {visibles.map((id) => {
               const c = contenidoDe(id, conectable);
               return (
-                <li key={id} className={s.tarea}>
+                <li key={id} className={s.tarea} data-contenido="fila">
                   <span className={s.icono} style={color("var(--av-laton)")} aria-hidden>
                     <c.icono />
                   </span>
@@ -258,7 +262,7 @@ export function PantallaDeAvisos({
       ))}
 
       {todos.length === 0 && visibles.length === 0 ? (
-        <div className={s.vacio}>
+        <div className={s.vacio} data-contenido="vacio">
           <span className={s.vacioIcono} aria-hidden>
             <Icon name="avisos" />
           </span>
