@@ -50,6 +50,8 @@ interface CoachChatViewProps {
   /** Iniciales del entrenador; «?» si no hay nombre legible. */
   coachInitials: string;
   athleteId: string;
+  /** El instante en que el servidor pintó la pantalla (ISO): de él sale «hoy», igual en el servidor y al hidratar. */
+  ahora: string;
   /** A dónde vuelve la barra. */
   volver: { href: string; etiqueta: string };
   /** Las sesiones que citan los mensajes de la primera página. */
@@ -100,6 +102,7 @@ export function CoachChatView({
   coachDisplayName,
   coachInitials,
   athleteId,
+  ahora,
   volver,
   sesiones: sesionesIniciales,
   textoInicial = "",
@@ -123,8 +126,9 @@ export function CoachChatView({
   const [texto, setTexto] = React.useState(textoInicial);
   const campoRef = React.useRef<HTMLTextAreaElement>(null);
   const [anuncio, setAnuncio] = React.useState("");
-  const [ahora] = React.useState(() => new Date());
-  const hoy = fechaEnMadrid(ahora);
+  // «Hoy» sale del reloj del servidor, que es el que pintó el HTML: al
+  // hidratar no puede salir otro día aunque el del móvil vaya por otro lado.
+  const hoy = fechaEnMadrid(new Date(ahora));
 
   // Foto fija de cómo estaba al abrir: lo que no se había leído (la raya de
   // nuevos) y hasta dónde llegaba el hilo (lo posterior entra con su salto).

@@ -128,6 +128,8 @@ export default async function CoachPage({
         coachDisplayName={coachInfo.displayName}
         coachInitials={coachInfo.initials}
         athleteId={athlete.id}
+        // El reloj del servidor: el cliente hidrata con el mismo «hoy».
+        ahora={new Date().toISOString()}
         volver={volver}
         sesiones={sesiones}
         // «Me duele algo» de Hoy: el campo arranca listo para contar dónde.

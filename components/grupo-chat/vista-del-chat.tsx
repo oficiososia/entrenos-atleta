@@ -208,6 +208,7 @@ export function VistaDelChat({
   anuncios,
   volver = { href: "/grupo", etiqueta: "Grupo" },
   sinLeer = 0,
+  ahora: ahoraIso,
 }: {
   contexto: ContextoDelChat;
   inicial: PaginaDelChat;
@@ -217,6 +218,8 @@ export function VistaDelChat({
   volver?: { href: string; etiqueta: string };
   /** Cuántos mensajes había sin leer al abrir (la misma cuenta que la insignia de Grupo). */
   sinLeer?: number;
+  /** El instante en que el servidor pintó la pantalla (ISO): de él salen «hoy» y las próximas citas, igual en el servidor y al hidratar. */
+  ahora: string;
 }) {
   const [pagina, setPagina] = React.useState(inicial);
   const [hayMas, setHayMas] = React.useState(inicial.mensajes.length >= PAGINA_DEL_CHAT);
@@ -234,7 +237,9 @@ export function VistaDelChat({
   const archivoRef = React.useRef<HTMLInputElement>(null);
   const campoRef = React.useRef<HTMLTextAreaElement>(null);
   const visible = usePantallaVisible();
-  const [ahora] = React.useState(() => new Date());
+  // El reloj es el del servidor, que es el que pintó el HTML: al hidratar no
+  // puede salir otro «hoy» ni otra próxima cita.
+  const ahora = React.useMemo(() => new Date(ahoraIso), [ahoraIso]);
   const hoy = fechaEnMadrid(ahora);
 
   // Foto fija de cómo estaba al abrir: la raya de nuevos y hasta dónde llegaba.

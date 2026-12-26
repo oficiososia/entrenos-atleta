@@ -86,6 +86,8 @@ export default async function ChatDelGrupoPage({ searchParams }: { searchParams:
         citas={citas.estado === "ok" ? citas.datos : []}
         anuncios={anuncios.estado === "ok" ? anuncios.datos : []}
         volver={volver}
+        // El reloj del servidor: el cliente hidrata con el mismo «hoy».
+        ahora={new Date().toISOString()}
         sinLeer={noLeidos.estado === "ok" ? (noLeidos.datos.get(contexto.datos.groupId) ?? 0) : 0}
       />
     </Pantalla>
