@@ -50,6 +50,20 @@ import { STORAGE_STATE } from "../helpers/cuenta";
  * Mejor contra un build de producción (`next build` + `next start`). Solo
  * lectura: se aborta toda petición que no sea GET. Una pantalla donde la
  * cuenta no tiene datos (sin trazos) se anota y se salta.
+ *
+ * LA CAPA COMÚN (26-dic-2026). La misma regla, en lo que comparten todas las
+ * pantallas; un caso por pieza al final del archivo, todos con el reloj de
+ * las animaciones parado:
+ *  · la entrada escalonada de los bloques de una pantalla: se ven igual que
+ *    en reposo; y sin JavaScript, el HTML del servidor no trae nada de la
+ *    entrada que los esconda;
+ *  · las hojas: abierta, la hoja está en su sitio y su fondo, oscurecido;
+ *  · `.aparecer`: lo que lleva la clase está a la vista;
+ *  · las gráficas de `entra-en-pantalla`: ninguna espera escondida, tampoco
+ *    las que quedan por debajo de la pantalla.
+ * Aquí no se cuentan píxeles: se mira la opacidad con que se ve cada pieza (la
+ * suya por la de todo lo que tiene encima) y dónde está su caja. Y, con el
+ * reloj en marcha, que la entrada sigue viva: se pone y se quita sola.
  */
 
 test.beforeEach(({}, testInfo) => {
@@ -84,12 +98,25 @@ type Trazo = {
 
 type Lectura = Trazo & { columnas: number; pixeles: number };
 
-async function contexto(browser: Browser, baseURL: string, condicion: Condicion): Promise<BrowserContext> {
+/** Lo que le pasa a una página que no pinta: el reloj de las animaciones no avanza. */
+async function pararElReloj(ctx: BrowserContext, page: Page) {
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+}
+
+async function contexto(
+  browser: Browser,
+  baseURL: string,
+  condicion: Condicion,
+  { sinJavaScript = false, alto = 2600 }: { sinJavaScript?: boolean; alto?: number } = {},
+): Promise<BrowserContext> {
   const host = new URL(baseURL).hostname;
   const guardado = JSON.parse(await fs.readFile(STORAGE_STATE, "utf8")) as { cookies: Array<Record<string, unknown>> };
   const ctx = await browser.newContext({
     baseURL,
-    viewport: { width: 375, height: 2600 },
+    javaScriptEnabled: !sinJavaScript,
+    viewport: { width: 375, height: alto },
     deviceScaleFactor: 1,
     isMobile: true,
     hasTouch: true,
@@ -236,9 +263,7 @@ async function recorrer(browser: Browser, baseURL: string, condicion: Condicion)
     for (const ruta of PANTALLAS) {
       const page = await ctx.newPage();
       if (condicion === "reloj parado") {
-        const cdp = await ctx.newCDPSession(page);
-        await cdp.send("Animation.enable");
-        await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+        await pararElReloj(ctx, page);
       }
       await page.goto(ruta, { waitUntil: "commit" });
       const hay = await page
@@ -354,9 +379,7 @@ for (const condicion of CONDICIONES) {
       for (const ruta of CON_CONTENIDO) {
         const page = await ctx.newPage();
         if (condicion === "reloj parado") {
-          const cdp = await ctx.newCDPSession(page);
-          await cdp.send("Animation.enable");
-          await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+          await pararElReloj(ctx, page);
         }
         await page.goto(ruta, { waitUntil: "commit" });
         // Con avisos o sin ellos, algo tiene que haber: filas o el vacío.
@@ -566,9 +589,7 @@ async function recorrerElChat(browser: Browser, baseURL: string, condicion: Cond
     for (const { ruta, espera } of CHAT) {
       const page = await ctx.newPage();
       if (condicion === "reloj parado") {
-        const cdp = await ctx.newCDPSession(page);
-        await cdp.send("Animation.enable");
-        await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+        await pararElReloj(ctx, page);
       }
       await page.goto(ruta, { waitUntil: "commit" });
       // El contenido sustituye al esqueleto: la pieza que solo existe ya cargada.
@@ -617,3 +638,309 @@ for (const condicion of CONDICIONES) {
     await recorrerElChat(browser, baseURL!, condicion);
   });
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * LA CAPA COMÚN — la entrada escalonada, las hojas, `.aparecer` y las gráficas
+ * de `entra-en-pantalla`. Dibujadas por defecto; la entrada, solo si va a correr.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+type EnVista = { que: string; opacidad: number; arriba: number; abajo: number; alto: number };
+
+/** Cómo se ve cada pieza de `selector` que tiene caja: su opacidad (por la de todo lo de encima) y dónde está. */
+async function enVista(page: Page, selector: string): Promise<EnVista[]> {
+  return page.evaluate((selector) => {
+    return [...document.querySelectorAll(selector)]
+      .filter((el) => el.checkVisibility())
+      .map((el) => {
+        let opacidad = 1;
+        for (let nodo: Element | null = el; nodo; nodo = nodo.parentElement) opacidad *= parseFloat(getComputedStyle(nodo).opacity);
+        const r = el.getBoundingClientRect();
+        const que = `<${el.tagName.toLowerCase()}> ${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40)}`;
+        return { que, opacidad, arriba: r.top, abajo: r.bottom, alto: innerHeight };
+      });
+  }, selector);
+}
+
+/** Apunta en la página si `atributo` llega a ponerse alguna vez: la prueba de que la entrada ha arrancado. */
+async function apuntarSiSePone(page: Page, atributo: string) {
+  await page.evaluate((atributo) => {
+    const w = window as unknown as { __puesto?: boolean };
+    w.__puesto = document.querySelector(`[${atributo}]`) != null;
+    new MutationObserver(() => {
+      if (document.querySelector(`[${atributo}]`)) w.__puesto = true;
+    }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: [atributo] });
+  }, atributo);
+}
+const sePuso = (page: Page) => page.evaluate(() => (window as unknown as { __puesto?: boolean }).__puesto === true);
+
+/** Llega a `ruta` y dice si la pantalla es esa (la cuenta puede no tenerla). */
+async function llegar(page: Page, ruta: string): Promise<boolean> {
+  await page.goto(ruta, { waitUntil: "load" });
+  const llego = new URL(page.url()).pathname;
+  if (llego === ruta) return true;
+  test.info().annotations.push({ type: "no llega", description: `${ruta} acaba en ${llego}` });
+  return false;
+}
+
+// ── 1 · La entrada escalonada ───────────────────────────────────────────────
+
+/** Pantallas cuya columna es una `<EntradaEscalonada>` (Hoy, Calendario, Grupo y Analítica ya no la usan). */
+const ESCALONADAS = ["/actividades", "/ajustes", "/objetivos", "/ayuda", "/rutas", "/donde-entrenar"];
+/** Los bloques que la entrada escalonada llegó a esconder: los seis primeros de cada columna. */
+const BLOQUES = ".entrada-escalonada > :nth-child(-n + 6)";
+
+/** Los bloques de `ruta` tal como se ven pasado el tiempo de la entrada; `null` si la cuenta no llega. */
+async function bloquesDe(ctx: BrowserContext, ruta: string, parado: boolean): Promise<EnVista[] | null> {
+  const page = await ctx.newPage();
+  try {
+    if (parado) await pararElReloj(ctx, page);
+    if (!(await llegar(page, ruta))) return null;
+    await page.waitForTimeout(1200);
+    expect.soft(await page.locator("[data-entrando]").count(), `${ruta}: nadie lleva data-entrando${parado ? " con el reloj parado" : " en reposo"}`).toBe(0);
+    return await enVista(page, BLOQUES);
+  } finally {
+    await page.close();
+  }
+}
+
+test("los bloques de una pantalla están a la vista con el reloj parado", async ({ browser, baseURL }) => {
+  test.setTimeout(180_000);
+  // La referencia: la misma pantalla en reposo, con todo en marcha. Un bloque puede ser invisible
+  // a propósito (la barra de Ajustes, que solo sale al desplazar): se pide verlo IGUAL, no «a 1».
+  const deReferencia = await contexto(browser, baseURL!, "normal");
+  const aPrueba = await contexto(browser, baseURL!, "normal");
+  let vistos = 0;
+  try {
+    for (const ruta of ESCALONADAS) {
+      const referencia = await bloquesDe(deReferencia, ruta, false);
+      const bloques = await bloquesDe(aPrueba, ruta, true);
+      if (!referencia || !bloques) continue;
+      expect.soft(bloques.length, `${ruta}: los mismos bloques a la vista que en reposo`).toBe(referencia.length);
+      bloques.forEach((b, i) => {
+        expect.soft(b.opacidad, `${ruta} · ${b.que}: opacidad del bloque frente a la de reposo`).toBeGreaterThan((referencia[i]?.opacidad ?? 1) - 0.01);
+      });
+      vistos += bloques.filter((b) => b.opacidad > 0.99).length;
+    }
+  } finally {
+    await deReferencia.close();
+    await aPrueba.close();
+  }
+  expect(vistos, "bloques a la vista").toBeGreaterThan(0);
+});
+
+/**
+ * SIN JAVASCRIPT se mira el HTML tal como lo manda el servidor: que la columna no traiga el
+ * atributo que escondía sus bloques (`data-entrando`, que antes venía puesto y solo JavaScript
+ * quitaba) y que ningún bloque tenga la animación de la entrada ni otra opacidad que la suya.
+ *
+ * No se mide «a la vista» porque en las pantallas de la app la columna viaja en un trozo aparte
+ * del HTML (el de `loading.tsx`), que sin JavaScript nadie coloca: eso es del reparto en trozos de
+ * la carcasa, no de la entrada, y aquí no se toca. Lo que este caso guarda es que la entrada ya
+ * no añade su propio «escondido hasta que corra un script».
+ */
+test("sin JavaScript y con el reloj parado, nada de la entrada escalonada esconde los bloques", async ({ browser, baseURL }) => {
+  test.setTimeout(120_000);
+  const ctx = await contexto(browser, baseURL!, "normal", { sinJavaScript: true });
+  let medidos = 0;
+  try {
+    for (const ruta of ESCALONADAS) {
+      const page = await ctx.newPage();
+      await pararElReloj(ctx, page);
+      if (await llegar(page, ruta)) {
+        await page.waitForTimeout(600);
+        const marcado = await page.evaluate((selector) => {
+          return {
+            columnas: document.querySelectorAll(".entrada-escalonada").length,
+            entrando: document.querySelectorAll("[data-entrando]").length,
+            bloques: [...document.querySelectorAll(selector)].map((el) => {
+              const estilo = getComputedStyle(el);
+              return { que: `<${el.tagName.toLowerCase()}> ${String(el.className).slice(0, 40)}`, animacion: estilo.animationName, opacidad: estilo.opacity, suya: (el as HTMLElement).style.opacity };
+            }),
+          };
+        }, BLOQUES);
+        expect.soft(marcado.entrando, `${ruta}: el servidor no manda data-entrando`).toBe(0);
+        for (const b of marcado.bloques) {
+          expect.soft(b.animacion, `${ruta} · ${b.que}: sin la animación de la entrada`).not.toContain("entrada-escalonada");
+          // La opacidad que le pone la hoja de estilos: quien la trae puesta a mano (un `style`) no cuenta.
+          if (b.suya === "") expect.soft(Number(b.opacidad), `${ruta} · ${b.que}: opacidad`).toBeGreaterThan(0.99);
+        }
+        medidos += marcado.bloques.length;
+      }
+      await page.close();
+    }
+  } finally {
+    await ctx.close();
+  }
+  expect(medidos, "bloques medidos en el HTML del servidor").toBeGreaterThan(0);
+});
+
+test("la entrada escalonada sigue viva: al entrar en una pantalla con un toque se pone y se quita sola", async ({ browser, baseURL }) => {
+  const ctx = await contexto(browser, baseURL!, "normal");
+  try {
+    const page = await ctx.newPage();
+    const fila = page.locator('a[href="/ayuda"]:visible').first();
+    const hay =
+      (await llegar(page, "/ajustes")) &&
+      (await fila.waitFor({ state: "visible", timeout: 15_000 }).then(
+        () => true,
+        () => false,
+      ));
+    test.skip(!hay, "la cuenta no llega a Ajustes o Ajustes no enlaza a la ayuda");
+    await page.waitForTimeout(REPOSO_MS);
+    await apuntarSiSePone(page, "data-entrando");
+    await fila.scrollIntoViewIfNeeded();
+    await fila.click();
+    await page.waitForURL("**/ayuda");
+    await page.locator(BLOQUES).first().waitFor({ state: "attached", timeout: 15_000 });
+    await page.waitForTimeout(1500);
+    expect.soft(await sePuso(page), "la pantalla nueva arrancó su entrada").toBe(true);
+    expect.soft(await page.locator("[data-entrando]").count(), "y al acabar no queda puesta").toBe(0);
+    for (const b of await enVista(page, BLOQUES)) expect.soft(b.opacidad, `/ayuda · ${b.que}: opacidad en reposo`).toBeGreaterThan(0.99);
+  } finally {
+    await ctx.close();
+  }
+});
+
+// ── 3 · Las hojas ───────────────────────────────────────────────────────────
+
+/** Pantallas con un botón que abre una hoja (`aria-haspopup="dialog"`): vale la primera que lo tenga. */
+const CON_HOJA = ["/analitica/potencia", "/analitica/carrera", "/analitica/volumen", "/analitica/zonas", "/grupo", "/"];
+
+for (const parado of [true, false]) {
+  test(`una hoja abierta y su fondo están a la vista: ${parado ? "reloj parado" : "normal"}`, async ({ browser, baseURL }) => {
+    test.setTimeout(120_000);
+    const ctx = await contexto(browser, baseURL!, "normal", { alto: 812 });
+    let abierta = false;
+    try {
+      for (const ruta of CON_HOJA) {
+        const page = await ctx.newPage();
+        if (parado) await pararElReloj(ctx, page);
+        const boton = page.locator('button[aria-haspopup="dialog"]:visible').first();
+        const hay =
+          (await llegar(page, ruta)) &&
+          (await boton.waitFor({ state: "visible", timeout: 8_000 }).then(
+            () => true,
+            () => false,
+          ));
+        if (hay) {
+          await page.waitForTimeout(REPOSO_MS);
+          await apuntarSiSePone(page, "data-hoja-entrando");
+          await boton.scrollIntoViewIfNeeded();
+          await boton.click();
+          await page.locator('[role="dialog"]').first().waitFor({ state: "attached", timeout: 8_000 });
+          await page.waitForTimeout(900);
+          const [hoja] = await enVista(page, '[data-capa-hoja] [role="dialog"]');
+          const [fondo] = await enVista(page, '[data-capa-hoja] > button[aria-label="Cerrar"]');
+          expect.soft(hoja, `${ruta}: la hoja tiene caja`).toBeTruthy();
+          expect.soft(fondo, `${ruta}: el fondo tiene caja`).toBeTruthy();
+          if (hoja && fondo) {
+            expect.soft(hoja.opacidad, `${ruta}: opacidad de la hoja`).toBeGreaterThan(0.99);
+            expect.soft(hoja.arriba, `${ruta}: la hoja empieza dentro de la pantalla`).toBeLessThan(hoja.alto - 40);
+            expect.soft(hoja.abajo, `${ruta}: la hoja acaba en el borde de abajo`).toBeLessThanOrEqual(hoja.alto + 1);
+            expect.soft(fondo.opacidad, `${ruta}: opacidad del fondo`).toBeGreaterThan(0.99);
+          }
+          expect.soft(await page.locator("[data-hoja-entrando]").count(), `${ruta}: la entrada no queda puesta`).toBe(0);
+          // Parado, la entrada ni arranca; en marcha, tiene que haber arrancado.
+          expect.soft(await sePuso(page), `${ruta}: ¿arrancó la entrada?`).toBe(!parado);
+          abierta = true;
+        }
+        await page.close();
+        if (abierta) break;
+      }
+    } finally {
+      await ctx.close();
+    }
+    test.skip(!abierta, "la cuenta no llega a ninguna pantalla con un botón que abra una hoja");
+  });
+}
+
+// ── 4 · `.aparecer` ─────────────────────────────────────────────────────────
+
+/** Pantallas que traen algo con la clase `.aparecer` ya en su primera vista. */
+const CON_APARECER = ["/zonas", "/donde-entrenar"];
+
+for (const parado of [true, false]) {
+  test(`lo que lleva .aparecer está a la vista: ${parado ? "reloj parado" : "normal"}`, async ({ browser, baseURL }) => {
+    test.setTimeout(120_000);
+    const ctx = await contexto(browser, baseURL!, "normal");
+    let vistas = 0;
+    try {
+      for (const ruta of CON_APARECER) {
+        const page = await ctx.newPage();
+        if (parado) await pararElReloj(ctx, page);
+        const hay =
+          (await llegar(page, ruta)) &&
+          (await page
+            .locator(".aparecer")
+            .first()
+            .waitFor({ state: "attached", timeout: 8_000 })
+            .then(
+              () => true,
+              () => false,
+            ));
+        if (hay) {
+          await page.waitForTimeout(900);
+          const enMarcha = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--reloj-en-marcha").trim());
+          expect.soft(enMarcha, `${ruta}: --reloj-en-marcha`).toBe(parado ? "0" : "1");
+          const lo = await enVista(page, ".aparecer");
+          for (const p of lo) expect.soft(p.opacidad, `${ruta} · ${p.que}: opacidad`).toBeGreaterThan(0.99);
+          vistas += lo.length;
+          // Y al elegir otra opción (la clase se pone en el momento), lo que entra también se ve.
+          const otra = page.locator('[role="tablist"] [role="tab"][aria-selected="false"]:visible').first();
+          if (await otra.count()) {
+            await otra.click();
+            await page.waitForTimeout(900);
+            const tras = await enVista(page, ".aparecer");
+            for (const p of tras) expect.soft(p.opacidad, `${ruta} · ${p.que}: opacidad tras elegir otra opción`).toBeGreaterThan(0.99);
+            vistas += tras.length;
+          }
+        }
+        await page.close();
+      }
+    } finally {
+      await ctx.close();
+    }
+    test.skip(vistas === 0, "la cuenta no llega a ninguna pantalla con .aparecer");
+  });
+}
+
+// ── 5 · Las gráficas de `entra-en-pantalla` ─────────────────────────────────
+
+/** Pantallas con una gráfica envuelta en `EntradaDeGrafica` fuera del detalle de una actividad. */
+const CON_ENTRA_EN_PANTALLA = ["/actividades"];
+
+test("las gráficas de entra-en-pantalla no esperan escondidas con el reloj parado, tampoco bajo la pantalla", async ({ browser, baseURL }) => {
+  test.setTimeout(120_000);
+  // Pantalla baja a propósito: lo que queda por debajo es justo lo que se ponía «en espera».
+  const ctx = await contexto(browser, baseURL!, "normal", { alto: 420 });
+  let medidas = 0;
+  try {
+    for (const ruta of CON_ENTRA_EN_PANTALLA) {
+      const page = await ctx.newPage();
+      await pararElReloj(ctx, page);
+      const hay =
+        (await llegar(page, ruta)) &&
+        (await page
+          .locator("[data-entra]")
+          .first()
+          .waitFor({ state: "attached", timeout: 8_000 })
+          .then(
+            () => true,
+            () => false,
+          ));
+      if (hay) {
+        await page.waitForTimeout(900);
+        const marcas = await enVista(page, "[data-entra]");
+        for (const m of marcas) expect.soft(m.opacidad, `${ruta} · ${m.que}: opacidad de la pieza`).toBeGreaterThan(0.99);
+        expect.soft(await page.locator('[data-entrada="espera"], [data-entrada="entra"]').count(), `${ruta}: ninguna gráfica en espera ni a medio entrar`).toBe(0);
+        medidas += marcas.length;
+      } else {
+        test.info().annotations.push({ type: "sin gráficas", description: ruta });
+      }
+      await page.close();
+    }
+  } finally {
+    await ctx.close();
+  }
+  test.skip(medidas === 0, "la cuenta no tiene gráficas de entra-en-pantalla fuera del detalle");
+});

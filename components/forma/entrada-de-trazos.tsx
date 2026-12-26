@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { animarEntrada } from "./entrada";
+import { animarEntrada, type OpcionesDeEntrada } from "./entrada";
 
 const sinSuscripcion = () => () => {};
 
@@ -27,9 +27,14 @@ const sinSuscripcion = () => () => {};
  *    el HTML del servidor ya está pintado cuando React lo hidrata, así que
  *    ahí se queda como está;
  *  · cuando `activa` pasa a cierta después de montado (un sello que se
- *    estampa al descubrir que el hito es nuevo en este dispositivo).
+ *    estampa al descubrir que el hito es nuevo en este dispositivo, una hoja
+ *    que se abre).
+ *
+ * `opciones` es para quien no es una gráfica (la columna de una pantalla, una
+ * hoja): otro atributo y su propio tiempo. Tiene que ser una constante del
+ * módulo, no un objeto nuevo en cada pintado.
  */
-export function useEntradaDeTrazos(activa = true): (el: Element | null) => void {
+export function useEntradaDeTrazos(activa = true, opciones?: OpcionesDeEntrada): (el: Element | null) => void {
   const raiz = useRef<Element | null>(null);
   // `false` mientras se hidrata el HTML del servidor; `true` si se monta ya en el navegador.
   const enElNavegador = useSyncExternalStore(
@@ -45,8 +50,8 @@ export function useEntradaDeTrazos(activa = true): (el: Element | null) => void 
     antes.current = activa;
     if (!activa || !raiz.current) return;
     if (!montadaEnElNavegador && !cambio) return;
-    return animarEntrada(raiz.current);
-  }, [activa, montadaEnElNavegador]);
+    return animarEntrada(raiz.current, undefined, opciones);
+  }, [activa, montadaEnElNavegador, opciones]);
 
   return useCallback((el: Element | null) => {
     raiz.current = el;
