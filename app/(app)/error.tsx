@@ -22,11 +22,11 @@ import { esFalloDeCarga, mensajeDeError } from "@/lib/errores/mensaje-de-error";
  */
 export default function ErrorBoundary({
   error,
-  unstable_retry,
+  retry,
 }: {
   error: Error & { digest?: string };
-  /** Next 16.2+: reintenta re-renderizando el árbol. Sustituye a reset(). */
-  unstable_retry: () => void;
+  /** Vuelve a pedir y a pintar la pantalla. Desde Next 16.3 se llama `retry` (en la 16.2, `unstable_retry`). */
+  retry: () => void;
 }) {
   useEffect(() => {
     console.error("[app-error]", error);
@@ -58,7 +58,7 @@ export default function ErrorBoundary({
           variant="oro"
           size="lg"
           className={botonPrincipalDeEntrar}
-          onClick={() => (cargaCortada ? window.location.reload() : unstable_retry())}
+          onClick={() => (cargaCortada ? window.location.reload() : retry())}
         >
           {cargaCortada ? "Recargar" : "Reintentar"}
         </Button>
