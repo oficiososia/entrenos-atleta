@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { animarEntrada, ENTRADA_VIVA, ENTRADAS, RELOJ_AL_DIA_MS, VIGIA_MS, type Entorno } from "./entrada";
+import { animarEntrada, ENTRADA_VIVA, ENTRADAS, RELOJ_AL_DIA_MS, relojAlDia, VIGIA_MS, type Entorno } from "./entrada";
 
 /** Un trazo de mentira: apunta lo que se le pide y deja mover su reloj. */
 function trazo(entrada: string) {
@@ -16,19 +16,27 @@ function delCss(fin: number, playState = "running") {
 
 /**
  * Una raíz de mentira: apunta el atributo y, como el navegador, solo tiene
- * animaciones del CSS mientras lo lleva puesto.
+ * animaciones del CSS mientras lo lleva puesto. `yaCorrian` son las que había
+ * dentro antes de empezar (las de otra entrada, un aviso en pausa).
  */
 function raizCon(...piezas: (ReturnType<typeof trazo> | ReturnType<typeof delCss>)[]) {
   const trazos = piezas.filter((p): p is ReturnType<typeof trazo> => "animate" in p);
   const css = piezas.filter((p): p is ReturnType<typeof delCss> => "effect" in p);
   const atributos = new Set<string>();
+  const valores = new Map<string, string>();
+  const yaCorrian: ReturnType<typeof delCss>[] = [];
   return {
     atributos,
+    valores,
+    yaCorrian,
     querySelectorAll: () => trazos,
-    setAttribute: (n: string) => void atributos.add(n),
+    setAttribute: (n: string, v: string) => {
+      atributos.add(n);
+      valores.set(n, v);
+    },
     removeAttribute: (n: string) => void atributos.delete(n),
-    getAnimations: () => (atributos.has(ENTRADA_VIVA) ? css : []),
-  } as unknown as Element & { atributos: Set<string> };
+    getAnimations: () => [...yaCorrian, ...(atributos.size > 0 ? css : [])],
+  } as unknown as Element & { atributos: Set<string>; valores: Map<string, string>; yaCorrian: ReturnType<typeof delCss>[] };
 }
 
 /** Un navegador de mentira con el reloj al día y las citas guardadas para dispararlas a mano. */
@@ -239,5 +247,79 @@ describe("las entradas que declara el CSS bajo data-entrada-viva", () => {
     const raiz = raizCon(delCss(600));
     animarEntrada(raiz, entorno().e)!();
     expect(raiz.atributos.size).toBe(0);
+  });
+
+  it("una animación cancelada (su bloque se desmontó) no dispara al vigía: no tapa nada", () => {
+    const bloque = delCss(320);
+    const raiz = raizCon(bloque);
+    const { e, disparar } = entorno();
+    animarEntrada(raiz, e);
+    bloque.playState = "idle";
+    bloque.currentTime = null;
+    disparar(VIGIA_MS);
+    expect(raiz.atributos.has(ENTRADA_VIVA)).toBe(true);
+  });
+});
+
+describe("la entrada de lo que no es una gráfica: la columna de una pantalla, una hoja", () => {
+  const PANTALLA = { atributo: "data-entrando", dura: 700 };
+
+  it("pone el atributo que se le pide y lo quita a su tiempo, no al de las animaciones", () => {
+    const raiz = raizCon(delCss(320), delCss(495));
+    const { e, citas, disparar } = entorno();
+    expect(animarEntrada(raiz, e, PANTALLA)).toBeTypeOf("function");
+    expect([...raiz.atributos]).toEqual(["data-entrando"]);
+    expect(Math.max(...citas.map((c) => c.ms))).toBe(700);
+    disparar(700);
+    expect(raiz.atributos.size).toBe(0);
+  });
+
+  it("pone el valor que mira el CSS (la gráfica: data-entrada=\"entra\") y, sin él, el atributo vacío", () => {
+    const grafica = raizCon(delCss(560));
+    animarEntrada(grafica, entorno().e, { atributo: "data-entrada", valor: "entra", dura: 600 });
+    expect(grafica.valores.get("data-entrada")).toBe("entra");
+    const pantalla = raizCon(delCss(320));
+    animarEntrada(pantalla, entorno().e, PANTALLA);
+    expect(pantalla.valores.get("data-entrando")).toBe("");
+  });
+
+  it("con el reloj parado no pone nada: los bloques se quedan a la vista", () => {
+    const raiz = raizCon(delCss(320));
+    expect(animarEntrada(raiz, entorno({ ahora: () => 7000, reloj: () => 0 }).e, PANTALLA)).toBeUndefined();
+    expect(raiz.atributos.size).toBe(0);
+  });
+
+  it("lo que ya corría dentro no es suyo: un aviso en pausa no la frena, ni una gráfica larga la alarga", () => {
+    const raiz = raizCon(delCss(320));
+    raiz.yaCorrian.push(delCss(5000, "paused"), delCss(1550));
+    const { e, citas } = entorno();
+    expect(animarEntrada(raiz, e)).toBeTypeOf("function");
+    expect(raiz.atributos.has(ENTRADA_VIVA)).toBe(true);
+    expect(Math.max(...citas.map((c) => c.ms))).toBe(320 + 300);
+  });
+
+  it("si lo único que corre dentro ya corría antes, no hay entrada que poner", () => {
+    const raiz = raizCon();
+    raiz.yaCorrian.push(delCss(1550));
+    expect(animarEntrada(raiz, entorno().e, PANTALLA)).toBeUndefined();
+    expect(raiz.atributos.size).toBe(0);
+  });
+
+  it("el vigía la suelta igual si sus bloques no avanzan", () => {
+    const bloque = delCss(320);
+    const raiz = raizCon(bloque);
+    const { e, disparar } = entorno();
+    animarEntrada(raiz, e, PANTALLA);
+    disparar(VIGIA_MS);
+    expect(raiz.atributos.size).toBe(0);
+  });
+});
+
+describe("relojAlDia", () => {
+  it("al día si el navegador pintó hace un instante; si no hay reloj o va atrasado, no", () => {
+    expect(relojAlDia({ ahora: () => 5000, reloj: () => 4990 })).toBe(true);
+    expect(relojAlDia({ ahora: () => 5000, reloj: () => 5000 - RELOJ_AL_DIA_MS - 1 })).toBe(false);
+    expect(relojAlDia({ ahora: () => 7000, reloj: () => 0 })).toBe(false);
+    expect(relojAlDia({ ahora: () => 5000, reloj: () => null })).toBe(false);
   });
 });
