@@ -57,10 +57,13 @@ const PANTALLAS = ["/", "/calendario", "/calendario?vista=semana", "/grupo", "/a
  * (sus gráficas enlazadas y sus barras de zona) y la sesión sin hacer. A cada
  * una se llega leyendo el primer enlace que la abre en su lista; si la cuenta
  * no tiene ninguno, se anota y se salta. No se toca nada: solo se lee el `href`.
+ *
+ * El Calendario abre en hoy, y la de hoy nunca es una sesión sin hacer: antes
+ * hay que abrir un día que la tenga (`casilla`, del mes en curso o del anterior).
  */
-const PANTALLAS_POR_ENLACE = [
+const PANTALLAS_POR_ENLACE: Array<{ que: string; desde: string; enlace: string; casilla?: string }> = [
   { que: "la ficha de una actividad", desde: "/actividades", enlace: 'a[href^="/actividades/"]:not([href^="/actividades/sin-hacer/"])' },
-  { que: "la sesión sin hacer", desde: "/calendario", enlace: 'a[href^="/actividades/sin-hacer/"]' },
+  { que: "la sesión sin hacer", desde: "/calendario", enlace: 'a[href^="/actividades/sin-hacer/"]', casilla: '[data-f][aria-label*="no realizada"]' },
 ];
 
 /** Para mirar solo unas pantallas: `E2E_PANTALLAS=/actividades,/calendario` (por dónde empieza su dirección). */
@@ -234,6 +237,22 @@ function enteras(ruta: string, lecturas: Lectura[]) {
   }
 }
 
+/** La dirección del Calendario en un día que tiene la `casilla` que se busca: este mes o el anterior. */
+async function diaDelCalendario(page: Page, casilla: string): Promise<string | null> {
+  const hoy = new Date();
+  for (const atras of [0, 1]) {
+    const mes = new Date(Date.UTC(hoy.getFullYear(), hoy.getMonth() - atras, 1)).toISOString().slice(0, 7);
+    await page.goto(`/calendario?ym=${mes}`, { waitUntil: "domcontentloaded" });
+    const dia = await page
+      .locator(casilla)
+      .first()
+      .getAttribute("data-f", { timeout: 10_000 })
+      .catch(() => null);
+    if (dia) return `/calendario?ym=${mes}&dia=${dia}`;
+  }
+  return null;
+}
+
 async function recorrer(browser: Browser, baseURL: string, condicion: Condicion) {
   const ctx = await contexto(browser, baseURL, condicion);
   const aparte = await browser.newContext();
@@ -245,7 +264,8 @@ async function recorrer(browser: Browser, baseURL: string, condicion: Condicion)
     for (const p of PANTALLAS_POR_ENLACE) {
       if (SOLO.length > 0 && !entra(p.desde) && !SOLO.some((s) => p.enlace.includes(`"${s}/`))) continue;
       const lista = await ctx.newPage();
-      await lista.goto(p.desde, { waitUntil: "domcontentloaded" });
+      const desde = p.casilla ? await diaDelCalendario(lista, p.casilla) : p.desde;
+      if (desde) await lista.goto(desde, { waitUntil: "domcontentloaded" });
       const href = await lista
         .locator(p.enlace)
         .first()
