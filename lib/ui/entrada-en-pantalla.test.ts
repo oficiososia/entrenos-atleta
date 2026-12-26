@@ -5,6 +5,7 @@ import { decidirAlMontar, ENTRA, haEntrado, rectanguloVisible } from "@/lib/ui/e
 const BASE = {
   hayObservador: true,
   reducirMovimiento: false,
+  relojAlDia: true,
   nacioHidratando: false,
   visibleYa: true,
   yaEntro: false,
@@ -28,6 +29,11 @@ describe("decidirAlMontar", () => {
     expect(decidirAlMontar({ ...BASE, hayObservador: false })).toBe("quieta");
     expect(decidirAlMontar({ ...BASE, reducirMovimiento: true })).toBe("quieta");
     expect(decidirAlMontar({ ...BASE, yaEntro: true })).toBe("quieta");
+  });
+
+  it("con el reloj de las animaciones parado no se esconde: nadie vendría a enseñarla", () => {
+    expect(decidirAlMontar({ ...BASE, relojAlDia: false })).toBe("quieta");
+    expect(decidirAlMontar({ ...BASE, relojAlDia: false, nacioHidratando: true, visibleYa: false })).toBe("quieta");
   });
 });
 

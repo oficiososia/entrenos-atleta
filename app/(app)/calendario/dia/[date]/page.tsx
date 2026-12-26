@@ -16,6 +16,7 @@ import { Pantalla } from "@/components/layout/transiciones";
 import { ActividadesDelDia, FichaDeLoHecho } from "@/components/detalle-sesion/actividades-del-dia";
 import { FichaDeDescanso, FichaDeSesion } from "@/components/detalle-sesion/ficha-de-sesion";
 import { SeccionDeFicha } from "@/components/detalle/piezas";
+import { VUELTA_A_HOY, vueltaDesde } from "@/lib/avisos/destinos";
 import { origenDeLaFicha, volverAHoy } from "@/lib/detalle-sesion/enlace";
 import { filaDeActividad } from "@/lib/detalle-sesion/actividades-del-dia";
 import { entradaElegida, entradasDelDia } from "@/lib/detalle-sesion/ficha";
@@ -149,11 +150,15 @@ export default async function DayPage({
   const entradas = entradasDelDia(dayAssignments);
   const pedida = typeof sesion === "string" ? sesion : null;
   const entrada = entradaElegida(entradas, pedida);
-  // La vuelta lleva el nombre del origen y va a él: «Hoy» (y el día que se
-  // miraba allí) si se vino de allí (`?desde=hoy`); si no, el Calendario.
+  // La vuelta lleva el nombre del origen y va a él (`vueltaDesde`): «Hoy» (y
+  // el día que se miraba allí) con `?desde=hoy`, «Avisos» con `?desde=avisos`;
+  // si no, el Calendario.
   const origen = origenDeLaFicha(desde);
+  const conocida = vueltaDesde(desde);
   const volver =
-    origen === "hoy" ? { href: volverAHoy(date, hoy), texto: "Hoy" } : { href: hrefDia(date), texto: "Calendario" };
+    conocida === VUELTA_A_HOY
+      ? { href: volverAHoy(date, hoy), texto: conocida.texto }
+      : (conocida ?? { href: hrefDia(date), texto: "Calendario" });
 
   // Lo que es del DÍA y no de la sesión. Con sesión: el tiempo, lo que además
   // hizo por su cuenta (es suyo: va antes que lo del grupo) y el grupo. Sin

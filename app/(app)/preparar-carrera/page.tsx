@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui/icon";
 import { LecturaFallida } from "@/components/ui/lectura-fallida";
 import { todayIso } from "@/lib/athlete/agenda";
 import { requireAthlete } from "@/lib/auth";
+import { vueltaDesde } from "@/lib/avisos/destinos";
 import { carrerasParaPreparar, estadoParaElAtleta, nombresDeLasCarreras, type EstadoParaElAtleta } from "@/lib/preparacion-carrera/del-atleta";
 import { fmtFecha } from "@/lib/preparacion-carrera/informe";
 import { leerMisInformes } from "@/lib/preparacion-carrera/mis-informes-queries";
@@ -22,7 +23,8 @@ import { cn } from "@/lib/utils";
  * `/preparar-carrera` — «PREPARAR CARRERA» en Nexo: sus informes (del más
  * próximo al más lejano) y la carrera para uno nuevo, de sus objetivos que su
  * entrenador enlazó al catálogo o del catálogo común. Se llega desde
- * /objetivos. Nexo PIDE: el estado de cada uno sale de `estadoParaElAtleta`
+ * /objetivos, o desde un aviso (`?desde=avisos`): la vuelta dice y lleva a
+ * donde se vino (`vueltaDesde`). Nexo PIDE: el estado de cada uno sale de `estadoParaElAtleta`
  * con las columnas del ciclo de su propia fila (esperando, listo, actualizado
  * = más de una entrega, cambio pedido o rechazado con su motivo; MOTOR-UNICO §6). Sin la migración aplicada, lo dice (nunca «no hay nada»).
  */
@@ -42,7 +44,12 @@ function EstadoDelInforme({ e }: { e: EstadoParaElAtleta }) {
   return <Badge tone={tono}>{texto}</Badge>;
 }
 
-export default async function PrepararCarreraPage() {
+/** La vuelta de siempre: se llega desde Objetivos. */
+const VUELTA_A_OBJETIVOS = { href: "/objetivos", texto: "Objetivos" } as const;
+
+export default async function PrepararCarreraPage({ searchParams }: { searchParams: Promise<{ desde?: string | string[] }> }) {
+  const { desde } = await searchParams;
+  const vuelta = vueltaDesde(desde) ?? VUELTA_A_OBJETIVOS;
   const atleta = await requireAthlete();
   const supabase = await createClient();
   const hoy = todayIso();
@@ -72,12 +79,12 @@ export default async function PrepararCarreraPage() {
           <EntradaEscalonada className={s.pantalla}>
             <header className={`cabecera-marca ${s.cabecera}`}>
               <Link
-                href="/objetivos"
+                href={vuelta.href}
                 transitionTypes={VOLVER}
                 className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radio-pildora)] pr-3 pl-1 text-[length:var(--fs-4)] font-medium text-[color:var(--cielo-tx)] pulsable"
               >
                 <Icon name="atras" className="size-5" aria-hidden />
-                Objetivos
+                {vuelta.texto}
               </Link>
               <h1 className={s.titulo}>Preparar carrera</h1>
               <p className={s.descripcion}>Tu informe para el día, preparado por tu entrenador: comer y beber, ritmo, avituallamientos y los días previos.</p>

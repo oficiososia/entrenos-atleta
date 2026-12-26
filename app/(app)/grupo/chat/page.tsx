@@ -6,7 +6,7 @@ import { FalloDelChat } from "@/components/chat/fallo-del-chat";
 import { Pantalla } from "@/components/layout/transiciones";
 import { VistaDelChat } from "@/components/grupo-chat/vista-del-chat";
 import { requireAthlete } from "@/lib/auth";
-import { vueltaAlChatDesde } from "@/lib/chat/vuelta";
+import { VUELTA_A_GRUPO, vueltaDesde } from "@/lib/avisos/destinos";
 import { marcarChatLeido } from "@/lib/grupo-chat/escrituras";
 import {
   firmarFotos,
@@ -40,8 +40,9 @@ export default async function ChatDelGrupoPage({ searchParams }: { searchParams:
   if (contexto.estado === "sin_grupo") redirect("/coach");
 
   // Se llega desde Grupo (el botón de su cabecera, el mensaje fijado) o desde
-  // la lista «Mensajes», que lo dice en la URL: la barra vuelve a donde se vino.
-  const vuelta = vueltaAlChatDesde(desde) ?? { href: "/grupo", texto: "Grupo" };
+  // la lista «Mensajes», que lo dice en la URL: la barra vuelve a donde se vino
+  // (`vueltaDesde`, el mapa único). Sin `desde`, a Grupo.
+  const vuelta = vueltaDesde(desde) ?? VUELTA_A_GRUPO;
   const volver = { href: vuelta.href, etiqueta: vuelta.texto };
 
   if (contexto.estado !== "ok") {

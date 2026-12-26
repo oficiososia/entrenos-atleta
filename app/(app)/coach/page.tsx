@@ -8,7 +8,7 @@ import { FalloDelChat } from "@/components/chat/fallo-del-chat";
 import { CoachChatView } from "@/components/coach-chat/coach-chat-view";
 import { Pantalla } from "@/components/layout/transiciones";
 import { nombreLegibleDelEntrenador } from "@/lib/athlete/nombre-del-entrenador";
-import { vueltaAlChatDesde } from "@/lib/chat/vuelta";
+import { VUELTA_A_HOY, vueltaDesde } from "@/lib/avisos/destinos";
 import { leerSesionesCitadas } from "@/lib/chat/sesiones-citadas";
 
 /**
@@ -98,8 +98,9 @@ export default async function CoachPage({
 
   // Se llega desde Hoy (el botón de la cabecera), desde la lista «Mensajes» de
   // Grupo o desde un aviso; los dos últimos lo dicen en la URL (`?desde=`) y
-  // la barra vuelve a donde se vino. Sin `desde`, o con uno que no se conoce, a Hoy.
-  const vuelta = vueltaAlChatDesde(desde) ?? { href: "/", texto: "Hoy" };
+  // la barra vuelve a donde se vino (`vueltaDesde`, el mapa único). Sin
+  // `desde`, o con uno que no se conoce, a Hoy.
+  const vuelta = vueltaDesde(desde) ?? VUELTA_A_HOY;
   const volver = { href: vuelta.href, etiqueta: vuelta.texto };
   const sinNombre = coachInfo.initials === "?";
 
