@@ -28,7 +28,7 @@ const pinta = (n: React.ReactElement) => {
 const sinHoy = (r: { html: string; texto: string }) => {
   expect(r.html).toContain('data-frescura="neutra"');
   expect(r.texto).toContain("Datos hasta el 20 dic");
-  expect(r.texto).toContain("La del 20 dic: la de después no se sabe");
+  expect(r.texto).toContain("La del 20 dic; después no se sabe");
   expect(r.texto).toContain("\u22128");
   expect(r.texto).not.toContain("+24");
   expect(r.texto).not.toMatch(/\bhoy\b/i);

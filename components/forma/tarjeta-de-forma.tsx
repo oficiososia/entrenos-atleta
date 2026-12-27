@@ -182,7 +182,7 @@ export function TarjetaDeForma({
           icono={<TrendingUp aria-hidden />}
           fondo="var(--forma-ctl-icono)"
           nombre="Forma de fondo · CTL"
-          frase={sinDatosDesde ? "Lo entrenado en las 6 semanas anteriores" : "Lo entrenado en las últimas 6 semanas"}
+          frase={sinDatosDesde ? "Lo de las 6 semanas anteriores" : "Lo entrenado en las últimas 6 semanas"}
           valor={String(dia.ctl)}
           color="var(--forma-ctl)"
         />
@@ -202,7 +202,7 @@ export function TarjetaDeForma({
             sinDatosDesde
               ? lectura
                 ? "Fondo menos fatiga"
-                : `La del ${fechaCorta(sinDatosDesde)}: la de después no se sabe`
+                : `La del ${fechaCorta(sinDatosDesde)}; después no se sabe`
               : fraseDeFrescura(g.hoy.tsb, { pasado: hasta != null })
           }
           valor={conSigno(dia.tsb)}
