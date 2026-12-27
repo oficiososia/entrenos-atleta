@@ -5,7 +5,8 @@
  * aceptan tres cosas:
  *
  *   · un `.fit` tal cual;
- *   · un `.zip` con UN .fit dentro (el primero que haya, si hubiera más);
+ *   · un `.zip` con UN .fit dentro (con varios no se elige uno a ciegas: se
+ *     le dice que los suba sueltos, que se pueden elegir varios a la vez);
  *   · un `.fit.gz` (algunas exportaciones masivas los comprimen así).
  *
  * A mano y sin librería, con `node:zlib` (como `abrirZip` de la app del
@@ -39,7 +40,7 @@ function descomprimir(f: () => Buffer): Uint8Array {
   }
 }
 
-/** El primer `.fit` de un ZIP. Lanza `FitNoValido` si no hay o no se puede abrir. */
+/** El `.fit` de un ZIP. Lanza `FitNoValido` si no hay, si hay más de uno o si no se puede abrir. */
 export function fitDelZip(zip: Uint8Array): Uint8Array {
   const v = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
   // El fin del directorio central: en los últimos 22 + 65 535 bytes (comentario).
@@ -53,6 +54,7 @@ export function fitDelZip(zip: Uint8Array): Uint8Array {
   if (eocd < 0) throw new FitNoValido("danado", "zip sin directorio central");
   const entradas = v.getUint16(eocd + 10, true);
   let p = v.getUint32(eocd + 16, true);
+  let sacar: (() => Uint8Array) | null = null;
   for (let n = 0; n < entradas; n++) {
     if (p + 46 > zip.length || v.getUint32(p, true) !== FIRMA_CENTRAL) throw new FitNoValido("danado", "zip roto");
     const metodo = v.getUint16(p + 10, true);
@@ -65,14 +67,15 @@ export function fitDelZip(zip: Uint8Array): Uint8Array {
     const nombre = new TextDecoder().decode(zip.subarray(p + 46, p + 46 + largoNombre));
     p += 46 + largoNombre + largoExtra + largoComentario;
     if (!/\.fit$/i.test(nombre) || nombre.startsWith("__MACOSX/")) continue;
+    if (sacar) throw new FitNoValido("zip_con_varias");
     if (original > TAMANO_MAXIMO_FIT) throw new FitNoValido("demasiado_grande");
     if (local + 30 > zip.length || v.getUint32(local, true) !== FIRMA_LOCAL) throw new FitNoValido("danado", "zip roto");
     const inicio = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
     const datos = zip.subarray(inicio, inicio + comprimido);
-    if (metodo === 0) return datos.slice();
-    if (metodo === 8) return descomprimir(() => inflateRawSync(datos, { maxOutputLength: TAMANO_MAXIMO_FIT }));
-    throw new FitNoValido("danado", `zip con método ${metodo}`);
+    if (metodo !== 0 && metodo !== 8) throw new FitNoValido("danado", `zip con método ${metodo}`);
+    sacar = metodo === 0 ? () => datos.slice() : () => descomprimir(() => inflateRawSync(datos, { maxOutputLength: TAMANO_MAXIMO_FIT }));
   }
+  if (sacar) return sacar();
   throw new FitNoValido("no_es_fit", "el zip no trae ningún .fit");
 }
 

@@ -13,7 +13,9 @@ export function mensajeDeFitNoValido(motivo: ErrorDeLectura): string {
       return "El fichero está incompleto o dañado. Vuelve a descargarlo.";
     case "sin_actividad":
       return "El fichero no trae una actividad de al menos un minuto.";
-    case "varias_sesiones":
-      return "Es un multideporte. Por ahora, sube cada deporte por separado.";
+    case "fecha_imposible":
+      return "La fecha o la duración del fichero no son posibles. Pon en hora el reloj y vuelve a exportarla.";
+    case "zip_con_varias":
+      return "El .zip trae varias actividades. Descomprímelo y elige los .fit: puedes elegir varios a la vez.";
   }
 }

@@ -33,7 +33,7 @@ import { leerMmpGuardada, mmpDeVatios } from "@/lib/actividades/mmp-guardada";
 import type { ClimaDeActividad } from "@/lib/meteo/historico";
 import { climaDeLaActividad, type EntradaDelClima } from "./clima-queries";
 import { detalleConAlgo, leerDetalleReconstruido, reconstruirDetalle, type DetalleReconstruido } from "./detalle-reconstruido";
-import { largosDeVueltas } from "./largos";
+import { largosDeLasVueltas } from "./largos";
 import {
   DISTANCIAS_DE_MARCAS_M,
   DURACIONES_DE_MARCAS_S,
@@ -111,7 +111,7 @@ export async function leerDetalleYMarcas(supabase: ClienteActividades, a: Activi
       inicioIso: a.start_date,
       enInterior,
       vueltas: piscina ? null : vueltasDeIntervals(laps),
-      largos: piscina ? largosDeVueltas(laps, piscina) : null,
+      largos: piscina ? largosDeLasVueltas(laps, piscina) : null,
       piscina_m: piscina,
     });
     const bucket = streams?.bucket_s || 1;
