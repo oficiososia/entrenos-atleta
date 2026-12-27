@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { Bike, ChevronRight, Footprints } from "lucide-react";
 
 import { NOMBRE_DEL_DEPORTE } from "@/lib/rutas/mis-rutas";
 import { fechaDeTabla, marcaDelPaso, masQueElMejor, medidasDelSegmento, reloj, type PasoBreve, type SegmentoEnLaLista } from "@/lib/segmentos/resumen";
 import type { DeporteDeSegmento } from "@/lib/segmentos/segmento";
 import { CLASE_FILA, GrupoDeAjustes, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
-import { IR_AL_DETALLE } from "@/components/layout/transiciones";
+import { EnlaceQueViaja } from "@/components/layout/titulo-que-viaja";
+import { Compartido, IR_AL_DETALLE, nombreCompartido } from "@/components/layout/transiciones";
 import { Casilla } from "@/components/ui/casilla";
 import { cn } from "@/lib/utils";
 
@@ -85,11 +85,19 @@ export function FilasDeSegmentos({ segmentos, anoActual }: { segmentos: readonly
           const { mejor, ultimo, deltaS, veces } = s.resumen;
           const esElMejor = !!mejor && !!ultimo && mejor.inicioAt === ultimo.inicioAt && mejor.actividadId === ultimo.actividadId;
           return (
-            <Link key={s.id} href={`/rutas/segmentos/${s.id}`} transitionTypes={IR_AL_DETALLE} className={CLASE_FILA}>
+            <EnlaceQueViaja
+              key={s.id}
+              viaja={{ nombre: nombreCompartido.segmento(s.id), texto: s.nombre }}
+              href={`/rutas/segmentos/${s.id}`}
+              transitionTypes={IR_AL_DETALLE}
+              className={CLASE_FILA}
+            >
               <span className={f.texto}>
                 <span className={cn(f.titulo, r.nombre, s.archivadoAt && r.archivado)}>
                   {hayDos && <Icono className={r.iconoDeDeporte} aria-label={NOMBRE_DEL_DEPORTE[s.deporte]} />}
-                  {s.nombre}
+                  <Compartido nombre={nombreCompartido.segmento(s.id)}>
+                    <span className={r.nombreQueViaja}>{s.nombre}</span>
+                  </Compartido>
                 </span>
                 <span className={f.detalle}>
                   {medidasDelSegmento(s)} · {veces === 1 ? "1 vez" : `${veces} veces`}
@@ -124,7 +132,7 @@ export function FilasDeSegmentos({ segmentos, anoActual }: { segmentos: readonly
                 )}
               </span>
               <ChevronRight className={f.chevron} strokeWidth={2.5} aria-hidden />
-            </Link>
+            </EnlaceQueViaja>
           );
         })}
       </GrupoDeAjustes>

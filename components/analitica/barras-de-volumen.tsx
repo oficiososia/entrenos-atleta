@@ -6,10 +6,16 @@
  * semana elegida (toque, arrastre o flechas); la media va escrita sobre su
  * línea de rayas. Sin tocar nada se lee la semana actual.
  *
+ * Bajo el dedo, la barra se ensancha y sus vecinas algo menos, como el Dock,
+ * con sus horas al lado. Solo a lo ancho: el alto es el dato.
+ *
  * Los colores no van solos: cada tramo tiene su nombre y su cifra en la
  * leyenda, 2 px de aire entre tramos y una tabla para el lector de pantalla.
  */
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+
+import { useBarrasConLupa } from "@/components/ui/usar-lupa";
+import { ValorBajoElDedo } from "@/components/ui/valor-bajo-el-dedo";
 
 import s from "./analitica.module.css";
 
@@ -35,15 +41,15 @@ export function BarrasDeVolumen({
 }) {
   const n = semanas.length;
   const [elegida, setElegida] = useState(n - 1);
-  const lienzo = useRef<HTMLDivElement>(null);
+  const lienzo = useBarrasConLupa();
   const semana = semanas[elegida];
   const max = Math.max(...semanas.map((x) => x.total), media ?? 0, 1);
   // Los deportes que salen en alguna semana, en el orden de la pila.
   const deportes = semanas[0].tramos.filter((_, i) => semanas.some((x) => x.tramos[i].segundos > 0));
 
   const elegirEn = (e: PointerEvent<HTMLDivElement>) => {
-    const caja = lienzo.current?.getBoundingClientRect();
-    if (!caja || caja.width === 0) return;
+    const caja = e.currentTarget.getBoundingClientRect();
+    if (caja.width === 0) return;
     setElegida(Math.min(n - 1, Math.max(0, Math.floor(((e.clientX - caja.left) / caja.width) * n))));
   };
   const tecla = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -96,7 +102,7 @@ export function BarrasDeVolumen({
       >
         <div className={s.barras} style={{ "--n": n } as CSSProperties} aria-hidden>
           {semanas.map((x, i) => (
-            <div key={i} className={s.columna} data-elegida={i === elegida || undefined}>
+            <div key={i} className={s.columna} data-barra data-elegida={i === elegida || undefined}>
               {x.tramos
                 .filter((t) => t.segundos > 0)
                 .map((t) => (
@@ -118,6 +124,7 @@ export function BarrasDeVolumen({
             className={s.marca}
             style={{ "--i": elegida, "--w": `calc((100% + 6px) / ${n} - 6px)` } as CSSProperties}
           />
+          <ValorBajoElDedo x={(elegida + 0.5) / n} y={1 - semana.total / max} filas={[{ texto: semana.totalTexto }]} />
         </div>
       </div>
       <div className={s.ejeX} aria-hidden>

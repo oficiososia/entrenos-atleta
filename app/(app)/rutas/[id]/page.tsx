@@ -14,6 +14,7 @@ import { leerRuta, leerVelocidadesHabituales } from "@/lib/rutas/rutas-queries";
 import { FilaDeAjustes, GrupoDeAjustes } from "@/components/cuenta/lista-de-ajustes";
 import { DescargarGpx } from "@/components/rutas/descargar-gpx";
 import { RutaEsqueleto } from "@/components/rutas/esqueletos";
+import { nombreCompartido } from "@/components/layout/transiciones";
 import { CabeceraDeRuta, LienzoDeRutas } from "@/components/rutas/marco";
 import { RutaDelDia } from "@/components/rutas/ruta-del-dia";
 import { NotaDeRutas } from "@/components/rutas/seccion";
@@ -96,6 +97,7 @@ async function LaRuta({ id, fecha, hoy, ahoraMs }: { id: string; fecha: string; 
     <>
       <CabeceraDeRuta
         titulo={ruta.nombre}
+        viaja={nombreCompartido.ruta(ruta.id)}
         descripcion={
           <>
             {NOMBRE_DEL_DEPORTE[ruta.deporte]} · {kmDe(ruta.largoM)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useState, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from "react";
 
 import {
   TRAZO_ICONO,
@@ -73,6 +73,8 @@ interface AppShellProps {
    * `<Link>` el destino se precarga solo y el toque pinta al instante.
    */
   renderTab?: (render: ShellTabRender) => ReactNode;
+  /** La barra de pestañas, para quien le ponga un gesto (`usar-lupa-de-pestanas.ts`). */
+  refPestanas?: Ref<HTMLElement>;
   /**
    * Contenido de la cabecera pegada. Si falta, no se pinta cabecera: en su
    * lugar va solo el relleno de la zona segura de arriba (ver `.topInset`).
@@ -126,6 +128,7 @@ export function AppShell({
   activeTab,
   onTabChange,
   renderTab,
+  refPestanas,
   header,
   children,
   overlay,
@@ -192,7 +195,7 @@ export function AppShell({
           La `central` (Hoy, Amanecer 2-nov-2026) es la excepción: su icono va
           dentro de un botón redondo de 64 px que sobresale por arriba, con la
           etiqueta debajo, a la altura de las demás. */}
-      <nav className={styles.tabs} style={ANCLA_PESTANAS} aria-label="Navegación principal">
+      <nav ref={refPestanas} className={styles.tabs} style={ANCLA_PESTANAS} aria-label="Navegación principal">
         {tabs.map((t) => {
           const IconoTab = t.icon;
           const on = t.id === activeTab;

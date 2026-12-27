@@ -152,9 +152,18 @@ export function Pantalla({
  * anime en cualquier otra transición, y `share` explícito porque con
  * `default="none"` y sin él la pareja dejaría de animarse (la guía).
  */
-export function Compartido({ nombre, children }: { nombre: string; children: ReactNode }) {
+export function Compartido({
+  nombre,
+  seAbre = false,
+  children,
+}: {
+  nombre: string;
+  /** Un botón que se abre en una caja más grande: la caja recorta lo que aún no cabe. */
+  seAbre?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <VT name={nombre} share="compartido" default="none">
+    <VT name={nombre} share={seAbre ? "compartido se-abre" : "compartido"} default="none">
       {children}
     </VT>
   );
@@ -168,11 +177,22 @@ export function Compartido({ nombre, children }: { nombre: string; children: Rea
  *  · `ejercicio`: preparado para la fuerza guiada (sesión `fuerza-movil`, otra
  *    rama): el ejercicio de la lista → la serie en curso. Basta envolver las dos
  *    puntas en `<Compartido nombre={nombreCompartido.ejercicio(itemId)}>`.
+ *  · `ruta`, `segmento`, `carrera`, `informe` (27-dic-2026): el nombre de la
+ *    fila → el título de su pantalla. `carrera` lleva el id de la carrera del
+ *    objetivo o, si se elige del catálogo, el de su ficha.
+ *  · `prepararCarrera`: el botón de Objetivos → la cabecera de esa pantalla.
+ *  · `analisis`: la fila de «Más análisis» → el título grande de su detalle.
  */
 export const nombreCompartido = {
   sesion: (id: string) => `sesion-${id}`,
   actividad: (id: string | number) => `actividad-${id}`,
   ejercicio: (itemId: string) => `ejercicio-${itemId}`,
+  ruta: (id: string) => `ruta-${id}`,
+  segmento: (id: string) => `segmento-${id}`,
+  carrera: (id: string) => `carrera-${id}`,
+  informe: (id: string) => `informe-${id}`,
+  prepararCarrera: "preparar-carrera",
+  analisis: (id: string) => `analitica-${id}`,
 };
 
 /* Tipo → clase de `<CambioDeContenido>`. Las clases viven en globals.css. */

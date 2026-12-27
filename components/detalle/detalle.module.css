@@ -32,15 +32,15 @@
    * la de acción. Es OPACO, el color del lienzo: nada de lo que pasa por
    * detrás se puede leer, en claro, en oscuro y en cualquier navegador.
    *
-   * Fue vidrio y dejó de serlo midiendo (26-dic-2026). El estilo de la marca
-   * apaga `--vidrio-desenfoque` (sus tarjetas son opacas, marcas/index.ts), y
-   * con él apagado la barra era un 78 % de fondo sin desenfocar: se leía
-   * entero lo de detrás. Con desenfoque propio tampoco bastó: Chromium, a
-   * densidad 2, deja pasar las letras a través de `blur(20px)` en una barra
-   * de 44 px. La misma barra con el titular detrás y sin él: 1,27:1 con el
-   * tinte al 82 %, 1,08:1 al 94 % (el «3 actividades» aún se adivinaba), y
-   * 1:1 solo cuando es opaca. Alargar la capa y recortarla con máscara no
-   * cambia nada. El desenfoque sigue en hojas y menús (components/ui).
+   * Es una elección de aspecto y de coste, no de lectura (27-dic-2026). El
+   * 26-dic se anotó que Chromium dejaba pasar las letras a través de
+   * `blur(20px)`: era un fallo de las capturas del Chromium sin ventana de
+   * Playwright a densidad 2 o más. En un Chrome normal el desenfoque funciona
+   * y no se lee nada de lo de detrás. Pero tampoco se nota: el botón tapa 48
+   * de los 69 px de la barra de acción, y con el tinte al 82 % el material
+   * varía 1,05:1 en claro y 1,07:1 en oscuro. No compensa componer un
+   * desenfoque en cada fotograma del desplazamiento. Si algún día se quiere
+   * vidrio, con su propio `blur()`: la marca apaga `--vidrio-desenfoque`.
    */
   --fondo-de-barra: var(--color-bg);
 }

@@ -6,6 +6,7 @@ import {
   conOrigen,
   DESDE_AVISOS,
   DESDE_CALENDARIO,
+  DESDE_SEMANA,
   DESDE_CHAT,
   DESDE_GRUPO,
   DESDE_HOY,
@@ -19,6 +20,7 @@ import {
   VUELTA_A_CHAT,
   VUELTA_A_GRUPO,
   VUELTA_A_HOY,
+  VUELTA_A_SEMANA,
   VUELTA_A_MENSAJES,
   vueltaDesde,
   vuelveAAvisos,
@@ -63,6 +65,12 @@ describe("de dónde se vino (`?desde=`)", () => {
     expect(vueltaDesde("calendario")).toEqual({ href: "/calendario", texto: "Calendario" });
     const href = hrefDeLaActividad("i123", { desde: DESDE_CALENDARIO });
     expect(vueltaDesde(new URL(href, "https://nexo.test").searchParams.get("desde"))).toBe(VUELTA_A_CALENDARIO);
+  });
+
+  it("«semana» da la vuelta a la Semana del Calendario (lo pone la sesión abierta desde ella)", () => {
+    const href = hrefDeLaFicha("2026-12-24", { sesion: "a-1", desde: DESDE_SEMANA });
+    expect(href).toBe("/calendario/dia/2026-12-24?sesion=a-1&desde=semana");
+    expect(vueltaDesde(new URL(href, "https://nexo.test").searchParams.get("desde"))).toBe(VUELTA_A_SEMANA);
   });
 
   it("los chats vuelven a donde se vino, y sin `desde` a su sitio de siempre", () => {

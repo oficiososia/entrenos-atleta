@@ -2,6 +2,7 @@ import { BarraDeAccion, CuerpoDeFicha, HuecoDeFicha, LienzoDeFicha, TarjetaDeFic
 import detalle from "@/components/detalle/detalle.module.css";
 
 import s from "./ficha.module.css";
+import { TitularEnEspera } from "./titular-en-espera";
 
 /**
  * LA FICHA MIENTRAS CARGA: su misma forma, hueco a hueco (la vuelta y el «⋯»,
@@ -17,11 +18,7 @@ export function FichaEsqueleto() {
         <HuecoDeFicha style={{ width: 28, height: 22 }} />
       </div>
       <div className={detalle.cabecera} aria-hidden>
-        <div className={s.esqTitular}>
-          <HuecoDeFicha style={{ width: 56, height: 56, borderRadius: "var(--radius-tarjeta)" }} />
-          {/* El alto del título: una línea de `clamp(28px, 8.6vw, 34px)` a 1,18. */}
-          <HuecoDeFicha style={{ width: "62%", height: "calc(clamp(28px, 8.6vw, 34px) * 1.18)" }} />
-        </div>
+        <TitularEnEspera />
         <div className={detalle.linea}>
           <HuecoDeFicha style={{ width: 176, height: 16 }} />
         </div>

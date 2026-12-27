@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EnlaceQueViaja } from "@/components/layout/titulo-que-viaja";
 import { Compartido, IR_AL_DETALLE, nombreCompartido } from "@/components/layout/transiciones";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -8,6 +9,7 @@ import type {
   CalendarComplianceKind,
   CalendarDay,
 } from "@/lib/athlete/calendar";
+import { hrefDeLaFicha } from "@/lib/detalle-sesion/enlace";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { tituloConTipo } from "@/lib/workouts/tipo-de-entreno";
 import { Badge } from "@/components/ui/badge";
@@ -32,9 +34,12 @@ import styles from "./semanas.module.css";
  * él, en la semana de la agenda (`semana-de-la-agenda.tsx`); de aquí salen
  * también las fechas y el nombre accesible del día (`etiquetaDelDia`).
  *
- * Cada día es UN enlace a `/calendario/dia/AAAA-MM-DD`, donde vive el detalle
- * y las acciones; las fichas de dentro no son enlaces (nada de enlaces
- * anidados), y el nombre accesible del día cuenta lo que hay en él.
+ * Un día con una sesión (o ninguna) es UN enlace a su ficha,
+ * `/calendario/dia/AAAA-MM-DD?sesion=…&desde=semana`, y su nombre accesible cuenta lo que
+ * hay en él. Con DOS O MÁS (27-dic-2026) cada sesión es su propio enlace: antes
+ * todas llevaban a la primera, y solo esa viajaba a su ficha. El resto del
+ * renglón (la fecha, el tiempo, lo hecho sin plan) sigue llevando al día, con
+ * el enlace de la fecha extendido por debajo. Nada de enlaces anidados.
  *
  * La ficha (Amanecer, «Calendario»): la raya del color de la disciplina a la
  * izquierda, el título 16/800 y la meta en 14; el estado a la derecha. El
@@ -244,6 +249,33 @@ export function etiquetaDelDia(date: string, weekday: string, day: CalendarDay |
   return `${head} · ${partes.join(", ")}`;
 }
 
+/** El nombre accesible del enlace del día cuando sus sesiones tienen el suyo: la fecha y cuántas hay. */
+export function etiquetaDelDiaConVarias(date: string, weekday: string, day: CalendarDay): string {
+  const sueltas = day.loose_activities.length;
+  return [
+    `${weekday} ${diaDelMes(date)} de ${MONTH_NAMES[Number(date.slice(5, 7)) - 1]}`,
+    `${day.assignments.length} sesiones`,
+    sueltas === 0 ? null : sueltas === 1 ? "1 actividad sin plan" : `${sueltas} actividades sin plan`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** Una sesión de un día con varias: su enlace, con su `?sesion=` y su nombre compartido. */
+function EnlaceDeSesion({ a, date, hoy }: { a: CalendarAssignment; date: string; hoy: boolean }) {
+  return (
+    <EnlaceQueViaja
+      viaja={{ nombre: nombreCompartido.sesion(a.id), texto: a.title }}
+      href={hrefDeLaFicha(date, { sesion: a.id, desde: "semana" })}
+      transitionTypes={IR_AL_DETALLE}
+      className={`pulsable ${styles.enlaceDeSesion}`}
+      aria-label={`${tituloConTipo(a.title, a.tipo)} (${COMPLIANCE_SWATCH[a.compliance].label})`}
+    >
+      <FichaConPrevisualizacion a={a} hoy={hoy} />
+    </EnlaceQueViaja>
+  );
+}
+
 export function Dia({
   date,
   weekday,
@@ -261,43 +293,84 @@ export function Dia({
   const entrenos = day?.assignments ?? [];
   const sueltas = day?.loose_activities ?? [];
   const vacio = entrenos.length === 0 && sueltas.length === 0;
+  const varias = entrenos.length > 1;
   const clase = [
-    "pulsable pulsable-fila",
+    varias ? "" : "pulsable pulsable-fila",
     styles.dia,
     isToday ? styles.diaHoy : "",
     vacio ? styles.diaVacio : "",
   ]
     .filter(Boolean)
     .join(" ");
+  const etiqueta = varias ? etiquetaDelDiaConVarias(date, weekday, day!) : etiquetaDelDia(date, weekday, day);
+  const unica = varias ? undefined : entrenos[0];
+  const delDia = {
+    transitionTypes: IR_AL_DETALLE,
+    "aria-label": tiempo ? `${etiqueta} · ${etiquetaDelResumen(tiempo, "tiempo")}` : etiqueta,
+    "aria-current": isToday ? ("date" as const) : undefined,
+  };
+  const cabecera = (
+    <span className={styles.diaCabecera} aria-hidden>
+      <span className={styles.diaSemana}>{weekday}</span>
+      <span className={styles.diaNumero}>{diaDelMes(date)}</span>
+    </span>
+  );
+  const antes = tiempo ? <TiempoEnLaFila r={tiempo} /> : null;
+  const despues = sueltas.map((act) => <FichaSuelta key={`s${act.id}`} act={act} />);
+
+  if (varias) {
+    return (
+      <li className={styles.diaItem}>
+        <div className={clase}>
+          <Link href={hrefDeLaFicha(date, { desde: "semana" })} className={styles.enlaceDelDia} {...delDia}>
+            {cabecera}
+          </Link>
+          <div className={styles.fichas}>
+            {antes ? <span aria-hidden>{antes}</span> : null}
+            {entrenos.map((a) => (
+              <EnlaceDeSesion key={a.id} a={a} date={date} hoy={isToday} />
+            ))}
+            {/* Bici seguida de carrera el mismo día: sus tramos, como encadenado. */}
+            <PrevisualizacionDeTransicion
+              sesiones={entrenos.map((a) => ({ ...a, scheduled_time: a.scheduled_time ?? null }))}
+            />
+            {despues.length > 0 ? (
+              <span className={styles.fichas} aria-hidden>
+                {despues}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      </li>
+    );
+  }
+
+  const cuerpo = (
+    <>
+      {cabecera}
+      <span className={styles.fichas} aria-hidden>
+        {antes}
+        {unica ? <FichaConPrevisualizacion a={unica} hoy={isToday} /> : null}
+        {despues}
+      </span>
+    </>
+  );
   return (
     <li className={styles.diaItem}>
-      <Link
-        href={`/calendario/dia/${date}`}
-        transitionTypes={IR_AL_DETALLE}
-        className={clase}
-        aria-label={
-          tiempo ? `${etiquetaDelDia(date, weekday, day)} · ${etiquetaDelResumen(tiempo, "tiempo")}` : etiquetaDelDia(date, weekday, day)
-        }
-        aria-current={isToday ? "date" : undefined}
-      >
-        <span className={styles.diaCabecera} aria-hidden>
-          <span className={styles.diaSemana}>{weekday}</span>
-          <span className={styles.diaNumero}>{diaDelMes(date)}</span>
-        </span>
-        <span className={styles.fichas} aria-hidden>
-          {tiempo ? <TiempoEnLaFila r={tiempo} /> : null}
-          {entrenos.map((a) => (
-            <FichaConPrevisualizacion key={a.id} a={a} hoy={isToday} />
-          ))}
-          {/* Bici seguida de carrera el mismo día: sus tramos, como encadenado. */}
-          <PrevisualizacionDeTransicion
-            sesiones={entrenos.map((a) => ({ ...a, scheduled_time: a.scheduled_time ?? null }))}
-          />
-          {sueltas.map((act) => (
-            <FichaSuelta key={`s${act.id}`} act={act} />
-          ))}
-        </span>
-      </Link>
+      {unica ? (
+        <EnlaceQueViaja
+          viaja={{ nombre: nombreCompartido.sesion(unica.id), texto: unica.title }}
+          href={hrefDeLaFicha(date, { sesion: unica.id, desde: "semana" })}
+          className={clase}
+          {...delDia}
+        >
+          {cuerpo}
+        </EnlaceQueViaja>
+      ) : (
+        <Link href={hrefDeLaFicha(date, { desde: "semana" })} className={clase} {...delDia}>
+          {cuerpo}
+        </Link>
+      )}
     </li>
   );
 }

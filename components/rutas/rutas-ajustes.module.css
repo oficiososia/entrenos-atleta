@@ -140,6 +140,12 @@
   overflow-wrap: anywhere;
 }
 
+/* Con el icono delante, solo viaja el nombre: una caja propia, sin partir la línea. */
+.nombreQueViaja {
+  display: inline-block;
+  max-width: 100%;
+}
+
 .etiqueta {
   display: inline-block;
   margin-left: 6px;

@@ -33,6 +33,12 @@
   left: var(--x);
   width: 0;
   pointer-events: none;
+  transition: opacity 0.2s var(--ease-out);
+}
+
+/* Al soltar, la lectura vuelve a hoy y el cursor se funde donde estaba. */
+.cursor[data-suelto] {
+  opacity: 0;
 }
 
 .cursor::before {

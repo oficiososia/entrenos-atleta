@@ -13,6 +13,8 @@
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 
 import { EntradaDeTrazos } from "@/components/forma/entrada-de-trazos";
+import { useLupa } from "@/components/ui/usar-lupa";
+import { PUNTO_CON_LUPA, ValorBajoElDedo } from "@/components/ui/valor-bajo-el-dedo";
 
 import { dibujarCurva } from "./curvas";
 import { fmtTiempo } from "./formatos";
@@ -65,6 +67,8 @@ export function GraficaDeCurva({
   const [elegido, setElegido] = useState(inicial);
   // El plano: la gráfica sin el margen de los rótulos del eje.
   const plano = useRef<HTMLDivElement>(null);
+  // Bajo el dedo, los puntos crecen y su valor se lee al lado.
+  const lienzo = useLupa();
   if (!g) return null;
 
   const n = puntos.length;
@@ -113,6 +117,7 @@ export function GraficaDeCurva({
       </ul>
 
       <div
+        ref={lienzo}
         className={`${s.lienzo} ${s.conEje}`}
         role="slider"
         tabIndex={0}
@@ -150,9 +155,14 @@ export function GraficaDeCurva({
             </EntradaDeTrazos>
           </svg>
           <div className={s.cursor} style={{ "--x": `${(g.puntos[i].px / g.ancho) * 100}%` } as CSSProperties} aria-hidden>
-            {yCtx != null ? <i style={{ "--y": `${(yCtx / g.alto) * 100}%`, "--c": "var(--pmc-contexto)" } as CSSProperties} /> : null}
-            <i style={{ "--y": `${(g.puntos[i].py / g.alto) * 100}%` } as CSSProperties} />
+            {yCtx != null ? <i className={PUNTO_CON_LUPA} style={{ "--y": `${(yCtx / g.alto) * 100}%`, "--c": "var(--pmc-contexto)" } as CSSProperties} /> : null}
+            <i className={PUNTO_CON_LUPA} style={{ "--y": `${(g.puntos[i].py / g.alto) * 100}%` } as CSSProperties} />
           </div>
+          <ValorBajoElDedo
+            x={g.puntos[i].px / g.ancho}
+            y={g.puntos[i].py / g.alto}
+            filas={[{ texto: p.valor, color }, ...(deContexto ? [{ texto: deContexto.valor, color: "var(--pmc-contexto)", rayas: true }] : [])]}
+          />
         </div>
       </div>
       <div className={`${s.ejeX} ${s.conEje}`} aria-hidden>

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import s from "@/components/cuenta/ajustes.module.css";
 import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
+import { TituloDeAjustesEnEspera } from "@/components/cuenta/titulo-en-espera";
 import { VolverAAjustes } from "@/components/layout/volver-a-ajustes";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -43,11 +44,14 @@ export function CabeceraDeSegmentos({
   titulo,
   descripcion,
   extra,
+  viaja,
 }: {
   vuelta?: VueltaDeSegmentos;
   titulo: string | null;
   descripcion?: ReactNode | null;
   extra?: ReactNode;
+  /** El nombre compartido con su fila de la lista (`nombreCompartido.segmento`). */
+  viaja?: string;
 }) {
   const volver = <VolverAAjustes href={vuelta.href}>{vuelta.texto}</VolverAAjustes>;
   if (titulo === null) {
@@ -61,9 +65,7 @@ export function CabeceraDeSegmentos({
           <div className={s.barraDer} />
         </div>
         <div className={s.cabecera} aria-hidden>
-          <div className={`${s.titulo} flex h-[41px] items-center`}>
-            <Skeleton className="h-6 w-3/5" />
-          </div>
+          <TituloDeAjustesEnEspera de="segmento" />
           <div className={s.descripcion}>{LINEA_EN_HUESO}</div>
         </div>
       </>
@@ -75,6 +77,7 @@ export function CabeceraDeSegmentos({
       titulo={titulo}
       descripcion={descripcion === null ? LINEA_EN_HUESO : descripcion}
       extra={extra}
+      viaja={viaja}
     />
   );
 }
