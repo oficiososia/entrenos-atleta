@@ -21,7 +21,7 @@
  * planificada sin actividad (`asignacionId` + `dia`: se casa con esa sesión) y
  * en un día sin plan (solo `dia`).
  */
-import { useCallback, useId, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, ChevronRight, FileUp, LoaderCircle, RotateCw, TriangleAlert, Upload, X } from "lucide-react";
@@ -141,14 +141,17 @@ function Cifras({ t }: { t: TramoPrevio }) {
 }
 
 function Series({ t }: { t: TramoPrevio }) {
-  const { series } = t.actividad;
-  const lista: Array<[string, boolean]> = [
+  const { series, piscinaM } = t.actividad;
+  const todas: Array<[string, boolean]> = [
     ["Pulso", series.pulso],
     ["Potencia", series.potencia],
     ["Ritmo", series.ritmo],
     ["Recorrido", series.gps],
     ["Altitud", series.altitud],
   ];
+  // En una piscina no hay recorrido ni altitud que echar de menos: solo lo que trae.
+  const lista = piscinaM ? todas.filter(([, hay]) => hay) : todas;
+  if (lista.length === 0) return null;
   return (
     <ul className={s.series} aria-label="Datos que trae el archivo">
       {lista.map(([k, hay]) => (
@@ -162,10 +165,11 @@ function Series({ t }: { t: TramoPrevio }) {
 }
 
 function IconoDelDeporte({ vista }: { vista: VistaPrevia | null }) {
+  // Varios deportes: el icono neutro de «actividad». Sin leer aún, el del archivo.
   const disciplina = vista?.tramos.length === 1 ? sportToDiscipline(vista.tramos[0].actividad.sportType) : null;
   return (
     <span className={s.deporte} aria-hidden>
-      {disciplina ? <SportIcon discipline={disciplina} className="size-5" /> : <FileUp className="size-5" strokeWidth={1.75} />}
+      {vista ? <SportIcon discipline={disciplina} className="size-5" /> : <FileUp className="size-5" strokeWidth={1.75} />}
     </span>
   );
 }
@@ -290,13 +294,13 @@ function estadoDeLaFila(estado: EstadoDeArchivo): { palabra: string; tono: "neut
     case "espera":
       return { palabra: "En espera", tono: "neutro", icono: null };
     case "leyendo":
-      return { palabra: "Leyendo", tono: "neutro", icono: gira };
+      return { palabra: "Leyendo…", tono: "neutro", icono: gira };
     case "lista":
       return hayQueGuardar(estado.vista)
         ? { palabra: estado.vista.tramos.every((t) => t.duplicada) ? "Por completar" : "Lista", tono: "neutro", icono: null }
         : { palabra: "Ya estaba", tono: "neutro", icono: <Check strokeWidth={2.4} /> };
     case "guardando":
-      return estado.turno ? { palabra: "En espera", tono: "neutro", icono: null } : { palabra: "Guardando", tono: "neutro", icono: gira };
+      return estado.turno ? { palabra: "En espera", tono: "neutro", icono: null } : { palabra: "Guardando…", tono: "neutro", icono: gira };
     case "guardada": {
       const nuevas = estado.tramos.some((t) => t.estado === "guardada");
       const completadas = estado.tramos.some((t) => t.estado === "completada");
@@ -315,10 +319,21 @@ function detalleDeLoGuardado(estado: Extract<EstadoDeArchivo, { paso: "guardada"
   const hechas = [...new Set(estado.tramos.filter((t) => t.estado === "guardada").map((t) => t.emparejadaCon?.titulo).filter((x) => x != null))];
   if (hechas.length > 0) return `${hechas.map((h) => `«${h}»`).join(" y ")}: ${hechas.length === 1 ? "hecha" : "hechas"}.`;
   const anadido = estado.tramos.flatMap((t) => t.anadido);
-  return anadido.length > 0 ? `Ya estaba. Hemos añadido ${enumerar(anadido)}.` : null;
+  return anadido.length > 0 ? `Ya estaba: hemos añadido ${enumerar(anadido)}.` : null;
 }
 
-function Fila({ a, alReintentar, alQuitar }: { a: ArchivoSubido; alReintentar: () => void; alQuitar: () => void }) {
+function Fila({
+  a,
+  conEnlace,
+  alReintentar,
+  alQuitar,
+}: {
+  a: ArchivoSubido;
+  /** Con algo aún sin subir, las filas no llevan a otra pantalla: se perdería. */
+  conEnlace: boolean;
+  alReintentar: () => void;
+  alQuitar: () => void;
+}) {
   const { estado } = a;
   const vista = "vista" in estado ? estado.vista : null;
   const { palabra, tono, icono } = estadoDeLaFila(estado);
@@ -330,7 +345,7 @@ function Fila({ a, alReintentar, alQuitar }: { a: ArchivoSubido; alReintentar: (
     : [];
   const incompleta = estado.paso === "guardada" && estado.tramos.some((t) => t.incompleta);
   const nota = estado.paso === "no_vale" || estado.paso === "fallo" ? estado.error : estado.paso === "guardada" ? detalleDeLoGuardado(estado) : null;
-  const id = estado.paso === "guardada" ? estado.tramos[0].id : estado.paso === "lista" && !hayQueGuardar(estado.vista) ? estado.vista.tramos[0].duplicada!.id : null;
+  const id = !conEnlace ? null : estado.paso === "guardada" ? estado.tramos[0].id : estado.paso === "lista" && !hayQueGuardar(estado.vista) ? estado.vista.tramos[0].duplicada!.id : null;
   const cuerpo = (
     <>
       <IconoDelDeporte vista={vista} />
@@ -534,11 +549,20 @@ export function SubirActividad({
     setSobran(0);
   }, []);
 
+  const pendiente = quedaAlgo(archivos);
+  // Recargar o cerrar la pestaña con algo sin subir: el navegador lo pregunta antes.
+  useEffect(() => {
+    if (!pendiente) return;
+    const avisar = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", avisar);
+    return () => window.removeEventListener("beforeunload", avisar);
+  }, [pendiente]);
+
   const cerrar = useCallback(() => {
     setAbierta(false);
     // Acabado todo, tras la salida de la hoja (la congela `Sheet`) vuelve al principio. Si queda algo, no se tira.
-    if (!quedaAlgo(archivos)) setTimeout(empezarDeNuevo, 250);
-  }, [archivos, empezarDeNuevo]);
+    if (!pendiente) setTimeout(empezarDeNuevo, 250);
+  }, [pendiente, empezarDeNuevo]);
 
   const quitar = (clave: string) => setArchivos((as) => as.filter((a) => a.clave !== clave));
   const reintentar = (a: ArchivoSubido) => ("vista" in a.estado && a.estado.vista ? guardar([a]) : leer(a));
@@ -618,7 +642,7 @@ export function SubirActividad({
             <SheetAcciones>
               {hayQueGuardar(uno.estado.vista!, asignacionId) && (
                 <Button type="button" variant="brand" onClick={() => guardar([uno])} loading={uno.estado.paso === "guardando"}>
-                  {uno.estado.paso === "fallo" ? "Reintentar" : uno.estado.vista!.tramos.every((t) => t.duplicada) ? "Añadir lo que falta" : "Guardar"}
+                  {uno.estado.paso === "fallo" ? "Reintentar" : uno.estado.vista!.tramos.every((t) => t.duplicada) ? "Completarla" : "Guardar"}
                 </Button>
               )}
               <Button type="button" variant="outline" onClick={empezarDeNuevo} disabled={uno.estado.paso === "guardando"}>
@@ -641,7 +665,7 @@ export function SubirActividad({
                     ? "Actividad guardada"
                     : `${nombreDe(uno.estado.vista)}: ${uno.estado.tramos.length} actividades guardadas`}
               </p>
-              <p className={s.hechoDetalle}>{detalleDeLoGuardado(uno.estado) ?? "Está en tus actividades."}</p>
+              <p className={s.hechoDetalle}>{detalleDeLoGuardado(uno.estado) ?? (uno.estado.tramos.length > 1 ? "Están en tus actividades." : "Está en tus actividades.")}</p>
             </div>
             <SheetAcciones>
               {uno.estado.tramos.some((t) => t.incompleta) ? (
@@ -677,7 +701,7 @@ export function SubirActividad({
             )}
             <ul className={s.lista}>
               {archivos.map((a) => (
-                <Fila key={a.clave} a={a} alReintentar={() => reintentar(a)} alQuitar={() => quitar(a.clave)} />
+                <Fila key={a.clave} a={a} conEnlace={!pendiente} alReintentar={() => reintentar(a)} alQuitar={() => quitar(a.clave)} />
               ))}
             </ul>
             {porGuardar.length > 0 && <p className={s.sinSesion}>Cada una se une a la sesión de su día y su deporte, si la tenías.</p>}

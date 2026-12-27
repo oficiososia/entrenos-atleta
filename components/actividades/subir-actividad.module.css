@@ -304,7 +304,7 @@
 }
 
 .fila {
-  padding: 6px 0;
+  padding: 12px 0;
 }
 
 .fila + .fila {
@@ -315,7 +315,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 56px;
+  min-height: 44px;
   border-radius: 12px;
   color: var(--color-fg);
 }
@@ -389,7 +389,7 @@ a.filaCuerpo:focus-visible {
 
 /* La nota y los botones, bajo el texto (40 del icono + 12 de hueco). */
 .filaNota {
-  padding: 0 0 8px 52px;
+  padding: 2px 0 0 52px;
   font-size: 14px;
   line-height: 1.4;
   color: var(--color-fg);
@@ -398,7 +398,7 @@ a.filaCuerpo:focus-visible {
 .filaAcciones {
   display: flex;
   gap: 8px;
-  padding: 0 0 8px 52px;
+  padding: 10px 0 0 52px;
 }
 
 /* ---------------------------------------------------------- Leyendo / hecho --- */
