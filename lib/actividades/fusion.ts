@@ -227,6 +227,7 @@ export interface Actividad {
   tss_procedencia: "propio" | "trainingpeaks" | null;
 
   matched_assignment_id: string | null;
+  /** Lo puso el atleta a mano. Sin sesión: la descasó, y no se casa sola. */
   manual_pair: boolean;
   /** `null` si no se pidió detalle. */
   detalle: DetalleActividad | null;
@@ -524,10 +525,6 @@ export function fusionar(
     tssProcedencia = "trainingpeaks";
   }
 
-  // El emparejado con el plan: el de la fila viva (TrainingPeaks no se
-  // empareja: es anterior al plan).
-  const conAsignacion = i?.matched_assignment_id ? i : null;
-
   const fuentes: Fuente[] = [];
   if (i) fuentes.push("intervals");
   if (tp) fuentes.push("trainingpeaks");
@@ -583,8 +580,12 @@ export function fusionar(
     if_factor: ifFactor,
     tss_procedencia: tssProcedencia,
 
-    matched_assignment_id: conAsignacion?.matched_assignment_id ?? null,
-    manual_pair: conAsignacion?.manual_pair === true,
+    // El emparejado con el plan: el de la fila viva (TrainingPeaks no se
+    // empareja: es anterior al plan). `manual_pair` va aunque no haya sesión: sin
+    // ella dice que el atleta la DESCASÓ a mano, y quien lee no la casa sola
+    // (`casarSueltasDelDia`). Hasta el 27-dic-2026 se perdía y volvía a casarse.
+    matched_assignment_id: i?.matched_assignment_id || null,
+    manual_pair: i?.manual_pair === true,
     detalle,
   };
 }

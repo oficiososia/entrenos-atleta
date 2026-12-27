@@ -138,6 +138,32 @@ describe("fetchCalendarMonthOrThrow", () => {
   });
 });
 
+/** Lo casa la lectura por día y deporte; lo que el atleta descasó a mano, no (27-dic-2026). */
+describe("fetchCalendarMonthOrThrow: una carrera suelta el día de su sesión", () => {
+  const leer = async (manual_pair: boolean) => {
+    cliente({
+      workout_assignments: { data: [assignmentRow], error: null },
+      intervals_activities: {
+        data: [{ id: "i1", athlete_id: "ath-1", source: "GARMIN_CONNECT", start_date_local: "2026-08-05T07:02:00+00:00", type: "Run", moving_time_s: 2990, matched_assignment_id: null, manual_pair }],
+        error: null,
+      },
+    });
+    return (await fetchCalendarMonthOrThrow(2026, 8)).days.get("2026-08-05")!;
+  };
+
+  it("sin tocar, es la de la sesión", async () => {
+    const dia = await leer(false);
+    expect(dia.assignments[0].primary_match?.id).toBe("i1");
+    expect(dia.loose_activities).toHaveLength(0);
+  });
+
+  it("descasada a mano, se queda suelta", async () => {
+    const dia = await leer(true);
+    expect(dia.assignments[0].primary_match ?? null).toBeNull();
+    expect(dia.loose_activities.map((a) => a.id)).toEqual(["i1"]);
+  });
+});
+
 /**
  * «Pendiente» o «no hecha» con el MISMO hoy que el resto de la pantalla
  * (`todayIso()`, Madrid): a las 00:30 la sesión de ayer ya es de ayer, aunque
