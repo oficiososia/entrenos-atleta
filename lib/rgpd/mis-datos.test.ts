@@ -27,7 +27,7 @@ function fuente(
     pedidas,
     generadoEn: new Date("2026-11-01T22:30:00Z"),
     cuenta: { email: "carla@example.com", creada_en: "2026-08-01T10:00:00Z", ultimo_acceso: null },
-    ficha: { id: "a1", first_name: "Carla", coach_notes: "nota", access_token: "TOKEN" },
+    ficha: { id: "a1", first_name: "Carla", access_token: "TOKEN" },
     consentimientosDelAlta: async () => extra.alta ?? { filas: [] },
     async *paginas(s: SeccionDeMisDatos): AsyncGenerator<Fila[], FinDeSeccion> {
       pedidas.push(s.clave);
@@ -118,7 +118,7 @@ describe("qué entra en «mis datos»", () => {
     });
     const { texto, doc } = await documento(f);
     expect(doc.formato).toMatchObject({ app: "Nexo", version: VERSION_MIS_DATOS, generado_en: "2026-11-01T22:30:00.000Z" });
-    expect(doc.ficha).toEqual({ id: "a1", first_name: "Carla", coach_notes: "nota" });
+    expect(doc.ficha).toEqual({ id: "a1", first_name: "Carla" });
     expect(Object.keys(doc.secciones)).toEqual(SECCIONES_DE_MIS_DATOS.map((s) => s.clave));
     expect(f.pedidas).toEqual(SECCIONES_DE_MIS_DATOS.map((s) => s.clave));
     expect(doc.secciones.suscripciones_push.filas).toEqual([{ id: "s1", endpoint: "https://push/x", user_agent: "Safari" }]);
