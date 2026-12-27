@@ -9,7 +9,9 @@
  *     TrainingPeaks (que no trae hora, solo día) se casa con la fuente viva por
  *     día + familia de deporte + duración (`emparejarTp`); dos filas de
  *     TrainingPeaks NUNCA se funden entre sí (eso lo resuelve la huella al
- *     importar), y dos de intervals.icu tampoco (su id es la sesión).
+ *     importar), y dos de intervals.icu tampoco (su id es la sesión). La que
+ *     el atleta subió a mano y luego trajo intervals.icu sí es una sola
+ *     (`gemelas.ts`).
  *  2. FUNDE cada grupo campo a campo (`fusionar`): de cada campo, el primer
  *     valor no vacío según `REGLAS_FUSION`, y apunta de qué fuente salió. La
  *     fila REPRESENTANTE es la de intervals.icu, y si no la de TrainingPeaks
@@ -25,6 +27,7 @@
  * entrenos-atleta).
  */
 
+import { familiaDeporte, sinSubidasRepetidas } from "./gemelas";
 import type { ActivityForTss } from "./metrics";
 import type { ZoneBucket } from "./zones";
 import {
@@ -92,6 +95,8 @@ export interface FilaIntervals {
   manual_pair?: boolean | null;
   matched_assignment_id?: string | null;
   detalle?: Partial<DetalleActividad> | null;
+  /** No es una columna: la subida a mano (.FIT) que ya se fundió en esta (`gemelas.ts`). */
+  subida_id?: string;
 }
 
 /**
@@ -158,6 +163,12 @@ export interface Actividad {
   intervals_id: string | null;
   /** `tp-<uuid>` si TrainingPeaks la trae. */
   trainingpeaks_id: string | null;
+  /**
+   * El id de la que el atleta subió a mano (.FIT), si intervals.icu trajo
+   * después la misma salida y ya va fundida en esta (`gemelas.ts`). Ausente
+   * en las demás.
+   */
+  subida_id?: string;
   athlete_id: string;
   /** Qué fuentes la traen (orden fijo: intervals, trainingpeaks). */
   fuentes: Fuente[];
@@ -247,14 +258,7 @@ function vacio(v: unknown): boolean {
  * de las dos plataformas. Es lo único que necesita la detección: una salida en
  * rodillo y la misma en carretera no van a coincidir en hora de todos modos.
  */
-export function familiaDeporte(type: string | null | undefined): string | null {
-  if (!type) return null;
-  const t = type.toLowerCase();
-  if (t.includes("swim")) return "swim";
-  if (t.includes("ride") || t.includes("bike") || t.includes("cycl")) return "ride";
-  if (t.includes("run") || t.includes("walk") || t.includes("hike")) return "run";
-  return t;
-}
+export { familiaDeporte };
 
 /**
  * El tipo de intervals.icu en el vocabulario común (`Ride`, `Run`, `Swim`…),
@@ -343,12 +347,16 @@ export function emparejarTp(
  * Las filas de las dos fuentes, agrupadas por sesión: cada fila de
  * intervals.icu es una sesión, y TrainingPeaks casa con ellas o va sola. `tp`
  * es opcional.
+ *
+ * Antes de nada, la que el atleta subió a mano y luego llegó de intervals.icu
+ * es UNA (27-dic-2026, `gemelas.ts`): queda la importada, con lo que le falte
+ * de la subida.
  */
 export function agruparFuentes(
   intervals: readonly FilaIntervals[],
   tp: readonly FilaTp[] = [],
 ): GrupoDeFuentes[] {
-  const grupos: GrupoDeFuentes[] = intervals.map((i) => ({ intervals: i, tp: null }));
+  const grupos: GrupoDeFuentes[] = sinSubidasRepetidas(intervals).map((i) => ({ intervals: i, tp: null }));
 
   // TrainingPeaks al final: casa con grupos ya formados, o va sola.
   if (tp.length > 0) {
@@ -533,6 +541,7 @@ export function fusionar(
     id: i?.id ?? tp?.id ?? "",
     intervals_id: i ? i.id : null,
     trainingpeaks_id: tp ? tp.id : null,
+    ...(i?.subida_id ? { subida_id: i.subida_id } : {}),
     athlete_id: representante.athlete_id,
     fuentes,
     origen,
