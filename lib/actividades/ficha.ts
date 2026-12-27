@@ -624,9 +624,9 @@ export function fraseDelRpe(rpe: number): string {
  */
 export function motivoSinRecorrido(a: { origen: string | null; sin_hora: boolean; enInterior: boolean; disciplina: DisciplineCode | null }): string {
   if (a.sin_hora) return "TrainingPeaks solo envía el resumen de esta sesión: no hay mapa ni gráficas.";
-  if (a.origen === "NEXO_FIT") return "La subiste a mano. De un archivo subido a mano no se guarda el recorrido, así que no hay mapa ni segmentos.";
   if (a.disciplina === "natacion") return "En la piscina no hay GPS, así que no hay mapa.";
   if (a.enInterior) return "En el rodillo o en la cinta no hay GPS, así que no hay mapa.";
+  if (a.origen === "NEXO_FIT") return "El archivo que subiste no trajo el recorrido. Si tu reloj lo grabó, vuelve a subir el .FIT original y lo añadimos.";
   return "El reloj no guardó el recorrido de esta salida.";
 }
 

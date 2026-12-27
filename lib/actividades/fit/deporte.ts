@@ -41,3 +41,8 @@ export function tipoDeDeporteDelFit(sport: string | null | undefined, subSport: 
       return "Workout";
   }
 }
+
+/** ¿Es la transición de un multideporte (T1, T2)? */
+export function esTransicionDelFit(sport: unknown): boolean {
+  return sport === "transition";
+}

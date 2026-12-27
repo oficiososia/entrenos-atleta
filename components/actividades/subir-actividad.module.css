@@ -6,7 +6,7 @@
  * flotante). Aquí no hay más blur: el contenido que desplaza no lo lleva.
  *
  * Movimiento (solo `transform` y `opacity`, y nada con reduced-motion):
- *  · crossfade entre pasos (elegir → leyendo → vista → hecho), 200 ms;
+ *  · crossfade entre pasos (elegir → leyendo → vista o lista → hecho), 200 ms;
  *  · magnification: la zona de soltar crece un 2 % al arrastrar encima o al
  *    enfocarla, y se hunde un poco al pulsar;
  *  · el check del hecho se dibuja (`CheckDibujado`).
@@ -246,6 +246,176 @@
 .sinSesion {
   font-size: 14px;
   color: var(--color-fg-muted);
+}
+
+/* ----------------------------------------------- Los deportes de un triatlón --- */
+
+.tramos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tramo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  font-size: 15px;
+  color: var(--color-fg);
+}
+
+.tramoNombre {
+  font-weight: 700;
+}
+
+.tramoCifras {
+  margin-left: auto;
+  color: var(--color-fg-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.transicion {
+  margin: 2px 0 2px 9px;
+  padding: 4px 0 4px 19px;
+  border-left: 2px solid var(--color-border);
+  font-size: 13px;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------- Varios archivos --- */
+
+.resumen {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lista {
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-fg) 8%, transparent);
+}
+
+.fila {
+  padding: 12px 0;
+}
+
+.fila + .fila {
+  border-top: 1px solid var(--color-border);
+}
+
+.filaCuerpo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-radius: 12px;
+  color: var(--color-fg);
+}
+
+a.filaCuerpo:active {
+  opacity: 0.6;
+}
+
+a.filaCuerpo:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.filaTexto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.filaNombre {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.filaDetalle {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.filaEstado {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-fg-muted);
+}
+
+.filaEstado svg {
+  width: 16px;
+  height: 16px;
+}
+
+.filaEstado[data-tono="bien"] {
+  color: var(--color-success-text);
+}
+
+.filaEstado[data-tono="mal"] {
+  color: var(--color-danger-text);
+}
+
+.filaEstado .filaIr {
+  color: var(--color-fg-subtle);
+}
+
+/* La nota y los botones, bajo el texto (40 del icono + 12 de hueco). */
+.filaNota {
+  padding: 2px 0 0 52px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-fg);
+}
+
+.filaAcciones {
+  display: flex;
+  gap: 8px;
+  padding: 10px 0 0 52px;
+}
+
+/* Con varias, los botones se quedan a la vista mientras la lista se desplaza:
+ * con veinte archivos, «Guardar» quedaba muy por debajo. A sangre de la hoja y
+ * hasta su borde (los márgenes deshacen el relleno de `sheet.module.css`). */
+.paso .acciones {
+  --pie: calc(30px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  position: sticky;
+  /* `bottom` cuenta desde dentro del relleno de la hoja: sin restarlo, la lista asomaba por debajo. */
+  bottom: calc(-1 * var(--pie));
+  z-index: 1;
+  margin: 0 calc(-1 * var(--relleno-hoja)) calc(-1 * var(--pie));
+  padding: 12px var(--relleno-hoja) var(--pie);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/* Lo que recibe el foco no queda debajo de ellos. */
+.fila a,
+.fila button {
+  scroll-margin-bottom: 120px;
+}
+
+@media (min-width: 1024px) {
+  .paso .acciones {
+    --pie: 24px;
+  }
 }
 
 /* ---------------------------------------------------------- Leyendo / hecho --- */

@@ -14,6 +14,16 @@
  * El TSS no se guarda: lo calcula la cadena de siempre (`computeTSS`) con los
  * umbrales del atleta. Aquí solo se lee.
  *
+ * Desde el 27-dic-2026 lee también las VUELTAS (con sus LARGOS si es piscina;
+ * `vueltas-del-fit.ts`) y el largo de la piscina, y PARTE un multideporte: un
+ * triatlón son varias sesiones en un mismo fichero, y sale una actividad por
+ * deporte (`leerTramosDelFit`). Las transiciones no son una actividad: su
+ * tiempo es el hueco entre dos tramos (`lib/actividades/multideporte.ts`).
+ *
+ * EL FICHERO NO ES DE FIAR: tamaño, número de muestras, de tramos y de días
+ * tienen tope, y la fecha tiene que ser posible. Nada de él se ejecuta ni se
+ * usa como ruta, id o texto libre.
+ *
  * Librería: `fit-file-parser` (MIT, la misma que ya usa la importación de
  * TrainingPeaks de la app del entrenador). Con `force: false` se comprueba el
  * CRC: un fichero cortado o que no es un .FIT se rechaza.
@@ -23,7 +33,8 @@ import "server-only";
 import FitParser from "fit-file-parser";
 
 import { compactarStreams, type StreamsCompactos } from "../streams";
-import { tipoDeDeporteDelFit } from "./deporte";
+import { esTransicionDelFit, tipoDeDeporteDelFit } from "./deporte";
+import { piscinaDelFit, vueltasDelFit, type VueltaDelFit } from "./vueltas-del-fit";
 
 /** Tope de lo que se sube: por debajo del límite de cuerpo de una función de Vercel (4,5 MB). */
 export const TAMANO_MAXIMO_SUBIDA = 4 * 1024 * 1024;
@@ -31,13 +42,23 @@ export const TAMANO_MAXIMO_SUBIDA = 4 * 1024 * 1024;
 /** Tope del .FIT ya descomprimido (de un .zip o .fit.gz): un ZIP bomba se para aquí. */
 export const TAMANO_MAXIMO_FIT = 16 * 1024 * 1024;
 
+/** Tope de muestras: ~55 h a una por segundo. */
+const MUESTRAS_MAXIMAS = 200_000;
+/** Tope de lo que dura una actividad: las series se reparten segundo a segundo. */
+const DURACION_MAXIMA_S = 4 * 24 * 3600;
+/** Tope de deportes en un fichero (un triatlón con sus transiciones son cinco sesiones). */
+const SESIONES_MAXIMAS = 20;
+/** Un reloj sin hora puesta graba en 1989; antes de 2000 no hay .FIT de verdad. */
+const FECHA_MINIMA = Date.UTC(2000, 0, 1);
+
 export type ErrorDeLectura =
   | "vacio"
   | "demasiado_grande"
   | "no_es_fit"
   | "danado"
   | "sin_actividad"
-  | "varias_sesiones";
+  | "fecha_imposible"
+  | "zip_con_varias";
 
 export class FitNoValido extends Error {
   constructor(
@@ -76,6 +97,10 @@ export interface ActividadDeFit {
   calories: number | null;
   /** El aparato que lo grabó, si el fichero lo dice (`garmin`, `zwift`…). */
   dispositivo: string | null;
+  /** Lo que mide la piscina (m), si el reloj lo dice y es nado en piscina. */
+  piscinaM: number | null;
+  /** Las vueltas del reloj, en la forma común; en piscina, cada una con sus largos. */
+  vueltas: VueltaDelFit[];
   streams: StreamsCompactos | null;
   /** Qué series trae, para la vista previa («pulso · potencia · GPS»). */
   series: { pulso: boolean; potencia: boolean; ritmo: boolean; gps: boolean; altitud: boolean };
@@ -240,66 +265,64 @@ export function streamsDeRegistros(registros: ReadonlyArray<Registro>): StreamsC
   return compactos;
 }
 
+/** Lo del fichero que es común a todos sus tramos. */
+interface DelFichero {
+  /** Lo que se suma al UTC para la hora del reloj, en segundos (`null` = la de Madrid). */
+  desfaseS: number | null;
+  /** El deporte del mensaje `sport`, para un fichero sin sesión. */
+  deporte: string | null;
+  dispositivo: string | null;
+}
+
 /**
- * Lee un .FIT y devuelve la actividad en la forma de intervals.icu. Lanza
- * `FitNoValido` con el motivo (para el mensaje al atleta) si no se puede.
+ * Las distancias de un tramo, desde su propio cero: hay relojes que en un
+ * multideporte siguen contando la del deporte anterior.
  */
-export async function leerFit(bytes: Uint8Array): Promise<ActividadDeFit> {
-  if (bytes.byteLength === 0) throw new FitNoValido("vacio");
-  if (bytes.byteLength > TAMANO_MAXIMO_FIT) throw new FitNoValido("demasiado_grande");
-  if (!pareceFit(bytes)) throw new FitNoValido("no_es_fit");
+function desdeSuCero(registros: Registro[]): Registro[] {
+  const primera = registros.map((r) => num(r.distance)).find((d) => d != null) ?? 0;
+  if (primera < 50) return registros;
+  return registros.map((r) => {
+    const d = num(r.distance);
+    return d == null ? r : { ...r, distance: Math.max(0, d - primera) };
+  });
+}
 
-  let datos: Awaited<ReturnType<FitParser["parseAsync"]>>;
-  try {
-    const copia = bytes.slice().buffer as ArrayBuffer;
-    datos = await new FitParser({ force: false, mode: "list" }).parseAsync(copia);
-  } catch (e) {
-    throw new FitNoValido("danado", e instanceof Error ? e.message : String(e));
-  }
-
-  const sesiones = (datos.sessions ?? []) as Registro[];
-  // Un multideporte (triatlón con transiciones) son varias sesiones: hoy no se parte.
-  if (sesiones.length > 1) throw new FitNoValido("varias_sesiones");
-  const sesion: Registro | undefined = sesiones[0];
-  const registros = (datos.records ?? []) as Registro[];
-  const streams = streamsDeRegistros(registros);
-
+/** Una sesión del fichero (con sus muestras, vueltas y largos) → la actividad. `null` si no llega al minuto. */
+function actividadDe(
+  sesion: Registro | undefined,
+  registros: Registro[],
+  laps: Registro[],
+  lengths: Registro[],
+  f: DelFichero,
+): ActividadDeFit | null {
   const primerRegistro = registros.map((r) => fecha(r.timestamp)).find((d) => d != null) ?? null;
   const inicio = fecha(sesion?.start_time) ?? primerRegistro;
-  if (!inicio) throw new FitNoValido("sin_actividad");
+  if (!inicio) return null;
+  if (inicio.getTime() < FECHA_MINIMA || inicio.getTime() > Date.now() + 24 * 3600 * 1000) throw new FitNoValido("fecha_imposible");
+
+  const tiempos = registros.map((r) => fecha(r.timestamp)?.getTime()).filter((t): t is number => t != null);
+  const duraS = tiempos.length > 1 ? (tiempos[tiempos.length - 1] - tiempos[0]) / 1000 : 0;
+  if (duraS > DURACION_MAXIMA_S || (pos(sesion?.total_elapsed_time) ?? 0) > DURACION_MAXIMA_S) throw new FitNoValido("fecha_imposible");
+  const streams = streamsDeRegistros(registros);
 
   const ultimo = streams ? streams.sampled_at_s[streams.sampled_at_s.length - 1] : null;
   const movingTimeS = Math.round(pos(sesion?.total_timer_time) ?? pos(sesion?.total_moving_time) ?? ultimo ?? 0);
   const elapsedTimeS = Math.round(pos(sesion?.total_elapsed_time) ?? ultimo ?? movingTimeS);
-  if (movingTimeS < 60) throw new FitNoValido("sin_actividad");
+  if (movingTimeS < 60) return null;
 
-  // La hora local: la del propio reloj (`activity.local_timestamp` − `timestamp`)
-  // si la trae; si no, la de Madrid (el club es de Logroño).
-  const actividad = datos.activity as Registro | undefined;
-  const local = fecha(actividad?.local_timestamp);
-  const marca = fecha(actividad?.timestamp);
-  const desfase =
-    local && marca && Math.abs(local.getTime() - marca.getTime()) <= 14 * 3600 * 1000
-      ? Math.round((local.getTime() - marca.getTime()) / 1000)
-      : desfaseDeMadrid(inicio);
-
-  const deporte = typeof sesion?.sport === "string" ? sesion.sport : null;
+  const sport = (typeof sesion?.sport === "string" ? sesion.sport : null) ?? f.deporte;
   const subDeporte = typeof sesion?.sub_sport === "string" ? sesion.sub_sport : null;
-  const sport = deporte ?? (typeof (datos.sports as Registro[] | undefined)?.[0]?.sport === "string"
-    ? ((datos.sports as Registro[])[0].sport as string)
-    : null);
+  const sportType = tipoDeDeporteDelFit(sport, subDeporte);
 
   const distanciaDeLaSerie = streams?.distance ? maximoDe(streams.distance) : null;
   const distanceM = redondea(pos(sesion?.total_distance) ?? distanciaDeLaSerie, 1);
   const np = potenciaNormalizada(streams?.watts);
 
-  const fabricante = (datos.file_ids as Registro[] | undefined)?.[0]?.manufacturer;
-
   return {
-    sportType: tipoDeDeporteDelFit(sport, subDeporte),
+    sportType,
     deporteDelReloj: [sport, subDeporte && subDeporte !== "generic" ? subDeporte : null].filter(Boolean).join(" · ") || null,
     startDateUtc: inicio.toISOString(),
-    startDateLocal: horaDePared(inicio, desfase),
+    startDateLocal: horaDePared(inicio, f.desfaseS ?? desfaseDeMadrid(inicio)),
     movingTimeS,
     elapsedTimeS: Math.max(elapsedTimeS, movingTimeS),
     distanceM: distanceM != null && distanceM > 0 ? distanceM : null,
@@ -318,7 +341,9 @@ export async function leerFit(bytes: Uint8Array): Promise<ActividadDeFit> {
     averageCadence: redondea(pos(sesion?.avg_cadence) ?? mediaDe(streams?.cadence, { sinCeros: true })),
     totalElevationGain: redondea(pos(sesion?.total_ascent) ?? desnivelDe(streams?.altitude)),
     calories: redondea(pos(sesion?.total_calories)),
-    dispositivo: typeof fabricante === "string" ? fabricante : null,
+    dispositivo: f.dispositivo,
+    piscinaM: sportType === "Swim" ? piscinaDelFit(sesion?.pool_length) : null,
+    vueltas: vueltasDelFit(laps, lengths),
     streams,
     series: {
       pulso: !!streams?.heartrate,
@@ -328,4 +353,87 @@ export async function leerFit(bytes: Uint8Array): Promise<ActividadDeFit> {
       altitud: !!streams?.altitude,
     },
   };
+}
+
+/** A qué sesión toca cada mensaje, por su hora: la última que ya había empezado. */
+function repartir(mensajes: Registro[], hora: (r: Registro) => Date | null, inicios: number[]): Registro[][] {
+  const partes: Registro[][] = inicios.map(() => []);
+  for (const m of mensajes) {
+    const t = hora(m)?.getTime();
+    if (t == null) continue;
+    let k = 0;
+    while (k + 1 < inicios.length && t >= inicios[k + 1]) k++;
+    partes[k].push(m);
+  }
+  return partes;
+}
+
+/**
+ * Lee un .FIT y devuelve sus actividades en la forma de intervals.icu: UNA, o
+ * una por deporte si es un multideporte (en orden, sin las transiciones).
+ * Lanza `FitNoValido` con el motivo (para el mensaje al atleta) si no se puede.
+ */
+export async function leerTramosDelFit(bytes: Uint8Array): Promise<ActividadDeFit[]> {
+  if (bytes.byteLength === 0) throw new FitNoValido("vacio");
+  if (bytes.byteLength > TAMANO_MAXIMO_FIT) throw new FitNoValido("demasiado_grande");
+  if (!pareceFit(bytes)) throw new FitNoValido("no_es_fit");
+
+  let datos: Awaited<ReturnType<FitParser["parseAsync"]>>;
+  try {
+    const copia = bytes.slice().buffer as ArrayBuffer;
+    datos = await new FitParser({ force: false, mode: "list" }).parseAsync(copia);
+  } catch (e) {
+    throw new FitNoValido("danado", e instanceof Error ? e.message : String(e));
+  }
+
+  const registros = (datos.records ?? []) as Registro[];
+  if (registros.length > MUESTRAS_MAXIMAS) throw new FitNoValido("demasiado_grande");
+  const laps = (datos.laps ?? []) as Registro[];
+  const lengths = ((datos as { lengths?: unknown }).lengths ?? []) as Registro[];
+
+  // La hora local: la del propio reloj (`activity.local_timestamp` − `timestamp`)
+  // si la trae; si no, la de Madrid (el club es de Logroño).
+  const actividad = datos.activity as Registro | undefined;
+  const local = fecha(actividad?.local_timestamp);
+  const marca = fecha(actividad?.timestamp);
+  const deporteSuelto = (datos.sports as Registro[] | undefined)?.[0]?.sport;
+  const fabricante = (datos.file_ids as Registro[] | undefined)?.[0]?.manufacturer;
+  const delFichero: DelFichero = {
+    desfaseS:
+      local && marca && Math.abs(local.getTime() - marca.getTime()) <= 14 * 3600 * 1000
+        ? Math.round((local.getTime() - marca.getTime()) / 1000)
+        : null,
+    deporte: typeof deporteSuelto === "string" ? deporteSuelto : null,
+    dispositivo: typeof fabricante === "string" ? fabricante : null,
+  };
+
+  // La sesión que resume un multideporte entero no es un tramo más.
+  const sesiones = ((datos.sessions ?? []) as Registro[]).filter((x) => x.sport !== "multisport");
+  if (sesiones.length > SESIONES_MAXIMAS) throw new FitNoValido("danado", `${sesiones.length} sesiones`);
+  if (sesiones.length <= 1) {
+    const una = actividadDe(sesiones[0], registros, laps, lengths, delFichero);
+    if (!una) throw new FitNoValido("sin_actividad");
+    return [una];
+  }
+
+  const enOrden = sesiones
+    .filter((x) => fecha(x.start_time) != null)
+    .sort((a, b) => fecha(a.start_time)!.getTime() - fecha(b.start_time)!.getTime());
+  if (enOrden.length === 0) throw new FitNoValido("sin_actividad");
+  const inicios = enOrden.map((x) => fecha(x.start_time)!.getTime());
+  const suyas = repartir(registros, (r) => fecha(r.timestamp), inicios);
+  const susVueltas = repartir(laps, (l) => fecha(l.start_time) ?? fecha(l.timestamp), inicios);
+  const susLargos = repartir(lengths, (l) => fecha(l.start_time) ?? fecha(l.timestamp), inicios);
+  const tramos = enOrden.flatMap((x, k) => {
+    if (esTransicionDelFit(x.sport)) return [];
+    const a = actividadDe(x, desdeSuCero(suyas[k]), susVueltas[k], susLargos[k], delFichero);
+    return a ? [a] : [];
+  });
+  if (tramos.length === 0) throw new FitNoValido("sin_actividad");
+  return tramos;
+}
+
+/** La actividad de un .FIT de un solo deporte (de un multideporte, el primero). */
+export async function leerFit(bytes: Uint8Array): Promise<ActividadDeFit> {
+  return (await leerTramosDelFit(bytes))[0];
 }

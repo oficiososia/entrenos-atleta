@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { FitBaseType as T, FitEncoder } from "fit-file-parser/encoder";
 import { describe, expect, it } from "vitest";
 
 import { computeTSS } from "../metrics";
 import { tipoDeDeporteDelFit } from "./deporte";
-import { FitNoValido, leerFit, pareceFit, pendienteSuavizada, potenciaNormalizada, TAMANO_MAXIMO_FIT } from "./leer-fit";
+import { largosDeLasVueltas } from "../largos";
+import { FitNoValido, leerFit, leerTramosDelFit, pareceFit, pendienteSuavizada, potenciaNormalizada, TAMANO_MAXIMO_FIT } from "./leer-fit";
 
 /** Los .FIT de `__fixtures__/` los escribe `scripts/generar-fixtures-fit.mjs` (ficheros FIT reales, con CRC). */
 const fixture = (n: string) => new Uint8Array(readFileSync(path.join(__dirname, "__fixtures__", n)));
@@ -131,6 +133,48 @@ describe("leerFit · carrera y natación", () => {
   });
 });
 
+describe("leerFit · piscina con largos", () => {
+  it("lo que mide la piscina y, por vuelta, sus largos con estilo y brazadas", async () => {
+    const a = await leerFit(fixture("piscina-largos.fit"));
+    expect(a.sportType).toBe("Swim");
+    expect(a.piscinaM).toBe(25);
+    expect(a.distanceM).toBe(400);
+    expect(a.vueltas).toHaveLength(5);
+    expect(a.vueltas.map((v) => v.lengths?.length)).toEqual([8, 1, 4, 1, 4]);
+    const largos = largosDeLasVueltas(a.vueltas as unknown as Array<Record<string, unknown>>, a.piscinaM);
+    expect(largos.filter((l) => !l.descanso)).toHaveLength(16);
+    expect(largos.filter((l) => l.descanso).map((l) => l.tiempo_s)).toEqual([30, 20]);
+    expect(largos[0]).toMatchObject({ n: 1, estilo: "Libre", brazadas: 18, tiempo_s: 25, ritmo_100m_s: 100, swolf: 43 });
+    expect(largos[9]).toMatchObject({ n: 9, estilo: "Espalda" });
+    expect(largos.at(-1)).toMatchObject({ n: 16, estilo: "Braza" });
+  });
+
+  it("sin largos en el fichero, las vueltas se reparten como las de intervals.icu", () => {
+    const largos = largosDeLasVueltas([{ distance: 100, moving_time: 100 }], 25);
+    expect(largos).toHaveLength(4);
+    expect(largos[0].estilo).toBeNull();
+  });
+});
+
+describe("leerTramosDelFit · triatlón en un fichero", () => {
+  it("una actividad por deporte, en orden y con lo suyo; las transiciones no son una actividad", async () => {
+    const t = await leerTramosDelFit(fixture("triatlon.fit"));
+    expect(t.map((a) => a.sportType)).toEqual(["OpenWaterSwim", "Ride", "Run"]);
+    expect(t.map((a) => a.movingTimeS)).toEqual([300, 720, 480]);
+    expect(t.map((a) => a.startDateLocal)).toEqual(["2026-12-13T10:00:00", "2026-12-13T10:06:35", "2026-12-13T10:19:35"]);
+    expect(t.map((a) => a.streams!.sampled_at_s.length)).toEqual([300, 720, 480]);
+    expect(t.map((a) => a.series.potencia)).toEqual([false, true, false]);
+    expect(t.every((a) => a.series.gps)).toBe(true);
+    // Cada distancia empieza en su cero, aunque el reloj siguiera contando.
+    for (const a of t) {
+      expect(a.streams!.distance![0]).toBeLessThan(50);
+      expect(Math.max(...a.streams!.distance!)).toBeCloseTo(a.distanceM!, -2);
+      expect(a.vueltas).toHaveLength(1);
+      expect(a.piscinaM).toBeNull();
+    }
+  });
+});
+
 describe("leerFit · rechazos", () => {
   it("vacío, demasiado grande, no FIT, cortado", async () => {
     expect(await motivo(leerFit(new Uint8Array()))).toBe("vacio");
@@ -144,6 +188,23 @@ describe("leerFit · rechazos", () => {
     const bici = fixture("bici-potencia.fit").slice();
     bici[5000] ^= 0xff;
     expect(await motivo(leerFit(bici))).toBe("danado");
+  });
+
+  /** Un .FIT válido (con su CRC) con dos muestras a las horas dadas. */
+  function fitCon(desde: string, hasta: string): Uint8Array {
+    const enc = new FitEncoder();
+    const campo = (number: number, size: number, baseType: number, value: number) => ({ number, size, baseType, value });
+    enc.writeMessage(0, [campo(0, 1, T.Enum, 4)], 0);
+    for (const d of [desde, hasta]) enc.writeMessage(20, [campo(253, 4, T.Uint32, FitEncoder.toFitTimestamp(new Date(d))), campo(3, 1, T.Uint8, 120)], 1);
+    return enc.close();
+  }
+
+  it("una fecha o una duración imposibles se dicen, y no se reparten segundo a segundo", async () => {
+    expect(await motivo(leerFit(fitCon("2026-12-20T09:00:00Z", "2026-12-20T09:30:00Z")))).toBe("ok");
+    expect(await motivo(leerFit(fitCon("1995-01-01T00:00:00Z", "1995-01-01T01:00:00Z")))).toBe("fecha_imposible");
+    expect(await motivo(leerFit(fitCon("2050-01-01T00:00:00Z", "2050-01-01T01:00:00Z")))).toBe("fecha_imposible");
+    expect(await motivo(leerFit(fitCon("2026-01-01T00:00:00Z", "2026-03-01T00:00:00Z")))).toBe("fecha_imposible");
+    expect(await motivo(leerFit(fitCon("2026-12-20T09:00:00Z", "2026-12-20T09:00:30Z")))).toBe("sin_actividad");
   });
 
   it("pareceFit mira la cabecera", () => {

@@ -38,7 +38,8 @@
 /*
  * Seis cifras: dos filas de tres (la pieza compartida reparte en una sola
  * fila). El filo de la izquierda no sale en la primera de cada fila, y la
- * letra baja a 22 para que «1:16:40» quepa en su tercio a 360.
+ * letra baja a 22 para que «1:16:40» quepa en su tercio a 360. También con
+ * tres, si una es el ritmo de nado: «1:23 /100m» salía cortado («1:…»).
  */
 .seisCifras.seisCifras {
   grid-template-columns: repeat(3, minmax(0, 1fr));

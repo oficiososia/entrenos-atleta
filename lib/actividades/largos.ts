@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/actividades/largos.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/actividades/largos.ts — aquí, además, `largosDeLasVueltas` (27-dic-2026), que allí falta. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * LOS LARGOS de una sesión de natación en piscina, con su ritmo a los 100 m,
  * sus brazadas y su SWOLF (segundos del largo + brazadas del largo).
@@ -90,6 +90,20 @@ export function largosDeVueltas(
     for (let i = 0; i < cuantos; i++) out.push(fila(++n, tiempo / cuantos, piscina_m, brazadas != null ? brazadas / cuantos : null, null));
   }
   return out;
+}
+
+/**
+ * Los largos de lo guardado en `laps`: los de verdad, si las vueltas vienen de
+ * un .FIT subido a mano y los traen dentro (`lengths`, 27-dic-2026,
+ * `lib/actividades/fit/vueltas-del-fit.ts`); si no, los de `largosDeVueltas`.
+ */
+export function largosDeLasVueltas(
+  vueltas: ReadonlyArray<Record<string, unknown>> | null | undefined,
+  piscina_m: number | null | undefined,
+): Largo[] {
+  const deVerdad = (vueltas ?? []).flatMap((v) => (Array.isArray(v.lengths) ? (v.lengths as Array<Record<string, unknown>>) : []));
+  const largos = largosDeFit(deVerdad, piscina_m);
+  return largos.length > 0 ? largos : largosDeVueltas(vueltas, piscina_m);
 }
 
 /** El SWOLF medio de los largos nadados que lo tienen. */

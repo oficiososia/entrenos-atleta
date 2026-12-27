@@ -397,15 +397,30 @@ describe("ficha de una actividad de intervals.icu", () => {
     expect(out).not.toMatch(/strava/i);
   });
 
-  it("subida a mano (.FIT): lo dice, no hay mapa y no enlaza a intervals.icu", async () => {
+  it("subida a mano (.FIT) sin recorrido: dice qué hacer, no hay mapa y no enlaza a intervals.icu", async () => {
     devolver([filaIcu({ source: "NEXO_FIT" })], [], ID_ICU);
 
     const out = await pintar(ID_ICU);
 
     expect(out).toContain("Sin recorrido");
-    expect(out).toContain("La subiste a mano");
+    expect(out).toContain("vuelve a subir el .FIT original");
     expect(out).not.toContain('data-pieza="mapa"');
     expect(out).not.toContain("Ver en intervals.icu");
+  });
+
+  it("un deporte de un triatlón: enseña los demás, con su enlace y sus transiciones", async () => {
+    const tramo = (id: string, type: string, hora: string, s: number) => filaIcu({ id, type, start_date_local: `2026-03-14T${hora}+00:00`, moving_time_s: s, elapsed_time_s: s });
+    const filas = [tramo("i1", "OpenWaterSwim", "10:00:00", 300), tramo(ID_ICU, "Ride", "10:06:35", 720), tramo("i3", "Run", "10:19:35", 480)];
+    const todas = resolverActividades(filas, []);
+    leerActividad.mockResolvedValue({ ok: true, actividad: todas.find((a) => a.id === ID_ICU), delDia: todas });
+
+    const out = await pintar(ID_ICU);
+
+    expect(out).toContain("Triatlón");
+    expect(out).toContain('href="/actividades/i1"');
+    expect(out).toContain('href="/actividades/i3"');
+    expect(out).toContain("Transición 1: 1:35 min");
+    expect(out).toMatch(/aria-current="page"/);
   });
 
   it("sin detalle guardado se lo pide a intervals.icu con el permiso del atleta", async () => {
