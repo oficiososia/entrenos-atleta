@@ -9,6 +9,7 @@ import {
 } from "@/lib/athlete/calendar";
 import { lecturaDeFormaDelPmc, type LecturaDeForma } from "@/lib/athlete/semana-del-calendario";
 import { estadoDeLaForma, formaHasta } from "@/lib/athlete/datos-de-la-forma";
+import { SEMANAS_ANTERIORES } from "@/lib/athlete/lo-hecho";
 import { sesionesDeLosDias } from "@/lib/athlete/resumen-semanal";
 import { leerDatosDeLaForma } from "@/lib/athlete/ventana-reciente";
 import { lunesDe, sumarDias } from "@/lib/athlete/vista-del-calendario";
@@ -111,8 +112,10 @@ async function leerFormaHasta(
     const lunes = lunesDe(hoy);
     const [desde, hasta] = [sumarDias(lunes, -7), sumarDias(lunes, 6)];
     const athleteId = await currentAthleteIdOrNull();
+    const tramo = athleteId ? await tramoConDatosDeLaPeticion(athleteId) : undefined;
     datos = {
-      tramo: athleteId ? await tramoConDatosDeLaPeticion(athleteId) : undefined,
+      // Más atrás de la ventana de «Hoy» decide el PMC, como en ella: el mismo día en las tres pantallas.
+      tramo: tramo && tramo.ultima.slice(0, 10) < sumarDias(lunes, -7 * SEMANAS_ANTERIORES) ? null : tramo,
       sesiones: sesionesDeLosDias([...data.days.values()].filter((d) => d.date >= desde && d.date <= hasta)),
     };
   }
