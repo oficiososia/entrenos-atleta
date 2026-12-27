@@ -71,7 +71,7 @@ test.beforeEach(({}, testInfo) => {
 });
 
 // La semana del Calendario (su barra de volumen y el check de cada día hecho) solo sale con `vista=semana`.
-const PANTALLAS = ["/", "/calendario", "/calendario?vista=semana", "/grupo", "/analitica", "/analitica/volumen", "/analitica/zonas", "/analitica/potencia", "/analitica/carrera"];
+const PANTALLAS = ["/", "/calendario", "/calendario?vista=semana", "/calendario/semana", "/grupo", "/analitica", "/analitica/volumen", "/analitica/zonas", "/analitica/potencia", "/analitica/carrera"];
 
 /**
  * Las pantallas cuya dirección depende de la cuenta: la ficha de una actividad
