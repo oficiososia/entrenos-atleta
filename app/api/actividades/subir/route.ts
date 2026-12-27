@@ -47,13 +47,13 @@ export async function POST(request: NextRequest) {
   try {
     form = await request.formData();
   } catch {
-    return NextResponse.json({ ok: false, error: "No nos ha llegado el fichero. Vuelve a elegirlo." }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "No nos ha llegado el archivo. Vuelve a elegirlo." }, { status: 400 });
   }
   const fichero = form.get("fichero");
   const paso = form.get("paso") === "guardar" ? "guardar" : "leer";
   const asignacion = form.get("asignacion");
   if (!(fichero instanceof File)) {
-    return NextResponse.json({ ok: false, error: "No nos ha llegado el fichero. Vuelve a elegirlo." }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "No nos ha llegado el archivo. Vuelve a elegirlo." }, { status: 400 });
   }
   if (!nombreAceptado(fichero.name)) {
     return NextResponse.json({ ok: false, error: mensajeDeFitNoValido("no_es_fit") }, { status: 415 });
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
     });
     if (!r.ok) {
       console.error("[api.actividades.subir]", r.mensaje);
-      return NextResponse.json({ ok: false, error: "No hemos podido guardarla. Inténtalo de nuevo." }, { status: 500 });
+      return NextResponse.json({ ok: false, error: "No hemos podido guardarla. Reinténtalo." }, { status: 500 });
     }
     for (const ruta of ["/", "/actividades", "/calendario", "/analitica", "/rutas"]) revalidatePath(ruta);
     return NextResponse.json({ ok: true, tramos: r.tramos });
@@ -83,6 +83,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: mensajeDeFitNoValido(e.motivo) }, { status: 422 });
     }
     console.error("[api.actividades.subir]", e);
-    return NextResponse.json({ ok: false, error: "No hemos podido leer el fichero. Inténtalo de nuevo." }, { status: 500 });
+    return NextResponse.json({ ok: false, error: "No hemos podido leer el archivo. Reinténtalo." }, { status: 500 });
   }
 }
