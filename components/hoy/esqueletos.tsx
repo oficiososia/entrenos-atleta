@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { Page } from "@/components/layout/layouts";
 import { TarjetaDeFormaEsqueleto } from "@/components/forma/tarjeta-de-forma";
 import { CabeceraGrande } from "@/components/layout/cabecera-grande";
+import { TuSemanaEsqueleto } from "@/components/semana/tu-semana";
 import { cn } from "@/lib/utils";
 
 import s from "./pantalla.module.css";
@@ -12,7 +13,8 @@ import s from "./pantalla.module.css";
  * LOS ESQUELETOS DE «HOY» (dirección A): cada uno con la forma EXACTA de su
  * bloque, para que al llegar el dato (`<Revelado>`, fundido cruzado) nada
  * salte: el tiempo con sus ocho horas, la sesión con su cuadrado de deporte,
- * su título, tres cifras y la silueta de las barras, y la forma con su gráfica
+ * su título, tres cifras y la silueta de las barras, la semana con sus siete
+ * días, y la forma con su gráfica
  * y sus tres filas. El brillo se apaga con `prefers-reduced-motion`.
  *
  * Decorativos: `aria-hidden`, y el `aria-busy` lo pone quien los monta.
@@ -154,9 +156,19 @@ export function CabezaDeSeccion({
   );
 }
 
+/** «Tu semana», con su cabecera: la sección entera llega (o no) de una vez. */
+export function SemanaEsqueleto() {
+  return (
+    <div>
+      <CabezaDeSeccion titulo="Tu semana" />
+      <TuSemanaEsqueleto />
+    </div>
+  );
+}
+
 /**
  * La pantalla entera mientras se sabe quién eres (`loading.tsx` y el primer
- * `<Suspense>`): el título grande, el tiempo, la sesión y la forma.
+ * `<Suspense>`): el título grande, el tiempo, la sesión, la semana y la forma.
  */
 export function EsqueletoDeHoy() {
   return (
@@ -169,6 +181,7 @@ export function EsqueletoDeHoy() {
         </div>
         <CabezaDeSeccion titulo="Tu sesión" />
         <EsqueletoDeSesion />
+        <SemanaEsqueleto />
         <CabezaDeSeccion titulo="Tu forma" />
         <TarjetaDeFormaEsqueleto />
       </div>

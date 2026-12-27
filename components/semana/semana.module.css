@@ -1,0 +1,218 @@
+/*
+ * LA SEMANA, en pequeño (27-dic-2026): la tarjeta de «Hoy» y las siete barras,
+ * que también usa la pantalla de la semana (`pantalla.module.css`). Solo tokens
+ * de Nexo; lo previsto en neutro y lo hecho en el acento.
+ */
+
+.tarjeta {
+  --curva: var(--ease-ios, cubic-bezier(0.32, 0.72, 0, 1));
+  display: block;
+  padding: 14px 16px 12px;
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-surface);
+  box-shadow: var(--sombra-tarjeta);
+  color: var(--color-fg);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 0.4s var(--ease-spring, var(--curva));
+}
+
+.tarjeta:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a.tarjeta:active {
+    transform: scale(0.97);
+  }
+}
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  font-size: 15px;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lleva {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lleva b {
+  font-family: var(--font-cifras);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 30px;
+  color: var(--color-fg);
+}
+
+.derecha {
+  flex: none;
+  margin-left: auto;
+}
+
+.chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--color-fg-subtle);
+}
+
+.lleva + .chevron {
+  margin-left: auto;
+}
+
+/* ───────────────────────────────────────────────────  Los siete días */
+
+.dias {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.dia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+/* La línea de base de cada día: también se ve el que no tiene nada. */
+.pista {
+  position: relative;
+  width: 100%;
+  max-width: 22px;
+  height: 44px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pista > i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  min-height: 3px;
+  border-radius: 4px 4px 0 0;
+}
+
+.previsto {
+  background: color-mix(in srgb, var(--color-fg) 12%, transparent);
+}
+
+.hecho {
+  background: var(--color-acento-relleno);
+}
+
+/* Se pasó de lo previsto: hasta aquí llegaba el plan. */
+.pista > .muesca {
+  bottom: var(--y);
+  min-height: 0;
+  height: 2px;
+  border-radius: 0;
+  background: var(--color-surface);
+}
+
+.inicial {
+  display: grid;
+  place-items: center;
+  height: 20px;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-fg-muted);
+}
+
+.dia[data-hoy] .inicial {
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.grandes .pista {
+  max-width: 26px;
+  height: 112px;
+}
+
+.valor {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 1px;
+  height: 18px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.valor[data-previsto] {
+  font-weight: 500;
+  color: var(--color-fg-muted);
+}
+
+/* Bajo el dedo, el Dock (`useBarrasConLupa`): el día se aparta, y su barra y
+ * su cifra se abren. El alto de la barra no se toca: es el dato. */
+.lienzo {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lienzo .dia,
+.lienzo .pista,
+.lienzo .valor {
+  transform-origin: bottom;
+  transition:
+    scale 0.25s var(--ease-ios, ease-out),
+    translate 0.25s var(--ease-ios, ease-out);
+}
+
+.lienzo[data-lupa] .dia {
+  translate: var(--lx, 0) 0;
+  transition-duration: 0.12s;
+}
+
+.lienzo[data-lupa] .pista {
+  scale: var(--lz, 1) 1;
+  transition-duration: 0.12s;
+}
+
+.lienzo[data-lupa] .valor {
+  scale: var(--lz, 1);
+  transition-duration: 0.12s;
+}
+
+.valor em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--color-fg-muted);
+}
+
+.nota {
+  display: block;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--color-border);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+.hueso {
+  display: block;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}

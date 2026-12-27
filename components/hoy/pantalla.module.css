@@ -792,6 +792,40 @@
   margin-top: 10px;
 }
 
+/* «Hecho hoy»: qué es la lista de debajo, con lo que suma a la derecha. */
+.rotuloDeLista {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 4px 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.otras > .rotuloDeLista {
+  margin-top: 16px;
+}
+
+.rotuloDeLista span {
+  font-weight: 400;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bajo lo hecho por su cuenta: que ese día no había plan, sin levantar la voz. */
+.sinPlan {
+  margin: 8px 4px 0;
+  font-size: 13px;
+  color: var(--color-fg-muted);
+}
+
+/* La tarjeta que acaba en sus cifras (lo hecho, sin estructura ni pie). */
+.cifrasSolas {
+  margin-bottom: 2px;
+}
+
 /* El último envío al reloj, escrito bajo los botones (el botón lo cita). */
 .resultadoDelReloj {
   margin: 8px 4px 0;
@@ -816,6 +850,11 @@
   font-size: 24px;
   font-weight: 700;
   color: var(--color-fg);
+}
+
+/* Sin nada encima (la semana sin plan), el título se alinea con el margen. */
+.calma h3:first-child {
+  margin-top: -4px;
 }
 
 .calma p {
@@ -876,6 +915,11 @@
 .semana li[data-hoy] i {
   border-style: solid;
   border-color: var(--color-fg);
+}
+
+/* «Subir entreno» en el descanso: un gesto tranquilo, alineado con el texto. */
+.subir {
+  margin: 6px 0 -8px -12px;
 }
 
 .calmaAcciones {

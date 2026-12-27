@@ -6,6 +6,7 @@ import { fetchUnreadCount } from "@/lib/athlete/messages";
 import { leerNombreDelEntrenador } from "@/lib/athlete/nota-del-entrenador-queries";
 import { carreraDelHero, diasHasta } from "@/lib/athlete/carrera-objetivo";
 import { todayIso } from "@/lib/athlete/agenda";
+import { lunesDe, sumarDias } from "@/lib/athlete/vista-del-calendario";
 import { createClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/ui/icon";
 
@@ -41,7 +42,11 @@ export async function ResumenLateral({ athleteId }: { athleteId: string }) {
   const hoy = todayIso();
   const supabase = await createClient();
   const [sesiones, eventos] = await Promise.all([
-    fetchMyAssignmentsSinActividades({ from: hoy, to: hoy }),
+    // Las dos semanas que lee «Hoy», y de ellas el día: en su carga completa es
+    // LA MISMA lectura (`leerFilasDeAsignaciones`), no otra más.
+    fetchMyAssignmentsSinActividades({ from: sumarDias(lunesDe(hoy), -7), to: sumarDias(lunesDe(hoy), 6) }).then((v) =>
+      v.filter((a) => a.scheduled_date === hoy),
+    ),
     fetchMyGoalEvents(supabase, athleteId),
   ]);
   const hero = eventos ? carreraDelHero(eventos, hoy) : null;

@@ -1,0 +1,282 @@
+/*
+ * LA PANTALLA DE LA SEMANA (27-dic-2026), sobre el lienzo de `components/detalle`.
+ * El esqueleto usa estas mismas cajas: los altos no se repiten en otro sitio.
+ */
+
+.contenido {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* ─────────────────────────────────────────────  Qué semana, y las demás */
+
+.semanas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px -10px 0;
+  height: 44px;
+}
+
+.cual {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.cual small {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--color-fg-muted);
+}
+
+.flecha {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--color-acento-texto);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color 0.2s var(--curva);
+}
+
+.flecha svg {
+  width: 20px;
+  height: 20px;
+  transition: opacity 0.2s var(--curva) 0.1s;
+}
+
+.flecha [data-esperando] svg {
+  opacity: 0.35;
+}
+
+.flecha:active {
+  background: var(--color-surface-2);
+}
+
+@media (hover: hover) {
+  a.flecha:hover {
+    background: color-mix(in srgb, var(--color-fg) 6%, transparent);
+  }
+}
+
+.flecha:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: -2px;
+}
+
+.flecha[data-apagada] {
+  color: var(--color-fg-subtle);
+  opacity: 0.45;
+}
+
+/* ─────────────────────────────────────────────────────────  Las frases */
+
+.frases {
+  margin: 14px 4px 0;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
+.frases p + p {
+  margin-top: 6px;
+}
+
+.frases p:first-child {
+  color: var(--color-fg);
+}
+
+/* ───────────────────────────────────────────────────────  Día a día */
+
+.grafica {
+  padding: 14px 16px 10px;
+}
+
+.leyenda {
+  display: flex;
+  gap: 14px;
+  height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+}
+
+.leyenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.leyenda i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-fg) 12%, transparent);
+}
+
+.leyenda i[data-hecho] {
+  background: var(--color-acento-relleno);
+}
+
+/* ─────────────────────────────────────────────────────  Por deporte */
+
+.deportes {
+  list-style: none;
+}
+
+.deporte {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 0 12px;
+  padding: 12px 16px;
+}
+
+.deporte + .deporte::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 56px;
+  border-top: 0.5px solid var(--color-border);
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radio-chip);
+  background: var(--c);
+  color: #fff;
+}
+
+.fila {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  font-size: 17px;
+  line-height: 28px;
+  color: var(--color-fg);
+}
+
+.fila > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tiempo {
+  flex: none;
+  font-size: 15px;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tiempo b {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.raya {
+  grid-column: 2;
+  height: 6px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-fg) 12%, transparent);
+}
+
+.raya i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--c);
+}
+
+.mas {
+  grid-column: 2;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─────────────────────────────────────────────────────────  Salidas */
+
+.salidas {
+  margin-top: 26px;
+  overflow: hidden;
+}
+
+.salida {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 16px;
+  font-size: 17px;
+  color: var(--color-fg);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color 0.2s var(--curva);
+}
+
+.salida + .salida::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 16px;
+  border-top: 0.5px solid var(--color-border);
+}
+
+.salida:active {
+  background: color-mix(in srgb, var(--color-fg) 7%, transparent);
+}
+
+.salida:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: -2px;
+}
+
+.salida svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--color-fg-subtle);
+}
+
+.fallo {
+  margin-top: 16px;
+  padding: 14px 16px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--color-fg-muted);
+}
+
+.huesoDeTarjeta {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-tarjeta);
+}

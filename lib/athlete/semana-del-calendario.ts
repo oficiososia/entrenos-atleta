@@ -100,7 +100,12 @@ export interface ResumenDeLaSemana {
    * «Hoy»). `hecho` es `null` en una semana que aún no ha empezado; el TSS
    * hecho, también si el PMC no se pudo leer.
    */
-  distancia: { plan: number; hecho: number | null };
+  distancia: {
+    plan: number;
+    hecho: number | null;
+    /** Por deporte, en el mismo orden que `volumen.deportes`. */
+    deportes: Array<{ deporte: DisciplineCode; plan: number; hecho: number }>;
+  };
   tss: { plan: number; hecho: number | null };
 }
 
@@ -343,7 +348,11 @@ export function resumenDeLaSemana(
     forma: laForma,
     filas,
     volumen,
-    distancia: { plan: metrosDe(plan), hecho: futura ? null : metrosDe(hecho) },
+    distancia: {
+      plan: metrosDe(plan),
+      hecho: futura ? null : metrosDe(hecho),
+      deportes: DEPORTES.map((d) => ({ deporte: d, plan: plan[d].metros.valor, hecho: futura ? 0 : hecho[d].metros.valor })),
+    },
     tss: { plan: planTss.valor, hecho: futura ? null : tssHecho },
   };
 }

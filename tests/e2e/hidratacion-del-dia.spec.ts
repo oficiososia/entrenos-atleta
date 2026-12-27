@@ -30,6 +30,9 @@ import { STORAGE_STATE } from "../helpers/cuenta";
  *   TZ=UTC npx next start -p 3100
  *   E2E_BASE_URL=http://localhost:3100 npx playwright test tests/e2e/hidratacion-del-dia.spec.ts --project=movil --no-deps
  *
+ * «Hoy» y la semana (27-dic-2026) van aparte, al final: escriben la hora de lo
+ * hecho y qué semana es, y ninguna de las dos depende del huso del navegador.
+ *
  * Por defecto mira los últimos 14 días de la cuenta; `E2E_DIAS` fija otros
  * (`E2E_DIAS=2026-12-17,2026-12-19`). Solo lectura: se aborta toda petición
  * que no sea GET. Si en esos días la cuenta no tiene ninguna actividad con
@@ -127,5 +130,35 @@ for (const huso of HUSOS) {
       test.info().annotations.push({ type: "sin datos", description: "ningún día mirado tiene una actividad con hora" });
       test.skip(true, "la cuenta no tiene actividades con hora en esos días: el caso no se ha visto");
     }
+  });
+}
+
+for (const huso of HUSOS) {
+  test(`«Hoy» y la semana se hidratan sin diferencias, con el navegador en ${huso}`, async ({ browser, baseURL }) => {
+    test.setTimeout(120_000);
+    const ctx = await contexto(browser, baseURL!, huso);
+    const fallos: string[] = [];
+    for (const ruta of ["/", "/calendario/semana?desde=hoy"]) {
+      const page = await ctx.newPage();
+      const errores: string[] = [];
+      page.on("pageerror", (e) => errores.push(String(e.message)));
+      page.on("console", (m) => {
+        if (m.type() === "error") errores.push(m.text());
+      });
+      await page.goto(ruta, { waitUntil: "networkidle" });
+      await expect(page.locator("main h1").first()).toBeVisible();
+      const deHidratacion = errores.filter((e) => ERROR_DE_HIDRATACION.test(e));
+      if (deHidratacion.length > 0) fallos.push(`${ruta}: ${deHidratacion[0]!.slice(0, 160)}`);
+      // La semana la fija el día de Madrid, nunca el huso del navegador.
+      if (ruta !== "/") {
+        const deMadrid = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
+        const lunes = new Date(`${deMadrid}T00:00:00Z`);
+        lunes.setUTCDate(lunes.getUTCDate() - ((lunes.getUTCDay() + 6) % 7));
+        await expect(page.locator('nav[aria-label="Semanas"] p')).toContainText(new RegExp(`Esta semana ${lunes.getUTCDate()}\\b`));
+      }
+      await page.close();
+    }
+    await ctx.close();
+    expect(fallos, fallos.join("\n")).toEqual([]);
   });
 }

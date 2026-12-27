@@ -5,22 +5,17 @@ import { cookies } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
-import {
-  fetchMyAssignments,
-  fetchMyAssignmentsOrThrow,
-} from "@/lib/athlete/queries";
+import { fetchVentanaOrThrow, type AthleteAssignment, type VentanaDelAtleta } from "@/lib/athlete/queries";
+import { actividadesSinContar, SEMANAS_ANTERIORES } from "@/lib/athlete/lo-hecho";
+import { diasDelCalendario, resumenSemanal } from "@/lib/athlete/resumen-semanal";
+import { sumarDias } from "@/lib/athlete/vista-del-calendario";
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { rotuloDelBloque, rotuloDeLaSemana, type BloqueDeHoy } from "@/components/hoy/bloque-de-hoy";
 import { leerBloqueDeHoy } from "@/components/hoy/bloque-de-hoy-servidor";
 import { getPmcForecastForAthlete } from "@/lib/actividades/cached-queries";
 import { proximaCarrera } from "@/lib/athlete/panel-de-hoy";
-import {
-  isoOfUtc,
-  parseIso,
-  todayIso as computeTodayIso,
-  weekIsosOf,
-} from "@/lib/athlete/agenda";
+import { todayIso as computeTodayIso, weekIsosOf } from "@/lib/athlete/agenda";
 import { fetchCurrentMicrocycleTarget } from "@/lib/athlete/microcycle";
 import {
   eventsByDateSet,
@@ -45,6 +40,7 @@ import { RELOJ_APAGADO } from "@/lib/intervals-icu/reloj-automatico";
 import { BannerDondeEntrenar } from "@/components/hoy/banner-donde-entrenar";
 import { buildHoyView, fechaLarga } from "@/components/hoy/view-model";
 import { HoyScreen } from "@/components/hoy/hoy-screen";
+import { HechoAdemas, HechoSinSesion } from "@/components/hoy/lo-hecho";
 import { AccesoConHoja } from "@/components/hoy/accesos";
 import { Icon } from "@/components/ui/icon";
 import { TirarParaRecargar } from "@/components/ui/tirar-para-recargar";
@@ -53,6 +49,7 @@ import {
   EsqueletoDeHoy,
   EsqueletoDeSesion,
   EsqueletoDelTiempo,
+  SemanaEsqueleto,
 } from "@/components/hoy/esqueletos";
 import { EsqueletoSaliente, Pantalla, Revelado } from "@/components/layout/transiciones";
 import { HoyEmpty } from "@/components/hoy/hoy-empty";
@@ -61,6 +58,7 @@ import { TraerAlAbrir } from "@/components/hoy/traer-al-abrir";
 import { TiempoDeHoyServidor } from "@/components/hoy/tiempo-de-hoy-servidor";
 import { TiempoConRespaldo } from "@/components/hoy/tiempo-de-hoy-vista";
 import { LoUltimo } from "@/components/hoy/lo-ultimo";
+import { TuSemana } from "@/components/semana/tu-semana";
 import { serieDelPmc } from "@/components/forma/serie";
 import { TarjetaDeForma, TarjetaDeFormaEsqueleto } from "@/components/forma/tarjeta-de-forma";
 import { TuLesion } from "@/components/lesiones/tu-lesion";
@@ -82,16 +80,20 @@ import s from "@/components/hoy/pantalla.module.css";
  *      ponerte (`TiempoDeHoyServidor`).
  *   3. «Tu sesión»: la tarjeta con su estructura por zonas, que lleva al
  *      detalle con el elemento compartido (`HoyScreen`).
- *   4. «Tu forma»: seis semanas de forma y fatiga y las tres cifras
+ *      Lo que ha hecho por su cuenta va debajo; sin sesión, en su sitio
+ *      (`lo-hecho.tsx`). «Descanso», solo si no consta que haya entrenado.
+ *   4. «Tu semana»: lo que lleva y lo previsto, y el paso a la pantalla de la
+ *      semana (`/calendario/semana`).
+ *   5. «Tu forma»: seis semanas de forma y fatiga y las tres cifras
  *      (`components/forma/`, compartido con otras pantallas).
- *   5. «Lo último»: la insignia, tu grupo, tu entrenador y tu carrera.
+ *   6. «Lo último»: la insignia, tu grupo, tu entrenador y tu carrera.
  *
  * CARGA: la página solo espera a saber quién eres; cada bloque lanza su
  * lectura a la vez que los demás y se revela por su cuenta (`<Revelado>`,
  * fundido del esqueleto al dato). El tiempo enseña mientras tanto el último
- * guardado en el dispositivo, con su hora. Las lecturas son las de antes,
- * menos dos (el calendario del mes y la previsión de siete días ya no se
- * piden aquí): ni una consulta nueva a la base de datos.
+ * guardado en el dispositivo, con su hora. La sesión, lo hecho hoy y «Tu
+ * semana» salen de UNA ventana (`fetchVentanaOrThrow`): sus sesiones, que
+ * comparte con la barra lateral, y las actividades de cinco semanas.
  *
  * ESTADOS: sin plan esta semana, «Semana en blanco» (`HoyEmpty`, que
  * distingue «no tienes nada» de «tu plan arranca el día X», la distinción
@@ -242,6 +244,11 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
         </Revelado>
       </section>
 
+      {/* La sección entera: sin plan ni nada hecho en cinco semanas, no sale. */}
+      <Revelado fallback={<SemanaEsqueleto />}>
+        <SemanaDeHoy carga={carga} todayIso={todayIso} lunes={weekIsos[0]!} />
+      </Revelado>
+
       <section aria-labelledby="hoy-forma" className={s.seccion} data-tour="hoy-forma">
         <CabezaDeSeccion
           id="hoy-forma"
@@ -332,7 +339,13 @@ async function SesionDeHoy({
 }) {
   const c = await carga;
   if (c.estado === "error") return <HoyLoadError detail={c.detalle} />;
-  if (c.assignments.length === 0) return <HoyEmpty todayIso={todayIso} semana={weekIsos} />;
+  // Lo hecho ese día que ninguna sesión suya enseña ya.
+  const hecho = actividadesSinContar(focusIso, c.ventana.actividades ?? [], c.assignments);
+  if (c.assignments.length === 0 && hecho.length === 0) {
+    // Si no se pudieron leer, tampoco se puede decir que la semana esté en blanco.
+    const haEntrenado = c.ventana.actividades?.some((a) => a.start_date_local.slice(0, 10) >= weekIsos[0]!) ?? true;
+    return <HoyEmpty todayIso={todayIso} semana={weekIsos} haEntrenado={haEntrenado} />;
+  }
 
   const i = await integraciones;
   // El interruptor del reloj automático (lib/intervals-icu/reloj-automatico.ts):
@@ -356,10 +369,45 @@ async function SesionDeHoy({
         ),
         dondeEntrenar: await bannerDondeEntrenar(athlete.id, view, c.assignments),
       }}
+      sinSesion={hecho.length > 0 ? <HechoSinSesion actividades={hecho} fecha={focusIso} hoy={todayIso} /> : undefined}
+      hecho={
+        view.hero && hecho.length > 0 ? (
+          <HechoAdemas
+            actividades={hecho}
+            rotulo={`${view.hero.done ? "También" : "Hecho"} ${focusIso === todayIso ? "hoy" : "ese día"}`}
+          />
+        ) : null
+      }
+      actividadesSinLeer={c.ventana.actividades === null}
       dolor={lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null}
       lesionesDelDolor={lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : []}
       relojAutomatico={reloj.automatico}
     />
+  );
+}
+
+/**
+ * «Tu semana»: con las lecturas de la carga del día, ni una más. No sale si no
+ * hay nada que decir (atleta nuevo, sin plan ni actividades en cinco semanas)
+ * ni si la carga falló: eso ya lo dice «Tu sesión».
+ */
+async function SemanaDeHoy({ carga, todayIso, lunes }: { carga: Promise<Carga>; todayIso: string; lunes: string }) {
+  const c = await carga;
+  if (c.estado === "error") return null;
+  const { actividades, sueltas, tramo } = c.ventana;
+  if (c.assignments.length === 0 && (actividades ?? []).length === 0) return null;
+  const resumen = resumenSemanal({
+    lunes,
+    hoy: todayIso,
+    porFecha: diasDelCalendario(c.assignments, sueltas),
+    actividades: actividades ?? [],
+    tramo,
+  });
+  return (
+    <section aria-labelledby="hoy-semana">
+      <CabezaDeSeccion id="hoy-semana" titulo="Tu semana" />
+      <TuSemana resumen={resumen} sinLeer={actividades === null} />
+    </section>
   );
 }
 
@@ -512,7 +560,7 @@ function mananasDeAyer(lesion: MiLesionLeida, sesiones: Assignments, hoy: string
 
 /* ─────────────────────────────────────────────────────────────────  Datos */
 
-type Assignments = Awaited<ReturnType<typeof fetchMyAssignments>>;
+type Assignments = AthleteAssignment[];
 
 type CargaOk = Loaded & { estado: "ok" };
 type Carga = CargaOk | { estado: "error"; detalle?: string };
@@ -536,75 +584,11 @@ function cargaDeHoy(athleteId: string, weekIsos: string[], hoy: string): Promise
 interface Loaded {
   assignments: Assignments;
   previousWeek: Assignments;
+  /** La ventana entera: de ella salen lo hecho hoy y «Tu semana». */
+  ventana: VentanaDelAtleta;
   micro: Awaited<ReturnType<typeof fetchCurrentMicrocycleTarget>>;
   goalEvents: NonNullable<Awaited<ReturnType<typeof fetchMyGoalEvents>>>;
   lesion: MiLesionLeida;
-}
-
-/**
- * Techo para reintentar en modo tolerante. Ver `loadAssignmentsWindow`.
- *
- * No es un timeout: es la frontera entre «esto ha fallado rápido» (PGRST, red,
- * permisos… repetir cuesta calderilla) y «esto ha AGOTADO el tiempo» (57014,
- * unos 10 s de reloj de pared… repetir cuesta otros diez). Un statement timeout
- * de Postgres nunca vuelve en menos de esto; un embed mal escrito nunca tarda
- * tanto.
- */
-const FAST_FAILURE_MS = 3_000;
-
-/**
- * Las asignaciones de la ventana, con UN solo viaje a la base de datos en el
- * camino normal y en el peor camino.
- *
- * Aquí vivía una SONDA: como `fetchMyAssignments` se traga su error y devuelve
- * `[]`, desde la página un fallo de BD y un atleta sin plan eran el mismo valor,
- * así que ante un `[]` se lanzaba una segunda consulta `head` solo para
- * preguntarle a la base de datos si seguía viva. El caso que la sonda tenía que
- * cubrir —el statement timeout (57014)— es justo aquel en el que hacía daño: la
- * consulta original expiraba a los ~11 s, la sonda expiraba otros ~10 s, y el
- * atleta pagaba la espera DOBLE para acabar viendo el mismo error. Se ha
- * eliminado: `fetchMyAssignmentsOrThrow` (commit dbb9476) ya distingue «vacío»
- * de «falló» sin preguntar dos veces.
- *
- * El matiz está en que la variante `OrThrow` usa `strictActivities: true`, y eso
- * incluye la SEGUNDA query de `loadAssignments`, la de actividades —
- * un dato accesorio cuyo fallo antes solo se logueaba. Adoptarla a pelo cambiaba
- * «tu plan, sin los emparejamientos» por la pantalla de error: una regresión
- * real, aunque `lib/athlete/queries.ts` no se pueda tocar desde aquí.
- *
- * La composición que la evita sin un segundo viaje en el caso caro:
- *
- *   · Si `OrThrow` tarda en fallar (≥ FAST_FAILURE_MS) fue un timeout: se
- *     propaga SIN reintentar. Es el caso que motivó todo esto — media espera.
- *   · Si falla rápido, se reintenta con la tolerante, y su resultado DESAMBIGUA
- *     cuál de las dos queries se cayó, porque `loadAssignments` solo pide
- *     actividades `if (assignmentIds.length > 0)`:
- *       – devuelve filas → las asignaciones estaban bien y lo que falló fueron
- *         las actividades → se pinta el plan degradado, como antes.
- *       – devuelve `[]`  → la query de asignaciones se cayó (con `[]` no habría
- *         llegado a pedir actividades) → se propaga el error original.
- *     Ese `[]` NUNCA puede ser un vacío legítimo: un vacío legítimo no lanza.
- */
-async function loadAssignmentsWindow(range: {
-  from: string;
-  to: string;
-}): Promise<Assignments> {
-  const startedAt = Date.now();
-  try {
-    return await fetchMyAssignmentsOrThrow(range);
-  } catch (e) {
-    unstable_rethrow(e);
-    if (Date.now() - startedAt >= FAST_FAILURE_MS) throw e;
-
-    const tolerant = await fetchMyAssignments(range);
-    if (tolerant.length === 0) throw e;
-
-    console.error(
-      "[loadHoy] las asignaciones cargan, falló un dato accesorio — se pinta el plan sin emparejamientos de actividades",
-      e,
-    );
-    return tolerant;
-  }
 }
 
 /**
@@ -613,15 +597,22 @@ async function loadAssignmentsWindow(range: {
  * semana sale de las cuentas del calendario, en el panel); se sigue leyendo
  * porque «ayer» puede caer en ella —un lunes— y la pregunta de la mañana
  * siguiente de la lesión necesita el título de esa sesión (`mananasDeAyer`).
+ *
+ * Las actividades, desde cuatro semanas atrás y SIEMPRE (27-dic-2026): antes
+ * solo se leían si la semana tenía sesiones, y a quien entrenaba sin plan se
+ * le decía «Descanso». Un fallo de las asignaciones lanza (`HoyLoadError`); uno
+ * de las actividades deja el plan sin lo hecho, y la pantalla lo dice.
  */
 async function loadHoy(athleteId: string, weekIsos: string[], hoy: string): Promise<Loaded> {
-  const prevMonday = parseIso(weekIsos[0]);
-  prevMonday.setUTCDate(prevMonday.getUTCDate() - 7);
-  const prevWeekIsos = weekIsosOf(isoOfUtc(prevMonday));
-
+  const lunes = weekIsos[0]!;
   const supabase = await createClient();
-  const [all, micro, goalEvents, lesion] = await Promise.all([
-    loadAssignmentsWindow({ from: prevWeekIsos[0], to: weekIsos[6] }),
+  const [ventana, micro, goalEvents, lesion] = await Promise.all([
+    fetchVentanaOrThrow({
+      athleteId,
+      from: sumarDias(lunes, -7),
+      to: weekIsos[6]!,
+      actividadesDesde: sumarDias(lunes, -7 * SEMANAS_ANTERIORES),
+    }),
     fetchCurrentMicrocycleTarget(supabase, athleteId, weekIsos[0]),
     fetchMyGoalEvents(supabase, athleteId),
     // Su lesión no tumba la pantalla: si falla, la tarjeta lo dice y el resto sigue.
@@ -631,12 +622,10 @@ async function loadHoy(athleteId: string, weekIsos: string[], hoy: string): Prom
     }),
   ]);
 
-  const weekSet = new Set(weekIsos);
-  const prevSet = new Set(prevWeekIsos);
-
   return {
-    assignments: all.filter((a) => weekSet.has(a.scheduled_date)),
-    previousWeek: all.filter((a) => prevSet.has(a.scheduled_date)),
+    assignments: ventana.asignaciones.filter((a) => a.scheduled_date >= lunes),
+    previousWeek: ventana.asignaciones.filter((a) => a.scheduled_date < lunes),
+    ventana,
     micro,
     // Si la lectura falla, Hoy solo pierde las marcas de carrera y la cuenta
     // atrás —no afirma que no haya ninguna—; el fallo ya quedó registrado.
