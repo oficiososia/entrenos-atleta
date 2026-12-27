@@ -377,16 +377,6 @@ a.filaCuerpo:focus-visible {
   color: var(--color-fg-subtle);
 }
 
-.gira {
-  animation: gira 0.9s linear infinite;
-}
-
-@keyframes gira {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* La nota y los botones, bajo el texto (40 del icono + 12 de hueco). */
 .filaNota {
   padding: 2px 0 0 52px;
@@ -519,8 +509,7 @@ a.filaCuerpo:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .paso,
-  .barra,
-  .gira {
+  .barra {
     animation: none;
   }
   .bandeja,

@@ -24,7 +24,7 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, ChevronRight, FileUp, LoaderCircle, RotateCw, TriangleAlert, Upload, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, FileUp, Loader2, RotateCw, TriangleAlert, Upload, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { buttonClassName } from "@/components/ui/button-clases";
@@ -289,7 +289,7 @@ function VistaDeUno({ vista, asignacionId, dia }: { vista: VistaPrevia; asignaci
 
 /** El estado de una fila, con su icono y su palabra: el color nunca va solo. */
 function estadoDeLaFila(estado: EstadoDeArchivo): { palabra: string; tono: "neutro" | "bien" | "mal"; icono: ReactNode } {
-  const gira = <LoaderCircle className={s.gira} strokeWidth={2} />;
+  const gira = <Loader2 className="animate-spin" strokeWidth={2} aria-hidden />;
   switch (estado.paso) {
     case "espera":
       return { palabra: "En espera", tono: "neutro", icono: null };
