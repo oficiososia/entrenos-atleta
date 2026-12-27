@@ -29,6 +29,32 @@
   --forma-tsb-icono: var(--color-warning);
 }
 
+/* El último día con datos no dice cómo se está hoy: la frescura, sin color de estado. */
+.tarjeta[data-frescura="neutra"] {
+  --forma-tsb: var(--color-fg);
+  --forma-tsb-icono: var(--color-fg-muted);
+}
+
+/* Sin ninguna carga todavía. */
+.vacia {
+  padding: 16px;
+}
+
+.vacia b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.vacia p {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--color-fg-muted);
+  text-wrap: pretty;
+}
+
 .cabeza {
   display: flex;
   align-items: flex-start;

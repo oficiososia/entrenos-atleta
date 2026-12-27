@@ -371,6 +371,7 @@ export function AgendaDelMes({
   dias,
   tiempo,
   forma,
+  formaHasta = null,
   objetivo,
   bloquesDeSemana,
   avisoDelMes,
@@ -388,6 +389,8 @@ export function AgendaDelMes({
   tiempo: Record<string, TiempoDeLaAgenda>;
   /** El PMC del rango; `null` = no se pudo leer. */
   forma: PuntoDeLaPmc[] | null;
+  /** El último día con datos, si después puede faltar algo; `null` = la forma llega a hoy. */
+  formaHasta?: string | null;
   objetivo: ObjetivoDeLaAgenda | null;
   /** La semana de cada lunes (volumen, días y reloj), pintada en el servidor. */
   bloquesDeSemana: Record<string, ReactNode>;
@@ -926,7 +929,7 @@ export function AgendaDelMes({
           </CambioDeContenido>
         ) : null}
         {modo === "mes" && avisoDelMes ? <div className={styles.aviso}>{avisoDelMes}</div> : null}
-        <FormaDelDia serie={forma} dia={dia} hoy={hoy} />
+        <FormaDelDia serie={forma} dia={dia} hoy={hoy} sinDatosDesde={formaHasta} />
       </div>
     </div>
   );

@@ -5,10 +5,11 @@ import { cookies } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
-import { fetchVentanaOrThrow, type AthleteAssignment, type VentanaDelAtleta } from "@/lib/athlete/queries";
-import { actividadesSinContar, SEMANAS_ANTERIORES } from "@/lib/athlete/lo-hecho";
+import { estadoDeLaForma, formaHasta, sesionesDeLaVentana } from "@/lib/athlete/datos-de-la-forma";
+import { fetchVentanaRecienteOrThrow } from "@/lib/athlete/ventana-reciente";
+import type { AthleteAssignment, VentanaDelAtleta } from "@/lib/athlete/queries";
+import { actividadesSinContar } from "@/lib/athlete/lo-hecho";
 import { diasDelCalendario, resumenSemanal } from "@/lib/athlete/resumen-semanal";
-import { sumarDias } from "@/lib/athlete/vista-del-calendario";
 import { requireAthlete, type Athlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { rotuloDelBloque, rotuloDeLaSemana, type BloqueDeHoy } from "@/components/hoy/bloque-de-hoy";
@@ -59,8 +60,9 @@ import { TiempoDeHoyServidor } from "@/components/hoy/tiempo-de-hoy-servidor";
 import { TiempoConRespaldo } from "@/components/hoy/tiempo-de-hoy-vista";
 import { LoUltimo } from "@/components/hoy/lo-ultimo";
 import { TuSemana } from "@/components/semana/tu-semana";
-import { serieDelPmc } from "@/components/forma/serie";
-import { TarjetaDeForma, TarjetaDeFormaEsqueleto } from "@/components/forma/tarjeta-de-forma";
+import { diasConForma } from "@/components/forma/forma";
+import { hastaElDia, serieDelPmc } from "@/components/forma/serie";
+import { FormaVacia, TarjetaDeForma, TarjetaDeFormaEsqueleto } from "@/components/forma/tarjeta-de-forma";
 import { TuLesion } from "@/components/lesiones/tu-lesion";
 import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
 import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
@@ -92,7 +94,7 @@ import s from "@/components/hoy/pantalla.module.css";
  * lectura a la vez que los demás y se revela por su cuenta (`<Revelado>`,
  * fundido del esqueleto al dato). El tiempo enseña mientras tanto el último
  * guardado en el dispositivo, con su hora. La sesión, lo hecho hoy y «Tu
- * semana» salen de UNA ventana (`fetchVentanaOrThrow`): sus sesiones, que
+ * semana» salen de UNA ventana (`ventana-reciente.ts`): sus sesiones, que
  * comparte con la barra lateral, y las actividades de cinco semanas.
  *
  * ESTADOS: sin plan esta semana, «Semana en blanco» (`HoyEmpty`, que
@@ -154,8 +156,9 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
   });
   const faltanHoras = faltanHorasObjetivo(athlete).catch(() => false);
   const sinLeer = fetchUnreadCount(athlete.id).catch(() => 0);
-  // Seis semanas y un día: la gráfica de forma (`components/forma`).
-  const pmc = getPmcForecastForAthlete(athlete.id, 43, 0).catch((e: unknown) => {
+  // La gráfica de forma (`components/forma`) son seis semanas, pero pueden acabar
+  // antes de hoy. Un año cuesta lo mismo: la serie se calcula entera y se recorta.
+  const pmc = getPmcForecastForAthlete(athlete.id, 365, 0).catch((e: unknown) => {
     unstable_rethrow(e);
     console.error("[HoyPage] forma", e);
     return null;
@@ -261,7 +264,7 @@ async function HoyContent({ filterDate }: { filterDate: string | null }) {
           }
         />
         <Revelado fallback={<TarjetaDeFormaEsqueleto />}>
-          <FormaDeHoy pmc={pmc} />
+          <FormaDeHoy pmc={pmc} carga={carga} hoy={todayIso} />
         </Revelado>
       </section>
 
@@ -379,6 +382,7 @@ async function SesionDeHoy({
         ) : null
       }
       actividadesSinLeer={c.ventana.actividades === null}
+      datos={estadoDeLaForma({ hoy: todayIso, tramo: c.ventana.tramo, sesiones: sesionesDeLaVentana(c.ventana.asignaciones) })}
       dolor={lesion.estado === "ok" && pideDolor(lesion.tarjetas) ? dolorPorSesion(lesion.reportes) : null}
       lesionesDelDolor={lesion.estado === "ok" ? lesionesParaElDolor(lesion.tarjetas) : []}
       relojAutomatico={reloj.automatico}
@@ -399,7 +403,8 @@ async function SemanaDeHoy({ carga, todayIso, lunes }: { carga: Promise<Carga>; 
   const resumen = resumenSemanal({
     lunes,
     hoy: todayIso,
-    porFecha: diasDelCalendario(c.assignments, sueltas),
+    // Con las sesiones de la semana pasada: un silencio que viene de ella puede ser descanso del plan.
+    porFecha: diasDelCalendario(c.ventana.asignaciones, sueltas),
     actividades: actividades ?? [],
     tramo,
   });
@@ -411,9 +416,21 @@ async function SemanaDeHoy({ carga, todayIso, lunes }: { carga: Promise<Carga>; 
   );
 }
 
-/** «Tu forma»: la gráfica de seis semanas. Un fallo se dice; sin carga todavía, no sale. */
-async function FormaDeHoy({ pmc }: { pmc: Promise<Awaited<ReturnType<typeof getPmcForecastForAthlete>> | null> }) {
-  const p = await pmc;
+/**
+ * «Tu forma»: la gráfica de seis semanas. Un fallo se dice; sin carga todavía,
+ * también. Si pueden faltar actividades (`datos-de-la-forma.ts`, con la ventana
+ * ya leída) acaba en el último día con datos y no habla de hoy.
+ */
+async function FormaDeHoy({
+  pmc,
+  carga,
+  hoy,
+}: {
+  pmc: Promise<Awaited<ReturnType<typeof getPmcForecastForAthlete>> | null>;
+  carga: Promise<Carga>;
+  hoy: string;
+}) {
+  const [p, c] = await Promise.all([pmc, carga]);
   if (!p || (p.estado === "error" && p.historical.length === 0)) {
     return (
       <p role="status" className={`${s.tarjeta} ${s.fallo}`}>
@@ -422,7 +439,11 @@ async function FormaDeHoy({ pmc }: { pmc: Promise<Awaited<ReturnType<typeof getP
     );
   }
   // Lo medido, la misma serie que el Calendario y Analítica (`components/forma/serie`).
-  return <TarjetaDeForma serie={serieDelPmc({ historical: p.historical })} />;
+  const serie = serieDelPmc({ historical: p.historical });
+  if (diasConForma(serie) === 0) return <FormaVacia />;
+  const datos = c.estado === "ok" ? { tramo: c.ventana.tramo, sesiones: sesionesDeLaVentana(c.ventana.asignaciones) } : { tramo: undefined, sesiones: [] };
+  const hasta = formaHasta(estadoDeLaForma({ hoy, ...datos, serie: p.historical }));
+  return <TarjetaDeForma serie={hasta ? hastaElDia(serie, hasta, hoy) : serie} sinDatosDesde={hasta ?? undefined} />;
 }
 
 function enFoco(c: CargaOk, todayIso: string, focusIso: string, conIntervalsIcu = false) {
@@ -607,12 +628,7 @@ async function loadHoy(athleteId: string, weekIsos: string[], hoy: string): Prom
   const lunes = weekIsos[0]!;
   const supabase = await createClient();
   const [ventana, micro, goalEvents, lesion] = await Promise.all([
-    fetchVentanaOrThrow({
-      athleteId,
-      from: sumarDias(lunes, -7),
-      to: weekIsos[6]!,
-      actividadesDesde: sumarDias(lunes, -7 * SEMANAS_ANTERIORES),
-    }),
+    fetchVentanaRecienteOrThrow(athleteId, hoy),
     fetchCurrentMicrocycleTarget(supabase, athleteId, weekIsos[0]),
     fetchMyGoalEvents(supabase, athleteId),
     // Su lesión no tumba la pantalla: si falla, la tarjeta lo dice y el resto sigue.

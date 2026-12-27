@@ -13,7 +13,8 @@
  *     que la tarjeta no usa (menos datos al cliente).
  *   · `hastaElDia`: lo que se pinta para un día: la serie que acaba en ese
  *     día; si el día es futuro, acaba hoy (se pinta lo medido, no la
- *     previsión).
+ *     previsión). Si la forma acaba antes porque puede faltar algo
+ *     (`lib/athlete/datos-de-la-forma.ts`), se pasa ese día y acaba ahí.
  *
  * PURO, con su test al lado (`serie.test.ts`).
  */

@@ -2,7 +2,7 @@ import { BatteryFull, BatteryLow, BatteryMedium, TrendingUp, Zap } from "lucide-
 import { useId, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from "react";
 
 import { EntradaDeTrazos } from "./entrada-de-trazos";
-import { conSigno, estadoDeFrescura, fraseDeFrescura, graficaDeForma, type GraficaDeForma, type PuntoDeLaPmc } from "./forma";
+import { conSigno, estadoDeFrescura, fechaCorta, fraseDeFrescura, graficaDeForma, type GraficaDeForma, type PuntoDeLaPmc } from "./forma";
 import s from "./forma.module.css";
 
 /**
@@ -35,6 +35,11 @@ import s from "./forma.module.css";
  *   · `dias`       cuántos días dibujar (42 = 6 semanas por defecto).
  *   · `titulo`     el rótulo de arriba («Frescura»).
  *   · `subtitulo`  el periodo («Últimas 6 semanas»).
+ *   · `sinDatosDesde` el último día con datos, si después puede faltar algo
+ *                  (`lib/athlete/datos-de-la-forma.ts`). La serie tiene que
+ *                  acabar en él. La tarjeta lo dice y no habla de hoy: la
+ *                  frescura va en neutro, sin el verde o el naranja, y sin
+ *                  frase de cómo se llega.
  *   · `className`  para colocarla (márgenes del contenedor), no para cambiarla.
  *
  * Lo que añade la gráfica CON RANGO de Analítica (`forma-interactiva.tsx`,
@@ -57,8 +62,9 @@ export function TarjetaDeForma({
   serie,
   dias = 42,
   titulo = "Frescura",
-  subtitulo = "Últimas 6 semanas",
-  hasta,
+  sinDatosDesde,
+  subtitulo = sinDatosDesde ? `Datos hasta el ${fechaCorta(sinDatosDesde)}` : "Últimas 6 semanas",
+  hasta = sinDatosDesde,
   className,
   grafica,
   lectura,
@@ -73,6 +79,8 @@ export function TarjetaDeForma({
   subtitulo?: string;
   /** La serie acaba en un día pasado (`AAAA-MM-DD`): el eje y la frase lo dicen. Sin él, hoy. */
   hasta?: string;
+  /** El último día con datos, si después puede faltar algo: no se habla de hoy. */
+  sinDatosDesde?: string;
   className?: string;
   grafica?: GraficaDeForma | null;
   lectura?: { ctl: number; atl: number; tsb: number } | null;
@@ -90,10 +98,12 @@ export function TarjetaDeForma({
   // El color sigue la regla de la casa (Analítica y Calendario): por debajo
   // de cero, naranja de aviso; de cero arriba, verde. La batería, el matiz.
   const positiva = dia.tsb >= 0;
+  // La cifra del último día con datos no dice cómo está hoy: sin color de estado.
+  const neutra = sinDatosDesde != null && !lectura;
   const Bateria = estado === "fresco" ? BatteryFull : estado === "equilibrio" ? BatteryMedium : BatteryLow;
 
   return (
-    <div className={className ? `${s.tarjeta} ${className}` : s.tarjeta} data-frescura={positiva ? "positiva" : "negativa"}>
+    <div className={className ? `${s.tarjeta} ${className}` : s.tarjeta} data-frescura={neutra ? "neutra" : positiva ? "positiva" : "negativa"}>
       <div className={s.cabeza}>
         <p>
           <b>{titulo}</b>
@@ -135,7 +145,7 @@ export function TarjetaDeForma({
         preserveAspectRatio="none"
         {...(lienzo?.role
           ? { "aria-hidden": true }
-          : { role: "img", "aria-label": `Forma de fondo ${g.hoy.ctl} y fatiga ${g.hoy.atl} en las últimas seis semanas` })}
+          : { role: "img", "aria-label": `Forma de fondo ${g.hoy.ctl} y fatiga ${g.hoy.atl} en ${hasta ? `las seis semanas hasta el ${fechaCorta(hasta)}` : "las últimas seis semanas"}` })}
       >
         <defs>
           <linearGradient id={`${id}-relleno`} x1="0" y1="0" x2="0" y2="1">
@@ -172,7 +182,7 @@ export function TarjetaDeForma({
           icono={<TrendingUp aria-hidden />}
           fondo="var(--forma-ctl-icono)"
           nombre="Forma de fondo · CTL"
-          frase="Lo entrenado en las últimas 6 semanas"
+          frase={sinDatosDesde ? "Lo entrenado en las 6 semanas anteriores" : "Lo entrenado en las últimas 6 semanas"}
           valor={String(dia.ctl)}
           color="var(--forma-ctl)"
         />
@@ -180,7 +190,7 @@ export function TarjetaDeForma({
           icono={<Zap aria-hidden />}
           fondo="var(--forma-atl-icono)"
           nombre="Fatiga · ATL"
-          frase="Lo que llevas en los últimos 7 días"
+          frase={sinDatosDesde ? "Lo de los 7 días anteriores" : "Lo que llevas en los últimos 7 días"}
           valor={String(dia.atl)}
           color="var(--forma-atl)"
         />
@@ -188,7 +198,13 @@ export function TarjetaDeForma({
           icono={<Bateria aria-hidden />}
           fondo="var(--forma-tsb-icono)"
           nombre="Frescura · TSB"
-          frase={fraseDeFrescura(g.hoy.tsb, { pasado: hasta != null })}
+          frase={
+            sinDatosDesde
+              ? lectura
+                ? "Fondo menos fatiga"
+                : `La del ${fechaCorta(sinDatosDesde)}: la de después no se sabe`
+              : fraseDeFrescura(g.hoy.tsb, { pasado: hasta != null })
+          }
           valor={conSigno(dia.tsb)}
           color="var(--forma-tsb)"
         />
@@ -225,6 +241,16 @@ function Metrica({
         {valor}
       </span>
     </li>
+  );
+}
+
+/** Sin una sola carga todavía no hay forma: se dice qué saldrá aquí y cuándo. */
+export function FormaVacia({ className }: { className?: string }) {
+  return (
+    <div className={className ? `${s.tarjeta} ${s.vacia} ${className}` : `${s.tarjeta} ${s.vacia}`}>
+      <b>Aún no hay forma que enseñar</b>
+      <p>Con tus primeros entrenos registrados verás aquí tu fondo, tu fatiga y tu frescura.</p>
+    </div>
   );
 }
 

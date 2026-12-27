@@ -30,6 +30,8 @@ import { hrefDeLaSesionSinHacer, noConstaQueLaHiciera } from "@/lib/actividades/
 import { hrefDeLaFicha, hrefDeLaFuerzaGuiada } from "@/lib/detalle-sesion/enlace";
 import { tramosDeTransicion } from "@/lib/previsualizacion/previsualizacion";
 import type { AthleteAssignment } from "@/lib/athlete/queries";
+import type { EstadoDeLosDatos } from "@/lib/athlete/resumen-semanal";
+import { fechaCorta } from "@/components/forma/forma";
 import { PreguntaDeDolor } from "@/components/lesiones/pregunta-de-dolor";
 
 import { Accesos, AccesoEnlace, CLASE_ACCESO, ContenidoDeAcceso } from "./accesos";
@@ -103,6 +105,7 @@ export function HoyScreen({
   sinSesion,
   hecho,
   actividadesSinLeer = false,
+  datos = { tipo: "al-dia" },
   dolor = null,
   lesionesDelDolor = [],
   relojAutomatico = false,
@@ -117,6 +120,8 @@ export function HoyScreen({
   hecho?: ReactNode;
   /** No se pudieron leer sus actividades: no se puede decir que descansó. */
   actividadesSinLeer?: boolean;
+  /** Si pueden faltar actividades (`estadoDeLaForma`), un hoy vacío no se llama «Descanso». */
+  datos?: EstadoDeLosDatos;
   /**
    * Con una lesión abierta, la hoja pide el «Dolor 0-10»: el ya apuntado por
    * sesión. `null` = sin lesión: la hoja no lo pide.
@@ -161,7 +166,7 @@ export function HoyScreen({
             relojAutomatico={relojAutomatico}
           />
         ) : (
-          (sinSesion ?? <Descanso view={view} sinLeer={actividadesSinLeer} />)
+          (sinSesion ?? <Descanso view={view} sinLeer={actividadesSinLeer} datos={datos} />)
         )}
       </CambioDeContenido>
 
@@ -700,10 +705,18 @@ function OtraSesion({ sesion }: { sesion: AthleteAssignment }) {
  * El día en foco no tiene entreno: se DICE, porque un hueco mudo se lee como
  * pantalla rota; y se distingue el descanso de hoy del día vacío de `?day=`.
  * Solo si no consta que entrenara: lo hecho por su cuenta va en su sitio
- * (`lo-hecho.tsx`), y si no se pudo leer, se dice eso y no «Descanso».
+ * (`lo-hecho.tsx`), y si no se pudo leer o puede faltar algo, se dice eso y no
+ * «Descanso»: no sabemos si ha descansado.
  */
-function Descanso({ view, sinLeer }: { view: HoyView; sinLeer: boolean }) {
+function Descanso({ view, sinLeer, datos }: { view: HoyView; sinLeer: boolean; datos: EstadoDeLosDatos }) {
   const hoy = view.focusIsToday;
+  const loUltimo = !hoy
+    ? null
+    : datos.tipo === "callado"
+      ? `No nos ha llegado ninguna actividad desde el ${fechaCorta(datos.ultima)}`
+      : datos.tipo === "ninguna"
+        ? "No nos consta ninguna actividad reciente"
+        : null;
   return (
     <section className={cn(s.tarjeta, s.calma)} data-tour="hoy-entreno" aria-labelledby="hoy-descanso">
       <p className={s.calmaCabeza}>
@@ -712,13 +725,15 @@ function Descanso({ view, sinLeer }: { view: HoyView; sinLeer: boolean }) {
         </span>
         {hoy ? "Hoy" : view.focusLabel}
       </p>
-      <h3 id="hoy-descanso">{sinLeer ? "Sin sesión" : hoy ? "Descanso" : "Sin entrenos"}</h3>
+      <h3 id="hoy-descanso">{sinLeer || loUltimo ? "Sin sesión" : hoy ? "Descanso" : "Sin entrenos"}</h3>
       <p>
         {sinLeer
           ? `${hoy ? "No tienes nada programado para hoy." : "Ese día no tienes nada programado."} No hemos podido leer tus actividades: si has entrenado, aquí no sale.`
-          : hoy
-            ? "No tienes nada programado para hoy. Descansar también cuenta: es cuando el cuerpo asimila la semana."
-            : "Ese día no tienes nada programado."}
+          : loUltimo
+            ? `No tienes nada programado para hoy. ${loUltimo}: si has entrenado, aquí no sale.`
+            : hoy
+              ? "No tienes nada programado para hoy. Descansar también cuenta: es cuando el cuerpo asimila la semana."
+              : "Ese día no tienes nada programado."}
       </p>
       {hoy ? (
         <Link href="/actividades?subir=1" className={cn(s.menor, s.subir)}>

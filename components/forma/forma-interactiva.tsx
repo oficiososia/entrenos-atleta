@@ -56,10 +56,13 @@ export const RANGOS: readonly { id: RangoDeForma; etiqueta: string }[] = [
 
 export function FormaInteractiva({
   serie,
+  sinDatosDesde,
   className,
 }: {
-  /** La PMC diaria, en orden y hasta hoy; el año entero si se quiere el rango «Año». */
+  /** La PMC diaria, en orden y hasta hoy (o hasta `sinDatosDesde`); el año entero si se quiere el rango «Año». */
   serie: readonly PuntoDeLaPmc[];
+  /** El último día con datos, si después puede faltar algo: la serie acaba en él y nada se llama «hoy». */
+  sinDatosDesde?: string;
   className?: string;
 }) {
   const idPanel = `forma${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -70,7 +73,7 @@ export function FormaInteractiva({
   const apretado = useRef(false);
   const lienzo = useLupa();
 
-  const g = useMemo(() => graficaDeForma(serie, OPCIONES_DE_RANGO[rango]), [serie, rango]);
+  const g = useMemo(() => graficaDeForma(serie, { ...OPCIONES_DE_RANGO[rango], hasta: sinDatosDesde }), [serie, rango, sinDatosDesde]);
   const orientativa = useMemo(() => esFormaOrientativa(diasConForma(serie)), [serie]);
 
   if (!g) return null;
@@ -114,7 +117,10 @@ export function FormaInteractiva({
 
   const leido = punto ?? g.puntos[ultimo];
   // El último día de la serie es hoy: se llama igual lo elija el dedo o nadie.
-  const cuando = punto && indice !== ultimo ? fechaCorta(punto.date) : "Hoy";
+  // Si puede faltar algo, el último es el último con datos, y se llama por su fecha.
+  const fin = sinDatosDesde ? fechaCorta(sinDatosDesde) : "Hoy";
+  const enOtroDia = punto != null && indice !== ultimo;
+  const cuando = enOtroDia ? fechaCorta(punto.date) : fin;
 
   return (
     <div className={className}>
@@ -136,9 +142,14 @@ export function FormaInteractiva({
             key={rango}
             serie={serie}
             grafica={g}
-            subtitulo={`${cuando}, ${orientativa && !punto ? "aún orientativa" : comoVaLaFrescura(leido.tsb)}`}
-            lectura={punto}
-            pie={punto ? fechaCorta(punto.date) : "hoy"}
+            subtitulo={
+              sinDatosDesde && !enOtroDia
+                ? `Datos hasta el ${fin}`
+                : `${cuando}, ${orientativa && !punto ? "aún orientativa" : comoVaLaFrescura(leido.tsb)}`
+            }
+            sinDatosDesde={sinDatosDesde}
+            lectura={sinDatosDesde && !enOtroDia ? null : punto}
+            pie={punto ? fechaCorta(punto.date) : sinDatosDesde ? fin : "hoy"}
             lienzo={{
               ref: lienzo,
               className: s.lienzo,
@@ -206,14 +217,14 @@ export function FormaInteractiva({
             eje={
               <div className={s.eje} aria-hidden>
                 {g.eje.map((e, i) => {
-                  const fin = i === g.eje.length - 1;
-                  // Un mes pegado a «Hoy» se pisaría con él: se calla.
-                  if (!fin && rango !== "6s" && e.x / g.ancho > 0.86) return null;
+                  const esElFin = i === g.eje.length - 1;
+                  // Un mes pegado al último rótulo se pisaría con él: se calla.
+                  if (!esElFin && rango !== "6s" && e.x / g.ancho > (sinDatosDesde ? 0.8 : 0.86)) return null;
                   return (
                     <span
                       key={`${e.texto}-${i}`}
-                      data-fin={fin || undefined}
-                      data-centro={(rango === "6s" && i > 0 && !fin) || undefined}
+                      data-fin={esElFin || undefined}
+                      data-centro={(rango === "6s" && i > 0 && !esElFin) || undefined}
                       style={{ "--x": `${(e.x / g.ancho) * 100}%` } as CSSProperties}
                     >
                       {e.texto}

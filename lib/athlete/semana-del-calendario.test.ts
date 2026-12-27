@@ -151,6 +151,9 @@ describe("resumenDeLaSemana", () => {
   });
 
   it("la forma de una semana acabada es real", () => {
+    // Si los datos acaban antes de ese domingo, su forma no se sabe; la carga registrada, sí.
+    const leida = forma({ "2026-10-04": { ctl: 50, atl: 40, tsb: 10 } });
+    if (leida.estado === "ok") expect(resumenDeLaSemana(DIAS, dias([]), "2026-10-10", { ...leida, hasta: "2026-10-01" }).forma).toBeNull();
     const r = resumenDeLaSemana(DIAS, dias([]), "2026-10-10", forma({ "2026-10-04": { ctl: 50, atl: 40, tsb: 10 } }));
     expect(r.forma?.prevista).toBe(false);
   });

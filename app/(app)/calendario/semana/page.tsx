@@ -20,7 +20,7 @@ import { createClient } from "@/lib/supabase/server";
  * UNA SEMANA: LO PREVISTO Y LO HECHO (27-dic-2026). Se llega desde «Tu semana»
  * en «Hoy»; `?lunes=` dice cuál y las flechas pasan a las anteriores.
  *
- * LECTURAS: las sesiones de la semana, las actividades (de cuatro semanas
+ * LECTURAS: las sesiones de la semana y de la de antes, las actividades (de cuatro semanas
  * antes, para comparar a quien no tiene plan, a tres días después, porque una
  * sesión se puede casar a mano con una actividad de hasta tres días más tarde)
  * y la carga, que es la del PMC.
@@ -66,7 +66,8 @@ async function contenido(athleteId: string, lunes: string, hoy: string) {
     const [ventana, carga] = await Promise.all([
       fetchVentanaOrThrow({
         athleteId,
-        from: lunes,
+        // Con la de antes: un silencio que viene de ella puede ser descanso del plan.
+        from: sumarDias(lunes, -7),
         to: domingo,
         actividadesDesde: sumarDias(lunes, -7 * SEMANAS_ANTERIORES),
         actividadesHasta: sumarDias(domingo, DIAS_DE_EMPAREJADO),

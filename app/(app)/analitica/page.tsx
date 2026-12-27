@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { Revelado } from "@/components/layout/transiciones";
 import { FormaInteractiva } from "@/components/forma/forma-interactiva";
 import { diasConForma, esFormaOrientativa } from "@/components/forma/forma";
+import { FormaVacia } from "@/components/forma/tarjeta-de-forma";
 import { Portada, type IdDeAnalisis } from "@/components/analitica/portada";
 import { FormaEsqueleto } from "@/components/analitica/forma-esqueleto";
 import { HuesoDeCifra } from "@/components/analitica/esqueletos";
@@ -87,19 +88,15 @@ async function Forma() {
       </div>
     );
   }
-  if (diasConForma(f.serie) === 0) {
-    return (
-      <div className={s.tarjeta}>
-        <p className={s.vacio}>
-          <b>Aún no hay forma que enseñar</b>
-          Aparecerá con tus primeros entrenos registrados.
-        </p>
-      </div>
-    );
-  }
+  if (diasConForma(f.serie) === 0) return <FormaVacia />;
   return (
     <>
-      <FormaInteractiva serie={f.serie} />
+      <FormaInteractiva serie={f.serie} sinDatosDesde={f.sinDatosDesde ?? undefined} />
+      {f.sinDatosDesde ? (
+        <p className={s.notas}>
+          No nos ha llegado ninguna actividad desde el {fechaCorta(f.sinDatosDesde)}. Si has entrenado después, aquí falta.
+        </p>
+      ) : null}
       {esFormaOrientativa(diasConForma(f.serie)) ? (
         <p className={s.notas}>
           La forma necesita unas 6 semanas de entrenos para ser fiable. Lo que ves es el arranque.

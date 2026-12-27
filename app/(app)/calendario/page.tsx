@@ -4,10 +4,14 @@ import {
   buildMonthGrid,
   fetchCalendarMonthOrThrow,
   monthRange,
+  tramoConDatosDeLaPeticion,
   type CalendarMonth,
 } from "@/lib/athlete/calendar";
 import { lecturaDeFormaDelPmc, type LecturaDeForma } from "@/lib/athlete/semana-del-calendario";
-import { sumarDias } from "@/lib/athlete/vista-del-calendario";
+import { estadoDeLaForma, formaHasta } from "@/lib/athlete/datos-de-la-forma";
+import { sesionesDeLosDias } from "@/lib/athlete/resumen-semanal";
+import { leerDatosDeLaForma } from "@/lib/athlete/ventana-reciente";
+import { lunesDe, sumarDias } from "@/lib/athlete/vista-del-calendario";
 import { todayIso } from "@/lib/athlete/agenda";
 import { fetchMyGoalEvents, type GoalEvent } from "@/lib/athlete/goal-events";
 import { etiquetaDistancia } from "@/lib/athlete/goal-distances";
@@ -63,26 +67,56 @@ function diasEntre(desde: string, hasta: string): number {
 /** La forma se dibuja 35 días hacia atrás desde el día elegido: se lee con margen. */
 const MARGEN_DE_LA_FORMA = 42;
 
-async function leerForma(
-  primero: string,
-  ultimo: string,
-  hoy: string,
-): Promise<{ lectura: LecturaDeForma; serie: PuntoDeLaPmc[] | null }> {
+/**
+ * Un año de historia como poco: cuesta lo mismo (la serie se calcula entera y
+ * se recorta) y, si la forma acaba en un día anterior a este mes, sus seis
+ * semanas están. Al cliente va solo lo que se pinta.
+ */
+const HISTORICO_MINIMO = 365;
+
+type FormaLeida =
+  | { estado: "error" }
+  | { estado: "ok"; pmc: Awaited<ReturnType<typeof getPmcForecastForAthlete>>; lectura: LecturaDeForma };
+
+async function leerForma(primero: string, ultimo: string, hoy: string): Promise<FormaLeida> {
   const athleteId = await currentAthleteIdOrNull();
-  if (!athleteId) return { lectura: { estado: "error" }, serie: null };
+  if (!athleteId) return { estado: "error" };
   try {
     const desde = sumarDias(primero, -MARGEN_DE_LA_FORMA);
-    const historico = Math.max(1, diasEntre(desde, hoy) + 1);
+    const historico = Math.max(HISTORICO_MINIMO, diasEntre(desde, hoy) + 1);
     const futuro = Math.max(0, diasEntre(hoy, sumarDias(ultimo, 14)));
     const pmc = await getPmcForecastForAthlete(athleteId, historico, futuro);
     const lectura = lecturaDeFormaDelPmc(pmc);
-    if (lectura.estado === "error") return { lectura, serie: null };
-    // La MISMA serie que Hoy (`components/forma/serie`): un día, unas cifras.
-    return { lectura, serie: serieDelPmc(pmc) };
+    return lectura.estado === "error" ? { estado: "error" } : { estado: "ok", pmc, lectura };
   } catch (e) {
     console.error("[calendario] PMC", e);
-    return { lectura: { estado: "error" }, serie: null };
+    return { estado: "error" };
   }
+}
+
+/**
+ * Hasta qué día se sabe la forma (`null` = hasta hoy). El mes en curso ya trae
+ * la semana pasada, esta y el tramo con datos (`fetchCalendarMonthOrThrow`): no
+ * se lee nada más. En otro mes, `deOtroMes` trae la ventana de «Hoy».
+ */
+async function leerFormaHasta(
+  forma: FormaLeida,
+  data: CalendarMonth,
+  hoy: string,
+  deOtroMes: Awaited<ReturnType<typeof leerDatosDeLaForma>> | null,
+): Promise<string | null> {
+  if (forma.estado === "error") return null;
+  let datos = deOtroMes;
+  if (!datos) {
+    const lunes = lunesDe(hoy);
+    const [desde, hasta] = [sumarDias(lunes, -7), sumarDias(lunes, 6)];
+    const athleteId = await currentAthleteIdOrNull();
+    datos = {
+      tramo: athleteId ? await tramoConDatosDeLaPeticion(athleteId) : undefined,
+      sesiones: sesionesDeLosDias([...data.days.values()].filter((d) => d.date >= desde && d.date <= hasta)),
+    };
+  }
+  return formaHasta(estadoDeLaForma({ hoy, ...datos, serie: forma.pmc.historical }));
 }
 
 /** Las carreras del atleta y las de su grupo; `null` = no se pudieron leer. */
@@ -143,7 +177,9 @@ async function Agenda({
   const ultimo = semanas[semanas.length - 1][6];
   const todos = semanas.flat();
 
-  const [mes, forma, tiempo, reloj, carreras] = await Promise.all([
+  // ¿El mes que se ve trae la semana pasada y esta? (se lee una semana de más por delante).
+  const conHoy = primero <= hoy && hoy <= ultimo;
+  const [mes, forma, tiempo, reloj, carreras, deOtroMes] = await Promise.all([
     fetchCalendarMonthOrThrow(year, month, { first: sumarDias(primero, -7), last: ultimo }).then(
       (d) => ({ ok: true as const, d }),
       (e: unknown) => ({ ok: false as const, e }),
@@ -152,6 +188,7 @@ async function Agenda({
     leerTiempoDeLaSemana(todos),
     leerEstadoDelReloj(),
     leerCarreras(),
+    conHoy ? null : currentAthleteIdOrNull().then((id) => (id ? leerDatosDeLaForma(id, hoy) : null)),
   ]);
 
   if (!mes.ok) {
@@ -163,6 +200,13 @@ async function Agenda({
     );
   }
   const data = mes.d;
+
+  const hasta = await leerFormaHasta(forma, data, hoy, deOtroMes);
+  const lecturaDeLaForma: LecturaDeForma = forma.estado === "ok" && forma.lectura.estado === "ok" ? { ...forma.lectura, hasta } : { estado: "error" };
+  // La MISMA serie que Hoy (`components/forma/serie`): un día, unas cifras.
+  const inicioDeLaForma = sumarDias(hasta && hasta < primero ? hasta : primero, -MARGEN_DE_LA_FORMA);
+  const serieDeLaForma: PuntoDeLaPmc[] | null =
+    forma.estado === "ok" ? serieDelPmc(forma.pmc).filter((p) => p.date >= inicioDeLaForma) : null;
 
   const carrerasPorDia = new Map<string, CarreraDelDia[]>();
   for (const c of carreras ?? []) {
@@ -196,7 +240,7 @@ async function Agenda({
         lunes={l}
         days={data.days}
         hoy={hoy}
-        forma={forma.lectura}
+        forma={lecturaDeLaForma}
         tiempo={porDia}
         relojAutomatico={reloj.automatico}
         vacio={
@@ -220,7 +264,8 @@ async function Agenda({
         semanas={lunes}
         dias={dias}
         tiempo={tiempoDeLosDias}
-        forma={forma.serie}
+        forma={serieDeLaForma}
+        formaHasta={hasta}
         objetivo={objetivo}
         bloquesDeSemana={bloquesDeSemana}
         avisoDelMes={

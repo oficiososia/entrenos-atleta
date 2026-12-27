@@ -19,6 +19,8 @@ import { cache } from "react";
 import { requireAthlete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { todayIso } from "@/lib/athlete/agenda";
+import { estadoDeLaForma, formaHasta } from "@/lib/athlete/datos-de-la-forma";
+import { leerDatosDeLaForma } from "@/lib/athlete/ventana-reciente";
 import { leerActividades } from "@/lib/actividades/leer";
 import {
   getPicosForAthlete,
@@ -29,16 +31,25 @@ import {
 import { getUmbralesVigentes } from "@/lib/athlete/zones-queries";
 import { primerLunes, volumenSemanal, type VolumenSemanal } from "@/lib/actividades/volumen-semanal";
 import type { PuntoDeLaPmc } from "@/components/forma/forma";
-import { serieDelPmc } from "@/components/forma/serie";
+import { hastaElDia, serieDelPmc } from "@/components/forma/serie";
 
-/** La forma del último año, día a día, solo con lo que se pinta. */
-export const leerForma = cache(async (): Promise<{ ok: true; serie: PuntoDeLaPmc[] } | { ok: false }> => {
-  const athlete = await requireAthlete();
-  const pmc = await getPmcForecastForAthlete(athlete.id, 365, 0);
-  if (pmc.estado === "error") return { ok: false };
-  // Lo medido, por el mismo camino que Hoy y el Calendario (`components/forma/serie`).
-  return { ok: true, serie: serieDelPmc({ historical: pmc.historical }) };
-});
+/**
+ * La forma del último año, día a día, solo con lo que se pinta. Si pueden
+ * faltar actividades, acaba en el último día con datos (`sinDatosDesde`): para
+ * saberlo se lee, a la vez, la misma ventana que «Hoy».
+ */
+export const leerForma = cache(
+  async (): Promise<{ ok: true; serie: PuntoDeLaPmc[]; sinDatosDesde: string | null } | { ok: false }> => {
+    const athlete = await requireAthlete();
+    const hoy = todayIso();
+    const [pmc, datos] = await Promise.all([getPmcForecastForAthlete(athlete.id, 365, 0), leerDatosDeLaForma(athlete.id, hoy)]);
+    if (pmc.estado === "error") return { ok: false };
+    // Lo medido, por el mismo camino que Hoy y el Calendario (`components/forma/serie`).
+    const sinDatosDesde = formaHasta(estadoDeLaForma({ hoy, ...datos, serie: pmc.historical }));
+    const serie = serieDelPmc({ historical: pmc.historical });
+    return { ok: true, serie: sinDatosDesde ? hastaElDia(serie, sinDatosDesde, hoy) : serie, sinDatosDesde };
+  },
+);
 
 export const SEMANAS_DE_VOLUMEN = 12;
 

@@ -21,6 +21,7 @@ import type { ActividadLite, AthleteAssignment } from "@/lib/athlete/queries";
 import { lunesDeLaDireccion } from "@/lib/athlete/semana-url";
 
 import { HoyEmpty } from "./hoy-empty";
+import type { EstadoDeLosDatos } from "@/lib/athlete/resumen-semanal";
 import { HoyScreen } from "./hoy-screen";
 import { HechoAdemas, HechoSinSesion } from "./lo-hecho";
 import { buildHoyView } from "./view-model";
@@ -54,7 +55,7 @@ const act = (id: string, name: string, dia = `${HOY}T07:20:00`): ActividadLite =
   ({ id, name, sport_type: "Swim", start_date_local: dia, distance_m: 1900, moving_time_s: 2460, sin_hora: false }) as ActividadLite;
 
 /** Lo que monta `SesionDeHoy` (app/(app)/page.tsx) con esas sesiones y esas actividades. */
-function dia(sesiones: AthleteAssignment[], actividades: ActividadLite[] | null): string {
+function dia(sesiones: AthleteAssignment[], actividades: ActividadLite[] | null, datos?: EstadoDeLosDatos): string {
   const view = buildHoyView({ assignments: sesiones, micro: null, todayIso: HOY, focusIso: HOY });
   const hecho = actividadesSinContar(HOY, actividades ?? [], sesiones);
   return renderToStaticMarkup(
@@ -63,6 +64,7 @@ function dia(sesiones: AthleteAssignment[], actividades: ActividadLite[] | null)
       sinSesion={hecho.length > 0 ? <HechoSinSesion actividades={hecho} fecha={HOY} hoy={HOY} /> : undefined}
       hecho={view.hero ? <HechoAdemas actividades={hecho} rotulo="Hecho hoy" /> : null}
       actividadesSinLeer={actividades === null}
+      datos={datos}
     />,
   );
 }
@@ -85,6 +87,14 @@ describe("«Tu sesión» según el día", () => {
     expect(html).toContain("Sin sesión</h3>");
     expect(html).toContain("No hemos podido leer tus actividades");
     expect(html).not.toMatch(/Descans/);
+  });
+
+  it("si pueden faltar actividades, tampoco: hasta cuándo hay y nada de «Descanso»", () => {
+    const html = dia([], [], { tipo: "callado", ultima: "2026-12-20" });
+    expect(html).toContain("Sin sesión</h3>");
+    expect(html).toContain("No nos ha llegado ninguna actividad desde el 20 dic: si has entrenado, aquí no sale.");
+    expect(html).not.toMatch(/Descans/);
+    expect(dia([], [], { tipo: "ninguna" })).toContain("No nos consta ninguna actividad reciente: si has entrenado");
   });
 
   it("pendiente y otra cosa hecha: la sesión primero, con sus botones", () => {

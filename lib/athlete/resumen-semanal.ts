@@ -19,12 +19,12 @@ import { estimatePlannedTss, type CargaDelDia, type PhysiologyThresholds } from 
 import { duracionAlMinuto } from "@/lib/duracion";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
 
-import type { CalendarActivity, CalendarDay } from "./calendar";
+import type { CalendarActivity, CalendarComplianceKind, CalendarDay } from "./calendar";
 import { diaDe, mediaDeLasAnteriores, type ActividadContada, type MediaDeLasAnteriores } from "./lo-hecho";
 import { semanaDelPanel } from "./panel-de-hoy";
 import type { ActividadLite, AthleteAssignment } from "./queries";
 import { resumenDeLaSemana } from "./semana-del-calendario";
-import { diasDeLaSemana, sumarDias, tituloDelDia } from "./vista-del-calendario";
+import { diasDeLaSemana, lunesDe, sumarDias, tituloDelDia } from "./vista-del-calendario";
 
 /* ─────────────────────────────────────  Los días, como los del Calendario */
 
@@ -142,16 +142,46 @@ export interface ResumenSemanal {
   datos: EstadoDeLosDatos;
 }
 
-/** Días seguidos sin nada para avisar de que quizá falten datos. */
+/** Días enteros seguidos sin nada para avisar de que quizá falten datos. Hoy no cuenta: no ha acabado. */
 const DIAS_DE_SILENCIO = 3;
 
 const diasEntre = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 
+/** De una sesión, lo que hace falta para saber si sus días están claros. */
+export interface SesionDeLosDatos {
+  scheduled_date: string;
+  status: string;
+  compliance: CalendarComplianceKind;
+}
+
+/** Las sesiones de unos días del Calendario, como las pide la regla. */
+export function sesionesDeLosDias(dias: Iterable<CalendarDay>): SesionDeLosDatos[] {
+  return [...dias].flatMap((d) => d.assignments.map((a) => ({ scheduled_date: d.date, status: a.status, compliance: a.compliance })));
+}
+
+/**
+ * ¿Los días callados son descanso del plan? Lo son si cada una de sus semanas
+ * tiene sesiones (hay plan, y sus días libres son descanso) y ninguna de las
+ * que tocaban está en duda. Sin plan no se puede saber.
+ */
+function descansoDelPlan(sesiones: readonly SesionDeLosDatos[], ultima: string, fin: string): boolean {
+  if (sesiones.some((s) => s.compliance === "sin-dato" && s.scheduled_date > ultima && s.scheduled_date <= fin)) return false;
+  const conPlan = new Set(sesiones.map((s) => lunesDe(s.scheduled_date)));
+  for (let l = lunesDe(sumarDias(ultima, 1)); l <= fin; l = sumarDias(l, 7)) if (!conPlan.has(l)) return false;
+  return true;
+}
+
+/**
+ * La regla de los datos que pueden faltar, una para toda la app: tres días
+ * enteros sin nada, o alguna sesión pasada de la que no se sabe. «Tu semana» la usa para su
+ * semana y «Tu forma», para hoy (`datos-de-la-forma.ts`).
+ */
 export function estadoDeLosDatos({
   lunes,
   hoy,
   tramo,
   sinDato,
+  sesiones = [],
 }: {
   lunes: string;
   hoy: string;
@@ -159,6 +189,8 @@ export function estadoDeLosDatos({
   tramo: TramoConDatos | null | undefined;
   /** Sesiones ya pasadas de las que no se sabe si se hicieron (`sin-dato`). */
   sinDato: number;
+  /** Las de esas semanas, de los días callados inclusive: dicen si el silencio es descanso del plan. */
+  sesiones?: readonly SesionDeLosDatos[];
 }): EstadoDeLosDatos {
   if (tramo === undefined) return { tipo: "al-dia" };
   if (!tramo) return sinDato > 0 ? { tipo: "ninguna" } : { tipo: "al-dia" };
@@ -166,7 +198,9 @@ export function estadoDeLosDatos({
   const fin = domingo < hoy ? domingo : hoy;
   const primera = tramo.primera.slice(0, 10);
   const ultima = tramo.ultima.slice(0, 10);
-  if (ultima < fin && (sinDato > 0 || diasEntre(ultima, fin) >= DIAS_DE_SILENCIO)) return { tipo: "callado", ultima };
+  const enSilencio = diasEntre(ultima, fin) - (fin === hoy ? 1 : 0);
+  const callado = sinDato > 0 || (enSilencio >= DIAS_DE_SILENCIO && !descansoDelPlan(sesiones, ultima, fin));
+  if (ultima < fin && callado) return { tipo: "callado", ultima };
   if (primera > lunes && (sinDato > 0 || primera > fin)) return { tipo: "antes", primera };
   return { tipo: "al-dia" };
 }
@@ -187,6 +221,7 @@ export function resumenSemanal({
 }: {
   lunes: string;
   hoy: string;
+  /** Los días de la semana; con los de la anterior se sabe si un silencio que viene de ella es descanso del plan. */
   porFecha: ReadonlyMap<string, CalendarDay>;
   /** Las de la semana y las cuatro anteriores, sin casar. */
   actividades: readonly ActividadContada[];
@@ -265,7 +300,13 @@ export function resumenSemanal({
     deportes: deportes.filter((d) => d.tiempo.plan > 0 || d.tiempo.hecho > 0 || (d.distancia?.hecho ?? 0) > 0),
     dias: panel.dias.map((d) => ({ iso: d.iso, esHoy: d.esHoy, plan: d.plan.tiempo, hecho: d.hecho?.tiempo ?? null })),
     media: r.sesiones > 0 ? null : mediaDeLasAnteriores(actividades, lunes, hoy),
-    datos: estadoDeLosDatos({ lunes, hoy, tramo, sinDato: panel.cumplimiento["sin-dato"] }),
+    datos: estadoDeLosDatos({
+      lunes,
+      hoy,
+      tramo,
+      sinDato: panel.cumplimiento["sin-dato"],
+      sesiones: sesionesDeLosDias(porFecha.values()),
+    }),
   };
 }
 

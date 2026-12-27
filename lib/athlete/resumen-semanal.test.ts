@@ -119,6 +119,13 @@ describe("estadoDeLosDatos", () => {
     expect(estadoDeLosDatos({ ...base, tramo: { primera: "2026-01-05", ultima: "2026-12-25" } })).toEqual({ tipo: "al-dia" });
     expect(estadoDeLosDatos({ ...base, sinDato: 1, tramo: { primera: "2026-01-05", ultima: "2026-12-26" } })).toMatchObject({ tipo: "callado" });
   });
+  it("con plan en esos días y ninguna sesión en duda, el silencio es descanso", () => {
+    const tramo = { primera: "2026-01-05", ultima: "2026-12-21" };
+    const plan = [{ scheduled_date: "2026-12-27", status: "planned", compliance: "pending" as const }];
+    expect(estadoDeLosDatos({ ...base, tramo, sesiones: plan })).toEqual({ tipo: "al-dia" });
+    expect(estadoDeLosDatos({ ...base, tramo: { ...tramo, ultima: "2026-12-16" }, sesiones: plan })).toMatchObject({ tipo: "callado" });
+    expect(estadoDeLosDatos({ ...base, tramo, sinDato: 1, sesiones: plan })).toMatchObject({ tipo: "callado" });
+  });
   it("una semana pasada se mira hasta su domingo", () => {
     expect(estadoDeLosDatos({ lunes: "2026-12-07", hoy: "2026-12-27", sinDato: 0, tramo: { primera: "2026-01-05", ultima: "2026-12-14" } })).toEqual({ tipo: "al-dia" });
   });

@@ -16,6 +16,9 @@ import styles from "./agenda.module.css";
  * Analítica (`components/forma/serie`): hoy, las mismas tres; un día pasado,
  * las suyas.
  *
+ * Si puede faltar algo después de un día (`sinDatosDesde`), la tarjeta acaba en
+ * él: un día posterior enseña ese, y lo dice.
+ *
  * Quien la llama le da el PMC del rango (`null` = no se pudo leer, que se
  * dice; no es lo mismo que «sin datos», que no pinta nada), el día elegido y
  * hoy.
@@ -24,10 +27,12 @@ export function FormaDelDia({
   serie,
   dia,
   hoy,
+  sinDatosDesde = null,
 }: {
   serie: readonly PuntoDeLaPmc[] | null;
   dia: string;
   hoy: string;
+  sinDatosDesde?: string | null;
 }) {
   if (serie == null) {
     return (
@@ -35,6 +40,9 @@ export function FormaDelDia({
         <p className={styles.formaNota}>No hemos podido leer tu carga ahora. Vuelve a intentarlo en un rato.</p>
       </section>
     );
+  }
+  if (sinDatosDesde && dia > sinDatosDesde) {
+    return <TarjetaDeForma serie={hastaElDia(serie, sinDatosDesde, hoy)} titulo="Tu forma" sinDatosDesde={sinDatosDesde} />;
   }
   const fin = finDeLaSerie(dia, hoy);
   return (

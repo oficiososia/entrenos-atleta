@@ -18,7 +18,8 @@
  *
  * SIN DATO NO ES CERO: una suma sin ningún sumando con dato dice «—»; con
  * solo algunos, «≥» delante. Una semana que aún no ha empezado no tiene hecho
- * (ni barra). Si el PMC no se pudo leer, el TSS hecho y la forma dicen «—».
+ * (ni barra). Si pueden faltar actividades, la forma del domingo no se dice: ni
+ * medida ni prevista, saldría de un ancla sin esos días. Si el PMC no se pudo leer, el TSS hecho y la forma dicen «—».
  *
  * PURO. Lo pintan `components/calendario/vista-semana.tsx` y la agenda; lo prueba
  * `semana-del-calendario.test.ts`.
@@ -55,7 +56,12 @@ export function lecturaDeFormaDelPmc(pmc: {
 
 /** El PMC de las fechas que se ven (real hasta hoy + previsión), o su fallo. */
 export type LecturaDeForma =
-  | { estado: "ok"; porDia: ReadonlyMap<string, PuntoDeForma> }
+  | {
+      estado: "ok";
+      porDia: ReadonlyMap<string, PuntoDeForma>;
+      /** El último día con datos, si después puede faltar algo (`datos-de-la-forma.ts`): de ahí en adelante no hay forma. */
+      hasta?: string | null;
+    }
   | { estado: "error" };
 
 export interface FormaDeLaSemana {
@@ -320,7 +326,7 @@ export function resumenDeLaSemana(
   }
 
   let laForma: FormaDeLaSemana | null = null;
-  if (forma.estado === "ok") {
+  if (forma.estado === "ok" && !(forma.hasta && domingo > forma.hasta)) {
     const p = forma.porDia.get(domingo);
     if (p) laForma = { ctl: p.ctl, atl: p.atl, tsb: p.tsb, prevista: domingo >= hoy };
   }
