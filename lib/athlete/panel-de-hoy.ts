@@ -14,8 +14,8 @@
  *   · la carrera: los objetivos (`fetchMyGoalEvents`) y su cuenta atrás
  *     (`eventCountdownLabel`, la de /objetivos).
  *
- * PURO. Lo lee `app/(app)/page.tsx`; lo pinta `components/hoy/panel.tsx`; lo
- * prueba `panel-de-hoy.test.ts`.
+ * PURO; lo prueba `panel-de-hoy.test.ts`. La semana la usa `resumen-semanal.ts`
+ * («Tu semana» en Hoy y `/calendario/semana`); la carrera, `app/(app)/page.tsx`.
  */
 
 import type { CalendarComplianceKind, CalendarDay } from "./calendar";

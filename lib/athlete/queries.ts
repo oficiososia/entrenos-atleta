@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { todayIso } from "@/lib/athlete/agenda";
 import { sensacionValida, type AthleteFeeling } from "@/lib/athlete/sensacion";
 import { currentAthleteIdOrNull } from "@/lib/auth";
@@ -16,6 +18,7 @@ import type { PlannedTotals } from "@/lib/workouts/totals";
 import { esDeporteDeFuerza, sportToDiscipline } from "@/lib/actividades/discipline";
 import { casarSueltasDelDia, estadoDelHecho, hayDatoDelDia, type TramoConDatos } from "@/lib/actividades/hecho-del-dia";
 import { tramoConDatosDeLaPeticion } from "@/lib/athlete/calendar";
+import { tramoDeLaVentana } from "@/lib/athlete/lo-hecho";
 import { leerLibre, plannedConFila, tituloPorDeporte } from "@/lib/workouts/libre";
 import {
   SELECT_DEL_TIPO_DEL_HUECO,
@@ -300,55 +303,7 @@ async function loadAssignments(
   range: { from?: string; to?: string } | undefined,
   opts: { strictActivities: boolean; sinActividades?: boolean },
 ): Promise<AthleteAssignment[]> {
-  const supabase = await createClient();
-
-  // El emparejado es persistente: `matched_assignment_id` de cada fuente, que
-  // pone la base (auto_match_activity_to_assignment / auto_match_intervals_activity).
-  // Primero las asignaciones y luego solo las actividades enlazadas a ellas.
-  let assignmentsQuery = supabase
-    .from("workout_assignments")
-    .select(
-      `
-        id, scheduled_date, scheduled_time, status, athlete_feedback,
-        athlete_rpe, athlete_feeling, custom_description,
-        planned_duration_s, planned_distance_m, planned_tss,
-        ${SELECT_DEL_TIPO_DEL_HUECO},
-        workouts (
-          description, structure,
-          workout_blocks ( disciplines ( code ) )
-        ),
-        workout_sessions!workout_assignments_session_id_fkey (
-          name,
-          disciplines ( code )
-        ),
-        strength_session_items (
-          id, exercise_id, ord, sets, reps, duration_s, pct_1rm, rest_s, principal, note,
-          strength_exercises ( name, regimen, note, code, media_url )
-        )
-      `,
-    )
-    .order("scheduled_date", { ascending: true });
-
-  // Semanas ENTERAS: el «Rodaje largo» es el más largo de su semana
-  // (`rodajesLargosDeLaSemana`), y el día suelto o Hoy tienen que verla entera
-  // para decirlo. Lo de fuera del rango solo sirve para eso.
-  if (range?.from) {
-    assignmentsQuery = assignmentsQuery.gte("scheduled_date", lunesDeLaSemana(range.from));
-  }
-  if (range?.to) {
-    assignmentsQuery = assignmentsQuery.lte("scheduled_date", domingoDeLaSemana(range.to));
-  }
-
-  const assignmentsRes = await assignmentsQuery;
-
-  if (assignmentsRes.error) {
-    throw new Error(assignmentsRes.error.message);
-  }
-
-  const deLaSemanaEntera = (assignmentsRes.data ?? []) as unknown as RawAssignment[];
-  const rawAssignments = deLaSemanaEntera.filter(
-    (a) => (!range?.from || a.scheduled_date >= range.from) && (!range?.to || a.scheduled_date <= range.to),
-  );
+  const { deLaSemanaEntera, rawAssignments } = await asignacionesDelRango(range);
   const assignmentIds = rawAssignments.map((a) => a.id);
 
   // Las ACTIVIDADES emparejadas con esas asignaciones, de cualquier fuente
@@ -361,6 +316,7 @@ async function loadAssignments(
   if (assignmentIds.length > 0 && !opts.sinActividades) {
     const athleteId = await currentAthleteIdOrNull();
     if (athleteId) {
+      const supabase = await createClient();
       // Las tres lecturas a la vez (14-nov-2026, carga): lo emparejado no
       // depende de las sueltas ni del tramo, y antes iba DESPUÉS, en serie.
       const delRangoYTramo =
@@ -403,6 +359,89 @@ async function loadAssignments(
     }
   }
 
+  return montarAsignaciones({ deLaSemanaEntera, rawAssignments, activitiesByAssignment, sueltas, tramo }).asignaciones;
+}
+
+/**
+ * LA LECTURA de las asignaciones, con sus semanas ENTERAS: el «Rodaje largo»
+ * es el más largo de su semana (`rodajesLargosDeLaSemana`), y el día suelto o
+ * Hoy tienen que verla entera para decirlo. Lo de fuera del rango solo sirve
+ * para eso.
+ *
+ * UNA vez por petición y ventana (`React.cache`, 27-dic-2026): «Hoy» y la
+ * barra lateral piden las mismas dos semanas en la misma carga, y antes iban
+ * dos veces a la base. Las claves son textos, que es como compara `cache`.
+ */
+const leerFilasDeAsignaciones = cache(async (lunes: string | null, domingo: string | null) => {
+  const supabase = await createClient();
+
+  // El emparejado es persistente: `matched_assignment_id` de cada fuente, que
+  // pone la base (auto_match_activity_to_assignment / auto_match_intervals_activity).
+  let assignmentsQuery = supabase
+    .from("workout_assignments")
+    .select(
+      `
+        id, scheduled_date, scheduled_time, status, athlete_feedback,
+        athlete_rpe, athlete_feeling, custom_description,
+        planned_duration_s, planned_distance_m, planned_tss,
+        ${SELECT_DEL_TIPO_DEL_HUECO},
+        workouts (
+          description, structure,
+          workout_blocks ( disciplines ( code ) )
+        ),
+        workout_sessions!workout_assignments_session_id_fkey (
+          name,
+          disciplines ( code )
+        ),
+        strength_session_items (
+          id, exercise_id, ord, sets, reps, duration_s, pct_1rm, rest_s, principal, note,
+          strength_exercises ( name, regimen, note, code, media_url )
+        )
+      `,
+    )
+    .order("scheduled_date", { ascending: true });
+
+  if (lunes) assignmentsQuery = assignmentsQuery.gte("scheduled_date", lunes);
+  if (domingo) assignmentsQuery = assignmentsQuery.lte("scheduled_date", domingo);
+
+  const { data, error } = await assignmentsQuery;
+  // El fallo se devuelve, no se lanza: lo guarda la caché de la petición y cada
+  // quien decide qué hace con él.
+  return error ? { ok: false as const, error: error.message } : { ok: true as const, filas: (data ?? []) as unknown as RawAssignment[] };
+});
+
+async function asignacionesDelRango(range: { from?: string; to?: string } | undefined) {
+  const lectura = await leerFilasDeAsignaciones(
+    range?.from ? lunesDeLaSemana(range.from) : null,
+    range?.to ? domingoDeLaSemana(range.to) : null,
+  );
+  if (!lectura.ok) throw new Error(lectura.error);
+  const deLaSemanaEntera = lectura.filas;
+  const rawAssignments = deLaSemanaEntera.filter(
+    (a) => (!range?.from || a.scheduled_date >= range.from) && (!range?.to || a.scheduled_date <= range.to),
+  );
+  return { deLaSemanaEntera, rawAssignments };
+}
+
+/**
+ * De las filas y las actividades, las asignaciones de la app. PURA: cada
+ * lector (`loadAssignments`, `fetchVentanaOrThrow`) trae lo suyo a su manera y
+ * el emparejado, el título, el tipo y el cumplimiento se deciden aquí, una vez.
+ * `sinCasar`: las sueltas que tampoco son de ninguna sesión de ese día.
+ */
+function montarAsignaciones({
+  deLaSemanaEntera,
+  rawAssignments,
+  activitiesByAssignment,
+  sueltas,
+  tramo,
+}: {
+  deLaSemanaEntera: RawAssignment[];
+  rawAssignments: RawAssignment[];
+  activitiesByAssignment: Map<string, ActividadLite[]>;
+  sueltas: ActividadLite[];
+  tramo: TramoConDatos | null | undefined;
+}): { asignaciones: AthleteAssignment[]; sinCasar: ActividadLite[] } {
   // Lo hecho por una fuente que la base no empareja: misma fecha y deporte.
   const deporteDe = (a: RawAssignment) => {
     const libre = !a.workouts && !a.workout_sessions ? leerLibre(a) : null;
@@ -433,9 +472,12 @@ async function loadAssignments(
       inicio: x.start_date_local,
     })),
   );
+  const deUnaSesion = new Set<string>();
   for (const [asignacion, actividad] of casadas) {
     const lite = sueltas.find((x) => x.id === actividad);
-    if (lite) activitiesByAssignment.set(asignacion, [lite]);
+    if (!lite) continue;
+    activitiesByAssignment.set(asignacion, [lite]);
+    deUnaSesion.add(actividad);
   }
 
   // El tipo de cada sesión de las semanas enteras, y cuál es el rodaje largo
@@ -461,7 +503,7 @@ async function loadAssignments(
   });
   for (const i of rodajesLargosDeLaSemana(paraElLargo)) tipos.set(deLaSemanaEntera[i]!.id, "Rodaje largo");
 
-  return rawAssignments.map<AthleteAssignment>(
+  const asignaciones = rawAssignments.map<AthleteAssignment>(
     (a) => {
       // Un «Libre» (sin entreno ni sesión): su deporte, su título y su
       // duración/distancia salen de su texto y de su fila (`lib/workouts/libre.ts`).
@@ -550,6 +592,112 @@ async function loadAssignments(
       };
     },
   );
+  return { asignaciones, sinCasar: sueltas.filter((x) => !deUnaSesion.has(x.id)) };
+}
+
+/* ------------------------------------------------------------------ */
+/* La ventana de «Hoy» y de la semana                                  */
+/* ------------------------------------------------------------------ */
+
+export interface VentanaDelAtleta {
+  asignaciones: AthleteAssignment[];
+  /** Todas las actividades leídas (desde `actividadesDesde`), por hora; `null` = no se pudieron leer. */
+  actividades: ActividadLite[] | null;
+  /** Las que no son de ninguna sesión, ni en la base ni por día y deporte. */
+  sueltas: ActividadLite[];
+  /** De qué días hay datos suyos; `undefined` = no se ha podido leer. */
+  tramo: TramoConDatos | null | undefined;
+}
+
+/**
+ * Las sesiones de `from` a `to` y las actividades desde `actividadesDesde`, a
+ * la vez y con las menos lecturas posibles (27-dic-2026): una de asignaciones
+ * y las dos del rango de actividades (intervals.icu y TrainingPeaks). Lo que
+ * `loadAssignments` pide aparte sale de ese mismo rango:
+ *   · las emparejadas en la base (`matched_assignment_id`). Emparejar a mano
+ *     llega a tres días de la sesión: el rango tiene que pasarse esos tres por
+ *     detrás (`actividadesHasta`) si `to` ya ha pasado;
+ *   · el tramo con datos (`tramoDeLaVentana`). Solo si el rango no basta para
+ *     saberlo van las cuatro lecturas de `tramoConDatosDeLaPeticion`.
+ *
+ * LANZA solo si fallan las ASIGNACIONES. Si fallan las actividades, el plan
+ * llega sin lo hecho y `actividades` es `null`: quien pinta lo dice, porque «no
+ * se ha podido leer» no es «no has entrenado».
+ */
+export async function fetchVentanaOrThrow({
+  athleteId,
+  from,
+  to,
+  actividadesDesde,
+  actividadesHasta = to,
+}: {
+  athleteId: string;
+  from: string;
+  to: string;
+  actividadesDesde: string;
+  actividadesHasta?: string;
+}): Promise<VentanaDelAtleta> {
+  const supabase = await createClient();
+  const [{ deLaSemanaEntera, rawAssignments }, lectura] = await Promise.all([
+    asignacionesDelRango({ from, to }),
+    leerActividades(supabase, { athleteIds: [athleteId], desde: actividadesDesde, hasta: actividadesHasta }).catch((e: unknown) => ({
+      ok: false as const,
+      error: e instanceof Error ? e.message : String(e),
+    })),
+  ]);
+  if (!lectura.ok) {
+    console.error("[fetchVentana] actividades", lectura.error);
+    const { asignaciones } = montarAsignaciones({
+      deLaSemanaEntera,
+      rawAssignments,
+      activitiesByAssignment: new Map(),
+      sueltas: [],
+      tramo: undefined,
+    });
+    return { asignaciones, actividades: null, sueltas: [], tramo: undefined };
+  }
+
+  // Llegan de la más reciente a la más antigua.
+  const leidas = [...lectura.actividades].reverse();
+  const actividades = leidas.map(aActividadLite);
+  const suyas = new Set(rawAssignments.map((a) => a.id));
+  const activitiesByAssignment = new Map<string, ActividadLite[]>();
+  const sueltas: ActividadLite[] = [];
+  leidas.forEach((a, i) => {
+    const lite = actividades[i]!;
+    const sesion = a.matched_assignment_id;
+    if (sesion) {
+      if (suyas.has(sesion)) activitiesByAssignment.set(sesion, [...(activitiesByAssignment.get(sesion) ?? []), lite]);
+      return;
+    }
+    // Una descasada a mano (`manual_pair` sin sesión) no se casa sola, pero está suelta.
+    sueltas.push(lite);
+  });
+  const descasadas = new Set(leidas.filter((a) => a.manual_pair && !a.matched_assignment_id).map((a) => a.id));
+
+  // Los días que hay que juzgar: de la primera sesión pasada al último día de
+  // la ventana que ya ha llegado.
+  const hoy = todayIso();
+  const hasta = to < hoy ? to : hoy;
+  const primeraSesion = rawAssignments.reduce((m, a) => (a.scheduled_date < m ? a.scheduled_date : m), hasta);
+  const deLaVentana = tramoDeLaVentana(actividades, { desde: primeraSesion, hasta, llegaHastaHoy: actividadesHasta >= hoy });
+  const tramo =
+    deLaVentana !== "no-se-sabe"
+      ? deLaVentana
+      : await tramoConDatosDeLaPeticion(athleteId).catch((e: unknown) => {
+          console.error("[fetchVentana] tramo", e);
+          return undefined;
+        });
+
+  const { asignaciones, sinCasar } = montarAsignaciones({
+    deLaSemanaEntera,
+    rawAssignments,
+    activitiesByAssignment,
+    sueltas: sueltas.filter((x) => !descasadas.has(x.id)),
+    tramo,
+  });
+  const libres = new Set(sinCasar.map((x) => x.id));
+  return { asignaciones, actividades, sueltas: sueltas.filter((x) => libres.has(x.id) || descasadas.has(x.id)), tramo };
 }
 
 /**
