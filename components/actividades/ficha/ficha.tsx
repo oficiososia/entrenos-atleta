@@ -315,7 +315,7 @@ export function FichaDeLaActividad({ d, extra }: { d: DatosDeLaFicha; extra?: Re
             acciones={<MenuDeLaFicha opciones={d.menu.opciones} origen={d.menu.origen} />}
           />
           <CuerpoDeFicha>
-            <CifrasDeCabecera cifras={d.cifras} className={d.cifras.length > 3 ? s.seisCifras : undefined} />
+            <CifrasDeCabecera cifras={d.cifras} className={d.cifras.length > 3 || d.cifras.some((c) => c.unidad === "/100m") ? s.seisCifras : undefined} />
 
             {d.multideporte ? <TiraDeMultideporte d={d.multideporte} actual={d.id} /> : null}
 
