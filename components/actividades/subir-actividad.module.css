@@ -391,6 +391,33 @@ a.filaCuerpo:focus-visible {
   padding: 10px 0 0 52px;
 }
 
+/* Con varias, los botones se quedan a la vista mientras la lista se desplaza:
+ * con veinte archivos, «Guardar» quedaba muy por debajo. A sangre de la hoja y
+ * hasta su borde (los márgenes deshacen el relleno de `sheet.module.css`). */
+.paso .acciones {
+  --pie: calc(30px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  position: sticky;
+  /* `bottom` cuenta desde dentro del relleno de la hoja: sin restarlo, la lista asomaba por debajo. */
+  bottom: calc(-1 * var(--pie));
+  z-index: 1;
+  margin: 0 calc(-1 * var(--relleno-hoja)) calc(-1 * var(--pie));
+  padding: 12px var(--relleno-hoja) var(--pie);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/* Lo que recibe el foco no queda debajo de ellos. */
+.fila a,
+.fila button {
+  scroll-margin-bottom: 120px;
+}
+
+@media (min-width: 1024px) {
+  .paso .acciones {
+    --pie: 24px;
+  }
+}
+
 /* ---------------------------------------------------------- Leyendo / hecho --- */
 
 .leyendo {

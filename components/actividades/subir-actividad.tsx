@@ -705,7 +705,7 @@ export function SubirActividad({
               ))}
             </ul>
             {porGuardar.length > 0 && <p className={s.sinSesion}>Cada una se une a la sesión de su día y su deporte, si la tenías.</p>}
-            <SheetAcciones>
+            <SheetAcciones className={s.acciones}>
               {porGuardar.length > 0 || ocupada ? (
                 <Button type="button" variant="brand" onClick={() => guardar(porGuardar)} disabled={ocupada} loading={archivos.some((a) => a.estado.paso === "guardando")}>
                   {porGuardar.length > 1 ? `Guardar las ${porGuardar.length}` : "Guardar"}
