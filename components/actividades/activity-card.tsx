@@ -40,6 +40,8 @@ export interface ActivityForCard {
   start_date_local: string;
   distance_m: number | null;
   moving_time_s: number | null;
+  /** Con las paradas: para saber si la siguiente es otro deporte del mismo triatlón (`multideporte.ts`). */
+  elapsed_time_s?: number | null;
   total_elevation_gain: number | null;
   average_speed_ms: number | null;
   average_heartrate: number | null;

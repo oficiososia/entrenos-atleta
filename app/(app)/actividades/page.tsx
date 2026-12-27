@@ -10,6 +10,7 @@ import type { DisciplineCode } from "@/lib/workouts/stringify";
 import { ActivityCard, type ActivityForCard } from "@/components/actividades/activity-card";
 import { RepairButton } from "@/components/actividades/repair-button";
 import { TraerAhora } from "@/components/actividades/traer-ahora";
+import { BloqueDeMultideporte } from "@/components/actividades/multideporte";
 import { SubirActividad } from "@/components/actividades/subir-actividad";
 import { leerEstadoDelReloj } from "@/lib/intervals-icu/reloj-automatico-servidor";
 import { TirarParaRecargar } from "@/components/ui/tirar-para-recargar";
@@ -26,6 +27,7 @@ import { todayIso } from "@/lib/athlete/agenda";
 import { lunesDeLaSemana } from "@/lib/workouts/tipo-de-entreno";
 import { tituloDelDia } from "@/lib/athlete/vista-del-calendario";
 
+import { multideportesDe, type Multideporte } from "@/lib/actividades/multideporte";
 import s from "@/components/actividades/pantalla.module.css";
 
 function groupByDay<T extends { start_date_local: string }>(items: T[]) {
@@ -37,6 +39,20 @@ function groupByDay<T extends { start_date_local: string }>(items: T[]) {
     map.set(day, list);
   }
   return Array.from(map.entries()).sort(([a], [b]) => b.localeCompare(a));
+}
+
+/** Las del día, con cada triatlón junto en el sitio de su primera ficha. */
+function juntarMultideportes(items: ActivityForCard[]): Array<ActivityForCard | Multideporte<ActivityForCard>> {
+  const grupos = multideportesDe(items);
+  if (grupos.length === 0) return items;
+  const puestos = new Set<Multideporte<ActivityForCard>>();
+  return items.flatMap((a): Array<ActivityForCard | Multideporte<ActivityForCard>> => {
+    const grupo = grupos.find((g) => g.tramos.includes(a));
+    if (!grupo) return [a];
+    if (puestos.has(grupo)) return [];
+    puestos.add(grupo);
+    return [grupo];
+  });
 }
 
 type SportFilter = "all" | "run" | "ride" | "swim";
@@ -169,7 +185,7 @@ export default async function ActividadesPage({
               <div className="flex flex-wrap items-center gap-2">
                 {/* Lo entrenado, ya, sin esperar al cron de la mañana. */}
                 {conIcu && <TraerAhora />}
-                {/* Mientras no se traiga de intervals.icu (21-dic-2026), el .FIT a mano. */}
+                {/* El .FIT a mano, uno o varios: lo único que entra mientras no se traiga de intervals.icu. */}
                 {athlete && <SubirActividad abrirAlEntrar={params.subir === "1"} />}
                 {activities.length > 0 && <RepairButton />}
               </div>
@@ -236,7 +252,7 @@ export default async function ActividadesPage({
                     // Sin reloj automático no llega nada solo: el único camino es subirla.
                     <div className="flex flex-col items-start gap-3">
                       <p className="text-[length:var(--fs-4)] text-[color:var(--color-fg-muted)]">
-                        Sin actividades todavía. Sube el .FIT de tu reloj o de Garmin Connect y se casa con su sesión.
+                        Sin actividades todavía. Sube los .FIT de tu reloj o de Garmin Connect, uno o varios a la vez, y cada uno se une a su sesión.
                       </p>
                       {athlete && <SubirActividad />}
                     </div>
@@ -252,11 +268,22 @@ export default async function ActividadesPage({
                     <li key={day}>
                       <h3 className={s.dia}>{tituloDelDia(day, hoy)}</h3>
                       <ul className="flex flex-col gap-3">
-                        {items.map((a) => (
-                          <li key={a.id}>
-                            <ActivityCard activity={a} href={`/actividades/${a.id}`} />
-                          </li>
-                        ))}
+                        {juntarMultideportes(items).map((x) =>
+                          "tramos" in x ? (
+                            <li key={x.tramos[0].id}>
+                              <BloqueDeMultideporte
+                                nombre={x.nombre}
+                                total_s={x.total_s}
+                                transiciones={x.transiciones}
+                                fichas={x.tramos.map((a) => ({ id: a.id, ficha: <ActivityCard activity={a} href={`/actividades/${a.id}`} /> }))}
+                              />
+                            </li>
+                          ) : (
+                            <li key={x.id}>
+                              <ActivityCard activity={x} href={`/actividades/${x.id}`} />
+                            </li>
+                          ),
+                        )}
                       </ul>
                     </li>
                   ))}

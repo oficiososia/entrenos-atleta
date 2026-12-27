@@ -371,8 +371,9 @@ describe("fraseDelRpe", () => {
 describe("motivoSinRecorrido", () => {
   const a = { origen: null, sin_hora: false, enInterior: false, disciplina: "ciclismo" as const };
   it("dice por qué no hay mapa, lo más concreto primero", () => {
-    expect(motivoSinRecorrido({ ...a, origen: "NEXO_FIT" })).toContain("subiste a mano");
-    expect(motivoSinRecorrido({ ...a, origen: "NEXO_FIT", enInterior: true })).toContain("subiste a mano");
+    expect(motivoSinRecorrido({ ...a, origen: "NEXO_FIT" })).toContain("vuelve a subir el .FIT");
+    expect(motivoSinRecorrido({ ...a, origen: "NEXO_FIT", enInterior: true })).toContain("rodillo");
+    expect(motivoSinRecorrido({ ...a, origen: "NEXO_FIT", disciplina: "natacion" })).toContain("piscina");
     expect(motivoSinRecorrido({ ...a, enInterior: true })).toContain("rodillo");
     expect(motivoSinRecorrido({ ...a, disciplina: "natacion" })).toContain("piscina");
     expect(motivoSinRecorrido({ ...a, sin_hora: true })).toContain("TrainingPeaks");

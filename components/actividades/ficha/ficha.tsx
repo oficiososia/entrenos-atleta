@@ -33,6 +33,7 @@ import {
 import { inicialesDe } from "@/lib/athlete/nota-del-entrenador";
 import { disciplineColor, zoneColor, type DisciplineCode } from "@/lib/design/tokens";
 
+import { TiraDeMultideporte, type DatosDeLaTira } from "../multideporte";
 import { CursorDeLaFicha } from "./cursor";
 import s from "./ficha.module.css";
 import { GraficasDeLaFicha } from "./graficas";
@@ -65,6 +66,8 @@ export interface DatosDeLaFicha {
   /** Hecha por su cuenta: no hay sesión del plan con la que compararla. */
   sinPlan: { titulo: string; texto: string } | null;
   volver: OrigenDeLaFicha;
+  /** Si es un deporte de un triatlón: los demás, con sus transiciones. */
+  multideporte?: DatosDeLaTira | null;
   cifras: CifraDeFicha[];
   mapa: { traza: string; etiquetas: string[] } | null;
   /** Sin mapa: por qué, dicho llano. */
@@ -313,6 +316,8 @@ export function FichaDeLaActividad({ d, extra }: { d: DatosDeLaFicha; extra?: Re
           />
           <CuerpoDeFicha>
             <CifrasDeCabecera cifras={d.cifras} className={d.cifras.length > 3 ? s.seisCifras : undefined} />
+
+            {d.multideporte ? <TiraDeMultideporte d={d.multideporte} actual={d.id} /> : null}
 
             {d.mapa ? (
               <div className={s.mapa}>

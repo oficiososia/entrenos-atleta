@@ -46,6 +46,7 @@ import { vueltaDesde, type Desde } from "@/lib/avisos/destinos";
 import { hrefDeLaFicha } from "@/lib/detalle-sesion/enlace";
 import { leerActividad, type FilaConocida } from "@/lib/actividades/leer";
 import { buildOverlay } from "@/lib/actividades/overlay";
+import { multideportesDe } from "@/lib/actividades/multideporte";
 import type { Tramo } from "@/lib/actividades/parciales";
 import type { ZoneBucket } from "@/lib/actividades/zones";
 import { todayIso } from "@/lib/athlete/agenda";
@@ -105,14 +106,14 @@ interface DetalleGuardado {
  * actividad no existe»: lanzar lleva al `error.tsx` de (app), que ofrece
  * reintentar, en vez de a un 404.
  */
-async function leer(id: string, conocida: FilaConocida): Promise<Actividad | null> {
+async function leer(id: string, conocida: FilaConocida): Promise<{ actividad: Actividad; delDia: Actividad[] } | null> {
   const supabase = await createClient();
   const r = await leerActividad(supabase, id, { completa: true, detalle: TODO_EL_DETALLE, conocida });
   if (!r.ok) {
     console.error("[actividad] lectura", r.error);
     throw new Error("No hemos podido cargar esta actividad.");
   }
-  return r.actividad;
+  return r.actividad && { actividad: r.actividad, delDia: r.delDia ?? [] };
 }
 
 /** El detalle, o `null` si ninguna fuente tiene NADA guardado todavía. */
@@ -144,18 +145,19 @@ async function traerDetalleQueFalta(a: Actividad, athleteId: string): Promise<bo
 }
 
 /** La actividad y su detalle, con el id CANÓNICO: si no existe es un 404, y pedida por el de su gemela, una redirección. */
-async function leerConSuDetalle(id: string, conocida: FilaConocida, athleteId: string, desde: Desde): Promise<{ activity: Actividad; detail: DetalleGuardado | null }> {
-  const primera = await leer(id, conocida);
-  if (!primera) notFound();
+async function leerConSuDetalle(id: string, conocida: FilaConocida, athleteId: string, desde: Desde): Promise<{ activity: Actividad; detail: DetalleGuardado | null; delDia: Actividad[] }> {
+  const leida = await leer(id, conocida);
+  if (!leida) notFound();
+  const { actividad: primera, delDia } = leida;
   // Pedida por el id de TrainingPeaks de una sesión que también está en
   // intervals.icu: la actividad es UNA, con el id de intervals.icu.
   // La redirección conserva de dónde se vino.
   if (primera.id !== id) redirect(`/actividades/${primera.id}${vueltaDesde(desde) ? `?desde=${desde}` : ""}`);
   const detail = detalleDe(primera);
   // Sin detalle guardado: se pide a su fuente (camino excepcional) y se relee.
-  if (detail || !(await traerDetalleQueFalta(primera, athleteId))) return { activity: primera, detail };
-  const activity = (await leer(id, conocida)) ?? primera;
-  return { activity, detail: detalleDe(activity) };
+  if (detail || !(await traerDetalleQueFalta(primera, athleteId))) return { activity: primera, detail, delDia };
+  const activity = (await leer(id, conocida))?.actividad ?? primera;
+  return { activity, detail: detalleDe(activity), delDia };
 }
 
 /** Las sesiones del plan de un día, leídas como las lee el detalle del día. */
@@ -355,7 +357,7 @@ export default async function ActivityDetailPage({
   const aplausosPedidos = yaPedida(aplausosDe(itemPedido));
 
   // La actividad manda: si es un 404 o una redirección, gana a lo demás.
-  const { activity, detail } = await actividadPedida;
+  const { activity, detail, delDia } = await actividadPedida;
 
   const cfg = getSportConfig(activity.sport_type);
   const disciplina = cfg.discipline;
@@ -368,14 +370,14 @@ export default async function ActivityDetailPage({
   // LO QUE TOCABA: la sesión del plan con la que casó (`null` si con ninguna),
   // con su nota del entrenador y los aplausos del grupo a ese ítem.
   const leerLoQueTocaba = async () => {
-    const delDia = await (dia === diaConocido ? sesionesPedidas : leerSesionesDelDia(dia));
-    const plan = delDia.find((a) => a.actividades_emparejadas.some((m) => m.activity.id === activity.id)) ?? null;
+    const planDelDia = await (dia === diaConocido ? sesionesPedidas : leerSesionesDelDia(dia));
+    const plan = planDelDia.find((a) => a.actividades_emparejadas.some((m) => m.activity.id === activity.id || (!!activity.subida_id && m.activity.id === activity.subida_id))) ?? null;
     const item: ItemConAplausos = plan ? { tipo: "sesion", id: plan.id } : activity.intervals_id ? { tipo: "actividad", id: activity.intervals_id } : null;
     const [nota, aplausos] = await Promise.all([
       plan ? (plan.id === casada ? notaPedida : notaDe(plan.id)) : undefined,
       mismoItem(item, itemPedido) ? aplausosPedidos : aplausosDe(item),
     ]);
-    return { plan, sesionesDelDia: delDia.length, nota, aplausos };
+    return { plan, sesionesDelDia: planDelDia.length, nota, aplausos };
   };
   const [{ plan, sesionesDelDia, nota, aplausos }, { reconstruido, marcas, clima, segmentos, records }, deSusZonas] = await Promise.all([
     leerLoQueTocaba(),
@@ -463,6 +465,10 @@ export default async function ActivityDetailPage({
     comentario = { nombre: "Tu entrenador", responderA: "tu entrenador", iniciales: "", cuando: null, texto: activity.comentario_entrenador };
   }
 
+  // Si es parte de un triatlón, los demás deportes: salen de lo ya leído del día.
+  const multideporte = multideportesDe(delDia).find((m) => m.tramos.some((t) => t.id === activity.id));
+  const conDesde = vueltaDesde(desde) ? `?desde=${desde}` : "";
+
   const enInterior = activity.trainer === true || /^Virtual/.test(activity.sport_type ?? "");
   const notas: string[] = [];
   if (enInterior) notas.push("Interior");
@@ -502,6 +508,20 @@ export default async function ActivityDetailPage({
     sinRecorrido: traza || !desplazandose ? null : motivoSinRecorrido({ origen: activity.origen, sin_hora: activity.sin_hora, enInterior, disciplina }),
     series,
     conPotencia,
+    multideporte: multideporte
+      ? {
+          nombre: multideporte.nombre,
+          total_s: multideporte.total_s,
+          transiciones: multideporte.transiciones,
+          tramos: multideporte.tramos.map((t) => ({
+            id: t.id,
+            nombre: sportLabel(t.sport_type),
+            disciplina: getSportConfig(t.sport_type).discipline,
+            duracion_s: t.moving_time_s ?? t.elapsed_time_s ?? 0,
+            href: `/actividades/${t.id}${conDesde}`,
+          })),
+        }
+      : null,
     plan: plan
       ? {
           titulo: tituloConTipo(plan.title, plan.tipo),

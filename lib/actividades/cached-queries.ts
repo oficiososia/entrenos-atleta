@@ -75,6 +75,7 @@ export function aTarjetaDeActividad(a: Actividad): ActivityForCard {
     start_date_local: a.start_date_local,
     distance_m: a.distance_m,
     moving_time_s: a.moving_time_s,
+    elapsed_time_s: a.elapsed_time_s,
     total_elevation_gain: a.total_elevation_gain,
     average_speed_ms: a.average_speed_ms,
     average_heartrate: a.average_heartrate,
