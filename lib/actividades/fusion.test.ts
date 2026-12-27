@@ -146,7 +146,7 @@ describe("intervals.icu: cada fila es una actividad", () => {
     expect(fusionar({ intervals: icu({ manual_pair: true }), tp: tp() }).manual_pair).toBe(true);
     // Y la que nadie ha tocado, o la que solo trae TrainingPeaks, no.
     expect(fusionar({ intervals: icu() }).manual_pair).toBe(false);
-    expect(fusionar({ tp: tp() }).manual_pair).toBe(false);
+    expect(fusionar({ intervals: null, tp: tp() }).manual_pair).toBe(false);
   });
 
   it("etiqueta discreta del origen", () => {

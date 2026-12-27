@@ -1,4 +1,4 @@
-// ESPEJO de entrenos-online/lib/actividades/largos.ts — aquí, además, `largosDeLasVueltas` (27-dic-2026), que allí falta. Un arreglo aquí debe llevarse allí (y al revés).
+// ESPEJO de entrenos-online/lib/actividades/largos.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * LOS LARGOS de una sesión de natación en piscina, con su ritmo a los 100 m,
  * sus brazadas y su SWOLF (segundos del largo + brazadas del largo).

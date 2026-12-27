@@ -1,3 +1,4 @@
+// ESPEJO de entrenos-online/lib/actividades/gemelas.ts — idéntico. Un arreglo aquí debe llevarse allí (y al revés).
 /**
  * LA MISMA SALIDA POR DOS CAMINOS (27-dic-2026): la que el atleta subió a mano
  * (.FIT, `source = 'NEXO_FIT'`) y la que intervals.icu trae después, o al
