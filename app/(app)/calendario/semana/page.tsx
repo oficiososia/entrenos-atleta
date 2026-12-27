@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { unstable_rethrow } from "next/navigation";
 
+import { hrefSemanaDeLaAgenda } from "@/components/calendario/agenda-url";
 import { ContenidoDeLaSemana, PantallaDeLaSemana, SemanaSinLeer } from "@/components/semana/pantalla";
 import { Pantalla } from "@/components/layout/transiciones";
 import { cargaDiaria } from "@/lib/actividades/metrics";
@@ -12,7 +13,7 @@ import { diasDelCalendario, resumenSemanal } from "@/lib/athlete/resumen-semanal
 import { lunesDeLaDireccion } from "@/lib/athlete/semana-url";
 import { sumarDias } from "@/lib/athlete/vista-del-calendario";
 import { requireAthlete } from "@/lib/auth";
-import { VUELTA_A_CALENDARIO, vueltaDesde } from "@/lib/avisos/destinos";
+import { VUELTA_A_CALENDARIO, VUELTA_A_SEMANA, vueltaDesde } from "@/lib/avisos/destinos";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -48,7 +49,8 @@ export default async function SemanaPage({
       <PantallaDeLaSemana
         lunes={lunes}
         hoy={hoy}
-        volver={vuelta ?? VUELTA_A_CALENDARIO}
+        // Desde la Semana del Calendario se vuelve a la que se está mirando, como en la ficha del día.
+        volver={vuelta === VUELTA_A_SEMANA ? { ...vuelta, href: hrefSemanaDeLaAgenda(lunes) } : (vuelta ?? VUELTA_A_CALENDARIO)}
         desde={vuelta && typeof params.desde === "string" ? params.desde : null}
       >
         {await contenido(athlete.id, lunes, hoy)}

@@ -6,6 +6,7 @@ import type { DiaDeLaSemana } from "@/lib/athlete/resumen-semanal";
 import { partesDeDuracion } from "@/lib/duracion";
 import { cn } from "@/lib/utils";
 
+import { ConLupa } from "./con-lupa";
 import s from "./semana.module.css";
 
 /**
@@ -15,9 +16,9 @@ import s from "./semana.module.css";
  * marca hasta dónde llegaba el plan (si el exceso le deja sitio).
  *
  * Se dibujan enteras de entrada (`data-trazo`, `graficas-en-reposo.spec.ts`);
- * que crezcan es un añadido de `EntradaDeTrazos`. Cada columna lleva
- * `data-barra` y todas comparten caja: es lo que pide la lupa común
- * (`useBarrasConLupa`) para engancharse sin tocar el dibujo.
+ * que crezcan es un añadido de `EntradaDeTrazos`. En la pantalla de la semana
+ * (`grande`) cada día lleva su cifra (lo hecho; si no hay, lo previsto, en
+ * gris) y la lupa común lo abre bajo el dedo. En «Hoy» no: es un enlace.
  *
  * Decorativas: lo que dicen lo escribe quien las monta (el enlace de «Hoy», la
  * tabla de la pantalla).
@@ -25,13 +26,13 @@ import s from "./semana.module.css";
 export function BarrasDeLaSemana({ dias, grande = false }: { dias: readonly DiaDeLaSemana[]; grande?: boolean }) {
   const max = Math.max(1, ...dias.flatMap((d) => [d.plan, d.hecho ?? 0]));
   const alto = (v: number) => `${(v / max) * 100}%`;
-  return (
+  const siete = (
     <EntradaDeTrazos como="div" className={cn(s.dias, grande && s.grandes)} aria-hidden>
       {dias.map((d, i) => {
         const hecho = d.hecho ?? 0;
         return (
           <span key={d.iso} className={s.dia} data-barra data-hoy={d.esHoy || undefined}>
-            {grande ? <span className={s.valor}>{hecho > 0 ? <Corta segundos={hecho} /> : null}</span> : null}
+            {grande ? <span className={s.valor} data-previsto={hecho === 0 || undefined}>{hecho > 0 || d.plan > 0 ? <Corta segundos={hecho || d.plan} /> : null}</span> : null}
             <span className={s.pista}>
               {d.plan > 0 ? <i className={s.previsto} style={{ height: alto(d.plan) }} /> : null}
               {hecho > 0 ? <i className={s.hecho} data-trazo="barra" style={{ height: alto(hecho) }} /> : null}
@@ -43,6 +44,7 @@ export function BarrasDeLaSemana({ dias, grande = false }: { dias: readonly DiaD
       })}
     </EntradaDeTrazos>
   );
+  return grande ? <ConLupa className={s.lienzo}>{siete}</ConLupa> : siete;
 }
 
 function Corta({ segundos }: { segundos: number }) {

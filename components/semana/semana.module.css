@@ -155,6 +155,44 @@
   white-space: nowrap;
 }
 
+.valor[data-previsto] {
+  font-weight: 500;
+  color: var(--color-fg-muted);
+}
+
+/* Bajo el dedo, el Dock (`useBarrasConLupa`): el día se aparta, y su barra y
+ * su cifra se abren. El alto de la barra no se toca: es el dato. */
+.lienzo {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lienzo .dia,
+.lienzo .pista,
+.lienzo .valor {
+  transform-origin: bottom;
+  transition:
+    scale 0.25s var(--ease-ios, ease-out),
+    translate 0.25s var(--ease-ios, ease-out);
+}
+
+.lienzo[data-lupa] .dia {
+  translate: var(--lx, 0) 0;
+  transition-duration: 0.12s;
+}
+
+.lienzo[data-lupa] .pista {
+  scale: var(--lz, 1) 1;
+  transition-duration: 0.12s;
+}
+
+.lienzo[data-lupa] .valor {
+  scale: var(--lz, 1);
+  transition-duration: 0.12s;
+}
+
 .valor em {
   font-style: normal;
   font-size: 10px;

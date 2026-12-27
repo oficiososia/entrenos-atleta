@@ -1,9 +1,11 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
 import type { ResumenSemanal } from "@/lib/athlete/resumen-semanal";
 
+import { BarrasDeLaSemana } from "./barras";
 import { cifrasDeLaSemana } from "./pantalla";
 import { textosDeLaTarjeta } from "./tu-semana";
 
@@ -47,6 +49,23 @@ describe("la tarjeta «Tu semana»", () => {
     expect(tarjeta({ ...sinPlan, media: null }).nota).toBeNull();
     expect(tarjeta({ ...sinPlan, tiempo: { plan: 0, hecho: 0 }, actividades: 0 }, true).cifra).toBe("Sin datos");
     expect(tarjeta({ ...sinPlan, tiempo: { plan: 0, hecho: 0 }, actividades: 0, sesiones: SIN_NADA.sesiones, datos: CALLADO })).toEqual({ cifra: "Sin datos", detalle: "de esta semana", derecha: null, nota: "Sin actividades desde el 21 dic" });
+  });
+});
+
+describe("los siete días", () => {
+  const dias = [
+    { iso: "2026-12-21", esHoy: false, plan: 3600, hecho: 4500 },
+    { iso: "2026-12-22", esHoy: true, plan: 2700, hecho: 0 },
+    { iso: "2026-12-23", esHoy: false, plan: 0, hecho: null },
+  ];
+  it("en la pantalla, cada día su cifra: lo hecho o, si no hay, lo previsto y marcado como tal", () => {
+    const html = renderToStaticMarkup(<BarrasDeLaSemana dias={dias} grande />);
+    const cifras = [...html.matchAll(/<span class="[^"]*valor[^"]*"( data-previsto="true")?>(.*?)<\/span>/g)].map((m) => [m[2]!.replace(/<[^>]+>/g, ""), Boolean(m[1])]);
+    expect(cifras).toEqual([["1:15h", false], ["45min", true], ["", true]]);
+    expect(html.match(/data-barra/g)).toHaveLength(3);
+  });
+  it("en la tarjeta de Hoy, sin cifras", () => {
+    expect(renderToStaticMarkup(<BarrasDeLaSemana dias={dias} />)).not.toMatch(/valor/);
   });
 });
 
