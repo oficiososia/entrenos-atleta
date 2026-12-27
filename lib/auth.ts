@@ -8,7 +8,12 @@ import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/database.types";
 
-export type Athlete = Database["public"]["Tables"]["athletes"]["Row"];
+/**
+ * La ficha del atleta SIN `coach_notes`: son las notas privadas de su entrenador
+ * (viven en `athlete_coach_notes`, que su sesión no lee; la columna está en
+ * retirada). Ni las pantallas ni «Descargar mis datos» las tienen.
+ */
+export type Athlete = Omit<Database["public"]["Tables"]["athletes"]["Row"], "coach_notes">;
 
 /**
  * Authenticated Supabase user, or null if no active session.
@@ -81,7 +86,10 @@ const leerAtletaDeLaSesion = cache(async (): Promise<LecturaDelAtleta> => {
     console.error("[getCurrentAthlete]", error);
     return { estado: "fallo", mensaje: error.message };
   }
-  return data ? { estado: "ok", athlete: data } : { estado: "sin-ficha" };
+  if (!data) return { estado: "sin-ficha" };
+  const { coach_notes: _notasDelEntrenador, ...athlete } = data;
+  void _notasDelEntrenador;
+  return { estado: "ok", athlete };
 });
 
 /**
