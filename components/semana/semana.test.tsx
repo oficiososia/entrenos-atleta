@@ -83,6 +83,6 @@ describe("las cifras de la pantalla", () => {
     expect(cifras({ conPlan: false, tiempo: { plan: 0, hecho: 0 }, sesiones: { previstas: 0, hechas: 0, porHacer: 0, marcadasSinDatos: 0 }, actividades: 0 })).toEqual([]);
   });
   it("nada hecho y datos que faltan: lo previsto, con su nombre", () => {
-    expect(cifras(SIN_NADA, true)).toEqual([["Previsto", "8:10", "h"], ["Sesiones", "5", null], ["Carga prevista", "400", "TSS"]]);
+    expect(cifras(SIN_NADA, true)).toEqual([["Previsto", "8:10", "h"], ["Sesiones", "5", null]]);
   });
 });

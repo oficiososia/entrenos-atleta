@@ -164,7 +164,7 @@ export function ContenidoDeLaSemana({
       {r.deportes.length > 0 ? (
         <SeccionDeFicha
           titulo="Por deporte"
-          detalle={r.carga?.plan && r.carga.hecho > 0 ? `${Math.round(r.carga.plan)}\u00a0TSS previstos` : undefined}
+          detalle={r.carga?.plan ? `${Math.round(r.carga.plan)}\u00a0TSS previstos` : undefined}
           id="semana-deportes"
         >
           <TarjetaDeFicha>
@@ -206,7 +206,6 @@ export function cifrasDeLaSemana(r: ResumenSemanal, faltan: boolean): CifraDeCab
   if (nada && faltan) {
     if (r.tiempo.plan > 0) tiempo("Previsto", r.tiempo.plan);
     if (r.conPlan) cifras.push({ etiqueta: "Sesiones", valor: String(r.sesiones.previstas) });
-    if (r.carga?.plan) cifras.push({ etiqueta: "Carga prevista", valor: String(Math.round(r.carga.plan)), unidad: "TSS" });
     return cifras;
   }
   tiempo("Tiempo", r.tiempo.hecho);
