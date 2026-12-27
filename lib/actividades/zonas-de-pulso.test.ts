@@ -20,6 +20,10 @@ describe("zonasDePulsoDeLaSerie", () => {
     const z = zonasDePulsoDeLaSerie(serie([120, 120, 0, 175], [0, 5, 6, 10]), LTHR, "carrera")!;
     expect(z.map((b) => b.time)).toEqual([6, 0, 0, 0, 4]);
   });
+  it("en la piscina, una muestra por largo cuenta el largo entero; el descanso largo, no", () => {
+    const z = zonasDePulsoDeLaSerie(serie([120, 120, 150, 150, 150], [0, 25, 50, 75, 675]), LTHR, "natacion")!;
+    expect(z.map((b) => b.time)).toEqual([26, 51, 0, 0, 0]);
+  });
   it("sin umbral, el estimado del máximo; sin nada, no hay zonas", () => {
     expect(umbralDePulso({ thresholdHr: null, maxHr: 190 })).toBe(173);
     expect(zonasDePulsoDeLaSerie(serie([120]), { thresholdHr: null, maxHr: null }, "carrera")).toBeNull();

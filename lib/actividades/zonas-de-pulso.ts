@@ -16,7 +16,7 @@
  */
 import { estimarUmbralHr, type SexoAtleta } from "@/lib/athlete/threshold-hr";
 import type { DisciplineCode } from "@/lib/workouts/stringify";
-import { porSegundo } from "./serie";
+import { PAUSA_S } from "./serie";
 import type { StreamsCompactos } from "./streams";
 import type { ZoneBucket } from "./zones";
 
@@ -39,6 +39,21 @@ export function umbralDePulso(ancla: AnclaDePulso): number | null {
   return estimarUmbralHr(ancla.maxHr, ancla.sexo ?? "desconocido")?.lpm ?? null;
 }
 
+/**
+ * Los segundos que vale cada muestra: su hueco desde la anterior, salvo una
+ * pausa, que vale un cubo (la regla de `porSegundo`). En la piscina muchos
+ * relojes dejan UNA muestra por largo (cada 25-60 s): ahí un hueco así es lo
+ * normal y no una pausa, y con el tope de siempre 8 minutos salían 18 segundos.
+ * Por eso el tope sube a tres veces el hueco habitual (la mediana).
+ */
+function segundosDeCadaMuestra(n: number, t: readonly number[] | null | undefined, bucketS: number): number[] {
+  if (!t || t.length !== n) return Array.from({ length: n }, () => bucketS);
+  const huecos = t.map((x, i) => (i === 0 ? bucketS : x - t[i - 1]));
+  const enOrden = huecos.slice(1).sort((a, b) => a - b);
+  const tope = Math.max(PAUSA_S, 3 * (enOrden[Math.floor(enOrden.length / 2)] ?? 0));
+  return huecos.map((h) => (h > 0 && h <= tope ? h : bucketS));
+}
+
 /** Los 5 cubos (`min`, `max` y segundos; el último, abierto: `max` −1). `null` sin pulso o sin ancla. */
 export function zonasDePulsoDeLaSerie(
   streams: Pick<StreamsCompactos, "heartrate" | "sampled_at_s" | "bucket_s"> | null | undefined,
@@ -49,11 +64,12 @@ export function zonasDePulsoDeLaSerie(
   if (!umbral || !streams?.heartrate?.length) return null;
   const cortes = LIMITES_DE_PULSO[disciplina === "ciclismo" ? "bici" : "resto"].map((f) => Math.round(f * umbral));
   const tiempo = [0, 0, 0, 0, 0];
-  for (const v of porSegundo(streams.heartrate, streams.sampled_at_s, streams.bucket_s)) {
+  const segundos = segundosDeCadaMuestra(streams.heartrate.length, streams.sampled_at_s, streams.bucket_s);
+  for (const [i, v] of streams.heartrate.entries()) {
     if (!Number.isFinite(v) || v <= 0) continue;
     let z = 0;
     while (z < cortes.length && v >= cortes[z]) z++;
-    tiempo[z] += streams.bucket_s;
+    tiempo[z] += segundos[i];
   }
   if (!tiempo.some((t) => t > 0)) return null;
   return tiempo.map((time, i) => ({ min: i === 0 ? 0 : cortes[i - 1], max: cortes[i] ?? -1, time: Math.round(time) }));
