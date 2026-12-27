@@ -369,7 +369,9 @@ export async function fetchCalendarMonthOrThrow(
         asDiscipline(raw.workout_sessions?.disciplines?.code) ??
         libre?.discipline ??
         null,
-      esFuerza: libre?.esFuerza === true,
+      // Con ejercicios también es fuerza, como en Hoy (`queries.ts`): si no, su
+      // actividad salía suelta aquí y casada allí.
+      esFuerza: libre?.esFuerza === true || (raw.strength_session_items?.length ?? 0) > 0,
     };
   };
   const sueltas = [...looseByDate.entries()].flatMap(([fecha, lista]) => lista.map((x) => ({ fecha, x })));
