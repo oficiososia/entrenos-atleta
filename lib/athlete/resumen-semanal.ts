@@ -291,7 +291,8 @@ const MARGEN = 0.2;
  *  1. Lo hecho frente a lo previsto (tiempo y sesiones). Sin plan, lo hecho.
  *  2. En curso, las sesiones que quedan; en una semana acabada y con los datos
  *     al día, el deporte que más se separó de lo previsto (o que ninguno lo
- *     hizo en más de un 20 %). Sin plan, la media de las semanas anteriores.
+ *     hizo en más de un 20 %). Sin plan y con los datos al día, la media de las
+ *     semanas anteriores.
  *  3. Lo que puede faltar: hasta cuándo hay datos y qué cuenta por lo previsto.
  */
 export function frasesDeLaSemana(r: ResumenSemanal, hoy: string): string[] {
@@ -322,14 +323,16 @@ export function frasesDeLaSemana(r: ResumenSemanal, hoy: string): string[] {
   } else {
     if (r.actividades > 0) frases.push(`${r.enCurso ? "Llevas" : "Quedaron"} ${conGenero("registrad", hecho)} ${duracion(hecho)} en ${cuantas(r.actividades, "actividad", "actividades")}.`);
     else frases.push(r.enCurso ? "Aún no hay actividades registradas esta semana." : "No nos consta ninguna actividad esta semana.");
-    if (r.media) {
+    // Con datos que pueden faltar no se compara: la media ganaría siempre.
+    const comparable = r.datos.tipo === "al-dia";
+    if (comparable && r.media) {
       const cuales = r.media.semanas === 4 ? "las 4 semanas anteriores" : `las ${r.media.semanas} semanas anteriores con actividades`;
       frases.push(
         r.media.hastaElMismoDia
           ? `A estas alturas de la semana, la media de ${cuales} era de ${duracion(r.media.segundos)}.`
           : `La media de ${cuales} es de ${duracion(r.media.segundos)}.`,
       );
-    } else {
+    } else if (comparable) {
       frases.push("Todavía no hay semanas anteriores suficientes para comparar.");
     }
   }

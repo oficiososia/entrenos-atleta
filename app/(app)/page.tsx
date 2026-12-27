@@ -342,7 +342,8 @@ async function SesionDeHoy({
   // Lo hecho ese día que ninguna sesión suya enseña ya.
   const hecho = actividadesSinContar(focusIso, c.ventana.actividades ?? [], c.assignments);
   if (c.assignments.length === 0 && hecho.length === 0) {
-    const haEntrenado = (c.ventana.actividades ?? []).some((a) => a.start_date_local.slice(0, 10) >= weekIsos[0]!);
+    // Si no se pudieron leer, tampoco se puede decir que la semana esté en blanco.
+    const haEntrenado = c.ventana.actividades?.some((a) => a.start_date_local.slice(0, 10) >= weekIsos[0]!) ?? true;
     return <HoyEmpty todayIso={todayIso} semana={weekIsos} haEntrenado={haEntrenado} />;
   }
 

@@ -26,7 +26,7 @@ export async function HoyEmpty({
 }: {
   todayIso: string;
   semana: readonly string[];
-  /** Consta alguna actividad esta semana: no está «en blanco». */
+  /** Consta alguna actividad esta semana (o no se pudieron leer): no está «en blanco». */
   haEntrenado?: boolean;
 }) {
   const next = await fetchNextScheduledDate(todayIso);

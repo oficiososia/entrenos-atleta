@@ -62,7 +62,7 @@ export interface TextosDeLaTarjeta {
 
 const cuantas = (n: number, una: string, varias: string) => `${n} ${n === 1 ? una : varias}`;
 
-/** Lo que dice la tarjeta. PURO; lo prueba `tu-semana.test.ts`. */
+/** Lo que dice la tarjeta. PURO; lo prueba `semana.test.tsx`. */
 export function textosDeLaTarjeta(r: ResumenSemanal, sinLeer = false): TextosDeLaTarjeta {
   const { plan, hecho } = r.tiempo;
   const { previstas, hechas } = r.sesiones;
@@ -76,7 +76,8 @@ export function textosDeLaTarjeta(r: ResumenSemanal, sinLeer = false): TextosDeL
         : null;
 
   if (!r.conPlan) {
-    if (sinLeer) return { cifra: "Sin datos", detalle: "de esta semana", derecha: null, nota };
+    // Un «0 min» solo si se sabe: sin leerlas, o con la importación parada, no.
+    if (sinLeer || (nada && nota)) return { cifra: "Sin datos", detalle: "de esta semana", derecha: null, nota };
     return {
       cifra: duracion(hecho),
       detalle: r.actividades > 0 ? `en ${cuantas(r.actividades, "actividad", "actividades")}` : "esta semana",

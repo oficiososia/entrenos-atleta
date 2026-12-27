@@ -188,6 +188,13 @@ describe("frasesDeLaSemana", () => {
     expect(frases(D[2]!, dias, { tramo: { primera: "2026-01-05", ultima: D[1]! } })[1]).toBe("Todavía no hay semanas anteriores suficientes para comparar.");
   });
 
+  it("sin plan y con la importación parada, no compara: dice que puede faltar", () => {
+    const anteriores = ["2026-12-01", "2026-12-08", "2026-12-15"].map((d, i) => ({ id: `w${i}`, start_date_local: `${d}T08:00:00`, moving_time_s: 7200 }));
+    const f = frases(D[5]!, { [D[0]!]: { loose_activities: [act("carrera", 2700)] } }, { actividades: anteriores, tramo: { primera: "2026-01-05", ultima: D[0]! } });
+    expect(f).toHaveLength(2);
+    expect(f[1]).toMatch(/^No nos ha llegado ninguna actividad desde el lunes 21/);
+  });
+
   it("lo marcado a mano sin datos se dice, y una sesión sin duración es «al menos»", () => {
     const f = frases(D[2]!, {
       [D[0]!]: { assignments: [sesion("carrera", 3600, { status: "completed", compliance: "sin-datos-del-reloj" as never })] },

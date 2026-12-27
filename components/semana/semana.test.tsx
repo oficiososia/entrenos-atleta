@@ -46,6 +46,7 @@ describe("la tarjeta «Tu semana»", () => {
     expect(tarjeta({ ...sinPlan, datos: CALLADO }).nota).toBe("Sin actividades desde el 21 dic");
     expect(tarjeta({ ...sinPlan, media: null }).nota).toBeNull();
     expect(tarjeta({ ...sinPlan, tiempo: { plan: 0, hecho: 0 }, actividades: 0 }, true).cifra).toBe("Sin datos");
+    expect(tarjeta({ ...sinPlan, tiempo: { plan: 0, hecho: 0 }, actividades: 0, sesiones: SIN_NADA.sesiones, datos: CALLADO })).toEqual({ cifra: "Sin datos", detalle: "de esta semana", derecha: null, nota: "Sin actividades desde el 21 dic" });
   });
 });
 
