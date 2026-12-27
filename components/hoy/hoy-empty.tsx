@@ -19,33 +19,47 @@ import s from "./pantalla.module.css";
  * hayas hecho por tu cuenta. Distingue «no tienes nada» de «tu plan arranca
  * el día X» (la distinción que costó 179cc00/7fc3d7f).
  */
-export async function HoyEmpty({ todayIso, semana }: { todayIso: string; semana: readonly string[] }) {
+export async function HoyEmpty({
+  todayIso,
+  semana,
+  haEntrenado = false,
+}: {
+  todayIso: string;
+  semana: readonly string[];
+  /** Consta alguna actividad esta semana: no está «en blanco». */
+  haEntrenado?: boolean;
+}) {
   const next = await fetchNextScheduledDate(todayIso);
   // Si no se pudo mirar lo que viene, no se puede decir que no viene nada.
   if (!next.ok) return <LecturaFallida titulo="No hemos podido cargar tus entrenos" />;
-  return <VacioDeHoy nextIso={next.iso} todayIso={todayIso} semana={semana} />;
+  return <VacioDeHoy nextIso={next.iso} todayIso={todayIso} semana={semana} haEntrenado={haEntrenado} />;
 }
 
 export function VacioDeHoy({
   nextIso,
   todayIso,
   semana,
+  haEntrenado = false,
 }: {
   nextIso: string | null;
   todayIso: string;
   semana: readonly string[];
+  haEntrenado?: boolean;
 }) {
   return (
     <section data-tour="hoy-entreno" aria-labelledby="hoy-vacio" className={cn(s.tarjeta, s.calma)}>
-      <ol className={s.semana} aria-hidden>
-        {semana.map((iso, i) => (
-          <li key={iso} data-hoy={iso === todayIso || undefined} data-pasado={iso < todayIso || undefined}>
-            {INICIALES[i]}
-            <i />
-          </li>
-        ))}
-      </ol>
-      <h3 id="hoy-vacio">Semana en blanco</h3>
+      {/* Con algo hecho, sus días los dibuja «Tu semana», debajo. */}
+      {haEntrenado ? null : (
+        <ol className={s.semana} aria-hidden>
+          {semana.map((iso, i) => (
+            <li key={iso} data-hoy={iso === todayIso || undefined} data-pasado={iso < todayIso || undefined}>
+              {INICIALES[i]}
+              <i />
+            </li>
+          ))}
+        </ol>
+      )}
+      <h3 id="hoy-vacio">{haEntrenado ? "Semana sin plan" : "Semana en blanco"}</h3>
       {nextIso ? (
         <p>
           Tu plan empieza el{" "}
@@ -53,7 +67,10 @@ export function VacioDeHoy({
           . Hasta entonces, muévete a tu aire.
         </p>
       ) : (
-        <p>Tu entrenador aún no te ha preparado esta semana. Si has entrenado por tu cuenta, súbelo y contará en tu forma.</p>
+        <p>
+          Tu entrenador aún no te ha preparado esta semana.{" "}
+          {haEntrenado ? "Lo que hagas por tu cuenta cuenta en tu forma." : "Si has entrenado por tu cuenta, súbelo y contará en tu forma."}
+        </p>
       )}
       <div className={s.calmaAcciones}>
         {nextIso ? (

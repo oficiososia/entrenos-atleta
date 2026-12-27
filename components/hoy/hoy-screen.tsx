@@ -3,7 +3,7 @@
 import type { LesionParaElDolor } from "@/lib/lesiones/dolor-del-atleta";
 import { useCallback, useId, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Download, Moon, PencilLine, Play, RotateCcw, SkipForward } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Moon, PencilLine, Play, RotateCcw, SkipForward, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { Icon } from "@/components/ui/icon";
@@ -100,6 +100,9 @@ export function HoyScreen({
   view,
   nombre = null,
   accesos = {},
+  sinSesion,
+  hecho,
+  actividadesSinLeer = false,
   dolor = null,
   lesionesDelDolor = [],
   relojAutomatico = false,
@@ -108,6 +111,12 @@ export function HoyScreen({
   /** Su nombre de pila, para el sello de «hecho» («¡Bien, Carla!»). */
   nombre?: string | null;
   accesos?: AccesosDelServidor;
+  /** Un día sin sesión: lo que hizo por su cuenta (`lo-hecho.tsx`). Sin nada, el descanso. */
+  sinSesion?: ReactNode;
+  /** Lo hecho ese día además de la sesión: debajo de ella, nunca antes. */
+  hecho?: ReactNode;
+  /** No se pudieron leer sus actividades: no se puede decir que descansó. */
+  actividadesSinLeer?: boolean;
   /**
    * Con una lesión abierta, la hoja pide el «Dolor 0-10»: el ya apuntado por
    * sesión. `null` = sin lesión: la hoja no lo pide.
@@ -152,7 +161,7 @@ export function HoyScreen({
             relojAutomatico={relojAutomatico}
           />
         ) : (
-          <Descanso view={view} />
+          (sinSesion ?? <Descanso view={view} sinLeer={actividadesSinLeer} />)
         )}
       </CambioDeContenido>
 
@@ -165,6 +174,8 @@ export function HoyScreen({
           ))}
         </ul>
       )}
+
+      {hecho}
 
       {/* Ajuste de ritmo por calor: solo carrera, solo hoy y por hacer. */}
       {hero && !hero.done && view.focusIsToday && hero.discipline === "carrera" && (
@@ -688,22 +699,33 @@ function OtraSesion({ sesion }: { sesion: AthleteAssignment }) {
 /**
  * El día en foco no tiene entreno: se DICE, porque un hueco mudo se lee como
  * pantalla rota; y se distingue el descanso de hoy del día vacío de `?day=`.
+ * Solo si no consta que entrenara: lo hecho por su cuenta va en su sitio
+ * (`lo-hecho.tsx`), y si no se pudo leer, se dice eso y no «Descanso».
  */
-function Descanso({ view }: { view: HoyView }) {
+function Descanso({ view, sinLeer }: { view: HoyView; sinLeer: boolean }) {
+  const hoy = view.focusIsToday;
   return (
     <section className={cn(s.tarjeta, s.calma)} data-tour="hoy-entreno" aria-labelledby="hoy-descanso">
       <p className={s.calmaCabeza}>
         <span className={s.deporte} style={{ "--c": "var(--marca-secundario-claro)" } as CSSProperties} aria-hidden>
           <Moon />
         </span>
-        {view.focusIsToday ? "Hoy" : view.focusLabel}
+        {hoy ? "Hoy" : view.focusLabel}
       </p>
-      <h3 id="hoy-descanso">{view.focusIsToday ? "Descanso" : "Sin entrenos"}</h3>
+      <h3 id="hoy-descanso">{sinLeer ? "Sin sesión" : hoy ? "Descanso" : "Sin entrenos"}</h3>
       <p>
-        {view.focusIsToday
-          ? "No tienes nada programado para hoy. Descansar también cuenta: es cuando el cuerpo asimila la semana."
-          : "Ese día no tienes nada programado."}
+        {sinLeer
+          ? `${hoy ? "No tienes nada programado para hoy." : "Ese día no tienes nada programado."} No hemos podido leer tus actividades: si has entrenado, aquí no sale.`
+          : hoy
+            ? "No tienes nada programado para hoy. Descansar también cuenta: es cuando el cuerpo asimila la semana."
+            : "Ese día no tienes nada programado."}
       </p>
+      {hoy ? (
+        <Link href="/actividades?subir=1" className={cn(s.menor, s.subir)}>
+          <Upload aria-hidden />
+          Subir entreno
+        </Link>
+      ) : null}
     </section>
   );
 }

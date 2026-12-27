@@ -48,11 +48,11 @@ export function hrefDeLaFuerzaGuiada(
 }
 
 /**
- * El detalle de una actividad abierto desde la ficha del día. `?desde=calendario`
- * le dice de dónde se vino, para que su «volver» traiga de vuelta aquí y no a
- * la lista de Actividades.
+ * El detalle de una actividad abierto desde la ficha del día
+ * (`?desde=calendario`) o desde «Hoy» (`?desde=hoy`): le dice de dónde se vino,
+ * para que su «volver» traiga de vuelta aquí y no a la lista de Actividades.
  */
-export function hrefDeLaActividad(id: string, { desde }: { desde?: "calendario" | null } = {}): string {
+export function hrefDeLaActividad(id: string, { desde }: { desde?: "calendario" | "hoy" | null } = {}): string {
   const ruta = `/actividades/${encodeURIComponent(id)}`;
   return desde ? `${ruta}?desde=${desde}` : ruta;
 }
