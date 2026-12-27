@@ -351,9 +351,14 @@ export function estadoHttpDelTurno(r: ResultadoDelTurno): number {
  * permiso de CORS).
  */
 export function peticionDeLaApp(cabeceras: Headers, url: string): boolean {
-  const origen = cabeceras.get("origin");
   const tipo = cabeceras.get("content-type") ?? "";
-  if (!origen || !tipo.toLowerCase().startsWith("application/json")) return false;
+  return tipo.toLowerCase().startsWith("application/json") && mismoSitio(cabeceras, url);
+}
+
+/** Solo lo del `Origin`: para un cuerpo que no puede ser JSON (subir un fichero). */
+export function mismoSitio(cabeceras: Headers, url: string): boolean {
+  const origen = cabeceras.get("origin");
+  if (!origen) return false;
   try {
     const host = cabeceras.get("x-forwarded-host") ?? cabeceras.get("host") ?? new URL(url).host;
     return new URL(origen).host === host;

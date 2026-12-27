@@ -15,15 +15,33 @@
 
 import { revalidatePath } from "next/cache";
 
+import { reconciliarSubidas } from "@/lib/actividades/fit/reconciliar";
+import { getCurrentAthlete } from "@/lib/auth";
 import { llamarAlEntrenador } from "@/lib/intervals-icu/app-del-entrenador";
 import { hayNuevas, leerRespuestaTraer, type RespuestaTraer } from "@/lib/intervals-icu/traer-al-momento";
+import { createClient } from "@/lib/supabase/server";
+
+/**
+ * Lo que el atleta subió a mano y ya ha llegado de intervals.icu se funde en
+ * lo importado. Se mira siempre, traiga esto algo o no: también entran por la
+ * traída programada. Sin subidas es una lectura corta. Nunca lanza.
+ */
+async function fundirLoSubido(): Promise<number> {
+  try {
+    const atleta = await getCurrentAthlete();
+    return atleta ? await reconciliarSubidas(await createClient(), atleta.id) : 0;
+  } catch (e) {
+    console.error("[traer] fundir lo subido", e instanceof Error ? e.message : "error");
+    return 0;
+  }
+}
 
 export async function traerMisActividades(aMano = false): Promise<RespuestaTraer> {
   // A mano el atleta espera con el botón pulsado: menos margen.
   const r = await llamarAlEntrenador("traer", { aMano: aMano === true }, aMano ? 12_000 : 25_000);
-  if (!r) return { resultado: "error" };
-  const respuesta = leerRespuestaTraer(r.status, r.cuerpo);
-  if (hayNuevas(respuesta)) {
+  const fundidas = await fundirLoSubido();
+  const respuesta: RespuestaTraer = r ? leerRespuestaTraer(r.status, r.cuerpo) : { resultado: "error" };
+  if (hayNuevas(respuesta) || fundidas > 0) {
     revalidatePath("/");
     revalidatePath("/calendario");
     revalidatePath("/actividades");
