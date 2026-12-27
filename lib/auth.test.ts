@@ -51,6 +51,12 @@ describe("requireAthlete", () => {
     expect(from.mock.calls).toEqual([["athletes"]]);
   });
 
+  it("las notas privadas del entrenador no salen de la lectura (ni a pantallas ni a «mis datos»)", async () => {
+    montar("u-1", { data: { ...FICHA, coach_notes: "privada" }, error: null });
+    expect(await requireAthlete()).toEqual(FICHA);
+    expect(await getCurrentAthlete()).toEqual(FICHA);
+  });
+
   it("sin sesión: a /login, sin leer `athletes`", async () => {
     const { from } = montar(null, { data: null, error: null });
     await expect(requireAthlete()).rejects.toThrow("REDIRECT /login");
