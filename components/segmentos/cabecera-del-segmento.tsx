@@ -10,6 +10,7 @@ import { archivarSegmento, borrarSegmento, buscarEnMisSalidas, renombrarSegmento
 import { AccionDeBarra } from "@/components/cuenta/accion-de-barra";
 import k from "@/components/cuenta/ajustes.module.css";
 import { CLASE_FILA, GrupoDeAjustes, GruposDeAjustes, piezasDeFila as f } from "@/components/cuenta/lista-de-ajustes";
+import { nombreCompartido } from "@/components/layout/transiciones";
 import r from "@/components/rutas/rutas-ajustes.module.css";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -159,6 +160,7 @@ export function CabeceraDelSegmento({
       <div className={z.cabeceraConMenu}>
         <CabeceraDeSegmentos
           titulo={nombre}
+          viaja={nombreCompartido.segmento(id)}
           descripcion={
             <>
               {medidas}

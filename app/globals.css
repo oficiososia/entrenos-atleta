@@ -1500,6 +1500,18 @@ html:active-view-transition [data-capa-hoja] {
   animation-duration: var(--dur-empuje);
   animation-timing-function: var(--ease-ios);
 }
+/* Lo que se abre (un botón → la cabecera de su pantalla): cada imagen a su
+ * tamaño, desde arriba, y la caja recorta lo que todavía no cabe. */
+::view-transition-group(.se-abre) {
+  overflow: clip;
+  border-radius: var(--radio-boton);
+}
+::view-transition-old(.se-abre),
+::view-transition-new(.se-abre) {
+  height: 100%;
+  object-fit: none;
+  object-position: 50% 0;
+}
 /* Con reduced-motion la caja no viaja: el grupo está ya en su sitio nuevo, y
  * la imagen vieja (la ficha de la lista) se vería allí de golpe. Se quita y
  * la nueva aparece fundiéndose, como el resto de la pantalla. */

@@ -41,8 +41,11 @@ import {
   nombreCompartido,
 } from "@/components/layout/transiciones";
 import { Icon } from "@/components/ui/icon";
+import { sinMovimiento } from "@/components/ui/usar-lupa";
 import { IconoDelTiempoVista } from "@/components/meteo/icono-del-tiempo";
 import { lunesDe, sumarDias } from "@/lib/athlete/vista-del-calendario";
+import { empiezaEnElBorde } from "@/lib/ui/gesto-horizontal";
+import { aumento, ESPERA_DE_LA_LUPA } from "@/lib/ui/lupa";
 
 import { textoDelDiaVacio, type Deporte, type DiaDeLaAgenda, type Marca, type PuntoDelDia, type SesionDeLaAgenda, type TiempoDeLaAgenda } from "./agenda";
 import {
@@ -98,10 +101,6 @@ export interface ObjetivoDeLaAgenda {
 }
 
 const CURVA = "cubic-bezier(.32,.72,0,1)";
-
-function sinMovimiento(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 const COLOR: Record<Deporte, string> = {
   natacion: "var(--color-discipline-natacion)",
@@ -535,8 +534,7 @@ export function AgendaDelMes({
     for (const c of celdas()) {
       const r = c.getBoundingClientRect();
       const d = Math.hypot(r.left + r.width / 2 - x, (r.top + 22 - y) * 1.3);
-      const z = 1 + 0.42 * Math.max(0, 1 - d / 64);
-      c.style.setProperty("--z", z.toFixed(3));
+      c.style.setProperty("--z", aumento(d, { radio: 64, maximo: 0.42 }).toFixed(3));
       if (d < dmin) {
         dmin = d;
         mejor = c;
@@ -560,7 +558,7 @@ export function AgendaDelMes({
       id,
       modo: "toque" as const,
       timer: 0,
-      borde: e.pointerType !== "mouse" && (e.clientX < 24 || e.clientX > window.innerWidth - 24),
+      borde: e.pointerType !== "mouse" && empiezaEnElBorde(e.clientX, window.innerWidth),
       sobre: null,
     };
     gesto.current = g;
@@ -576,7 +574,7 @@ export function AgendaDelMes({
         }
         actual.sobre = lupa(actual.x, actual.y);
       }
-    }, 170);
+    }, ESPERA_DE_LA_LUPA);
     // Con ratón, la lupa sale al momento sobre la casilla pulsada.
     if (e.pointerType === "mouse") lupa(e.clientX, e.clientY);
   }
@@ -590,7 +588,7 @@ export function AgendaDelMes({
       window.clearTimeout(g.timer);
       g.modo = "nada";
       soltarLupa();
-    } else if (g.modo === "toque" && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.2 && e.timeStamp - g.t < 170) {
+    } else if (g.modo === "toque" && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.2 && e.timeStamp - g.t < ESPERA_DE_LA_LUPA) {
       g.modo = "barrido";
       window.clearTimeout(g.timer);
       soltarLupa();

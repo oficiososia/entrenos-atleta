@@ -13,7 +13,7 @@ import Link from "next/link";
 
 import { Page } from "@/components/layout/layouts";
 import { CabeceraGrande } from "@/components/layout/cabecera-grande";
-import { Compartido, IR_AL_DETALLE, VOLVER, Pantalla } from "@/components/layout/transiciones";
+import { Compartido, IR_AL_DETALLE, nombreCompartido, VOLVER, Pantalla } from "@/components/layout/transiciones";
 import { Icon, type NombreIcono } from "@/components/ui/icon";
 import s from "./analitica.module.css";
 
@@ -39,8 +39,6 @@ export const ANALISIS: readonly {
   { id: "carrera", titulo: "Carrera", corto: "Carrera", largo: "Ritmo en carrera", alcance: "Últimos 90 días", icono: "carrera", color: "var(--ico-carrera)" },
 ];
 
-/** El nombre del elemento compartido entre la fila y el título de su pantalla. */
-const compartido = (id: IdDeAnalisis) => `analitica-${id}`;
 
 export function Portada({
   forma,
@@ -81,7 +79,7 @@ export function Portada({
                     <span className={s.icono} style={{ "--c": a.color } as CSSProperties} aria-hidden>
                       <Icon name={a.icono} />
                     </span>
-                    <Compartido nombre={compartido(a.id)}>
+                    <Compartido nombre={nombreCompartido.analisis(a.id)}>
                       <span className={s.filaTitulo}>{a.titulo}</span>
                     </Compartido>
                     <div className={s.filaSub}>{cifra[a.id]}</div>
@@ -116,14 +114,15 @@ export function Detalle({ id, children }: { id: IdDeAnalisis; children: ReactNod
             Analítica
           </Link>
           {/* El nombre de la barra repite el título de abajo: el lector lee solo el h1. */}
-          <Compartido nombre={compartido(id)}>
-            <p className={s.barraTitulo} aria-hidden>
-              {a.corto}
-            </p>
-          </Compartido>
+          <p className={s.barraTitulo} aria-hidden>
+            {a.corto}
+          </p>
         </header>
         <div className={s.titular}>
-          <h1>{a.largo}</h1>
+          {/* La otra punta de la fila tocada: el título que se lee, no el de la barra. */}
+          <Compartido nombre={nombreCompartido.analisis(id)}>
+            <h1>{a.largo}</h1>
+          </Compartido>
           <span>{a.alcance}</span>
         </div>
         {children}

@@ -93,6 +93,7 @@
   font-weight: 800;
   line-height: 1.3;
   overflow-wrap: anywhere;
+  justify-self: start;
 }
 
 .meta {
@@ -143,6 +144,9 @@
   letter-spacing: -0.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;
+  /* Lo que mide su texto: crece desde su fila sin estirarse (`nombreCompartido.carrera`). */
+  width: fit-content;
+  max-width: 100%;
 }
 
 /* La página del informe: el papel sobre el fondo. */

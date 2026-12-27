@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { FichaDeSesionSinHacer } from "@/components/actividades/ficha/sin-hacer";
-import { hrefDia } from "@/components/calendario/agenda-url";
+import { hrefDia, hrefSemanaDeLaAgenda } from "@/components/calendario/agenda-url";
 import { Pantalla } from "@/components/layout/transiciones";
 import { todayIso } from "@/lib/athlete/agenda";
 import { fetchMyAssignments } from "@/lib/athlete/queries";
@@ -66,7 +66,11 @@ export default async function SesionSinHacerPage({
         sesion={sesion}
         fecha={tituloDelDia(fecha, hoy)}
         rangos={sesion.discipline_code ? rangos[sesion.discipline_code] : undefined}
-        volver={origen === "hoy" ? { href: volverAHoy(fecha, hoy), etiqueta: "Hoy" } : { href: hrefDia(fecha), etiqueta: "Calendario" }}
+        volver={
+          origen === "hoy"
+            ? { href: volverAHoy(fecha, hoy), etiqueta: "Hoy" }
+            : { href: origen === "semana" ? hrefSemanaDeLaAgenda(fecha) : hrefDia(fecha), etiqueta: "Calendario" }
+        }
         opciones={[
           { etiqueta: "Subir el archivo .FIT", href: "/actividades" },
           { etiqueta: "Ver el día en el calendario", href: laFicha },

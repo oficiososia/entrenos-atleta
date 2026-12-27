@@ -55,6 +55,13 @@
   color: var(--cielo-tx);
 }
 
+/* Los botones de la cabecera mientras carga la lista. */
+.huecoDeCabecera {
+  height: 40px;
+  border-radius: var(--radio-boton);
+  background: color-mix(in srgb, var(--cielo-tx) 14%, transparent);
+}
+
 /* «‹ Actividades»: 44 de alto sin moverse de sitio, en la tinta del cielo. */
 .volver {
   display: inline-flex;

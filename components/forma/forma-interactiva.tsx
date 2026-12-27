@@ -4,6 +4,8 @@ import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEven
 
 import { CambioDeContenido } from "@/components/layout/transiciones";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
+import { useLupa } from "@/components/ui/usar-lupa";
+import { PUNTO_CON_LUPA, ValorBajoElDedo } from "@/components/ui/valor-bajo-el-dedo";
 
 import {
   comoVaLaFrescura,
@@ -31,6 +33,8 @@ import s from "./forma-interactiva.module.css";
  *  · LA LECTURA: el lienzo es un deslizador. Apretando y arrastrando (o
  *    pasando el ratón) la cifra grande, la leyenda y las tres filas pasan a
  *    ser las de ese día, con un cursor en la gráfica; al soltar vuelve a hoy.
+ *    Bajo el dedo, los dos puntos crecen y su valor se lee al lado
+ *    (`components/ui/usar-lupa.ts`); al soltar se van fundiéndose.
  *    Con teclado: flechas (un día), Re Pág / Av Pág (una semana), Inicio y
  *    Fin; Escape o salir del foco vuelve a hoy. El arrastre vertical sigue
  *    siendo de la página (`touch-action: pan-y`).
@@ -61,7 +65,10 @@ export function FormaInteractiva({
   const idPanel = `forma${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [rango, setRango] = useState<RangoDeForma>("6s");
   const [elegido, setElegido] = useState<number | null>(null);
+  // El último día leído: el cursor se funde donde estaba al soltar, no desaparece de golpe.
+  const [visto, setVisto] = useState<number | null>(null);
   const apretado = useRef(false);
+  const lienzo = useLupa();
 
   const g = useMemo(() => graficaDeForma(serie, OPCIONES_DE_RANGO[rango]), [serie, rango]);
   const orientativa = useMemo(() => esFormaOrientativa(diasConForma(serie)), [serie]);
@@ -73,7 +80,11 @@ export function FormaInteractiva({
   const punto = indice == null ? null : g.puntos[indice];
   const hueco = g.inicio / g.ancho;
 
-  const elegir = (i: number | null) => setElegido((antes) => (antes === i ? antes : i));
+  const elegir = (i: number | null) => {
+    setElegido(i);
+    if (i != null) setVisto(i);
+  };
+  const conCursor = visto == null ? null : g.puntos[Math.min(visto, ultimo)];
   const desdeElDedo = (e: PointerEvent<HTMLDivElement>) => {
     const caja = e.currentTarget.getBoundingClientRect();
     if (caja.width === 0) return;
@@ -112,6 +123,7 @@ export function FormaInteractiva({
         valor={rango}
         onCambio={(id) => {
           setElegido(null);
+          setVisto(null);
           setRango(id);
         }}
         etiqueta="Periodo de la forma"
@@ -128,6 +140,7 @@ export function FormaInteractiva({
             lectura={punto}
             pie={punto ? fechaCorta(punto.date) : "hoy"}
             lienzo={{
+              ref: lienzo,
               className: s.lienzo,
               role: "slider",
               tabIndex: 0,
@@ -167,11 +180,26 @@ export function FormaInteractiva({
                     {hueco > 0.4 ? <span>Aquí aún no hay datos</span> : null}
                   </span>
                 ) : null}
-                {punto ? (
-                  <span className={s.cursor} style={{ "--x": `${(punto.x / g.ancho) * 100}%` } as CSSProperties} aria-hidden>
-                    <i style={{ "--y": `${(punto.yAtl / g.alto) * 100}%`, "--c": "var(--forma-atl)" } as CSSProperties} />
-                    <i style={{ "--y": `${(punto.yCtl / g.alto) * 100}%`, "--c": "var(--forma-ctl)" } as CSSProperties} />
-                  </span>
+                {conCursor ? (
+                  <>
+                    <span
+                      className={s.cursor}
+                      data-suelto={!punto || undefined}
+                      style={{ "--x": `${(conCursor.x / g.ancho) * 100}%` } as CSSProperties}
+                      aria-hidden
+                    >
+                      <i className={PUNTO_CON_LUPA} style={{ "--y": `${(conCursor.yAtl / g.alto) * 100}%`, "--c": "var(--forma-atl)" } as CSSProperties} />
+                      <i className={PUNTO_CON_LUPA} style={{ "--y": `${(conCursor.yCtl / g.alto) * 100}%`, "--c": "var(--forma-ctl)" } as CSSProperties} />
+                    </span>
+                    <ValorBajoElDedo
+                      x={conCursor.x / g.ancho}
+                      y={(conCursor.yAtl + conCursor.yCtl) / 2 / g.alto}
+                      filas={[
+                        { texto: `Fondo ${conCursor.ctl}`, color: "var(--forma-ctl)" },
+                        { texto: `Fatiga ${conCursor.atl}`, color: "var(--forma-atl)" },
+                      ]}
+                    />
+                  </>
                 ) : null}
               </>
             }

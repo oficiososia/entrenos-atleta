@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { Cielo } from "@/components/layout/cielo";
 import { Page } from "@/components/layout/layouts";
-import { Pantalla, VOLVER } from "@/components/layout/transiciones";
+import { Compartido, nombreCompartido, Pantalla, VOLVER } from "@/components/layout/transiciones";
 import { FormularioDeMiInforme } from "@/components/preparacion-carrera/formulario-de-mi-informe";
 import s from "@/components/preparacion-carrera/preparar-carrera.module.css";
 import { Icon } from "@/components/ui/icon";
@@ -63,9 +63,11 @@ export default async function NuevoInformePage({ searchParams }: { searchParams:
             ) : (
               <section className={cn("vidrio", s.tarjeta)} aria-labelledby="pc-carrera">
                 <div className={s.carrera}>
-                  <h1 id="pc-carrera" className={s.carreraNombre}>
-                    {entrada.datos.nombre}
-                  </h1>
+                  <Compartido nombre={nombreCompartido.carrera(carrera ?? entrada.datos.id)}>
+                    <h1 id="pc-carrera" className={s.carreraNombre}>
+                      {entrada.datos.nombre}
+                    </h1>
+                  </Compartido>
                   <p className="text-[length:var(--fs-4-5)] font-semibold text-[color:var(--color-fg)]">
                     {[entrada.datos.distancia_oficial, fmtFecha(entrada.datos.fecha), entrada.datos.ciudad].filter(Boolean).join(" · ")}
                   </p>

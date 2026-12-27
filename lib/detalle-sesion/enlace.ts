@@ -7,20 +7,20 @@
  * Dos cosas viajan en la dirección:
  *   · `?sesion=<id>`: QUÉ sesión del día se pulsó. Sin ella la ficha enseña la
  *     primera pendiente, y el elemento compartido solo casaba con esa.
- *   · `?desde=hoy`, `avisos` o `chat`: DE DÓNDE se vino, para que «volver»
+ *   · `?desde=hoy`, `semana`, `avisos` o `chat`: DE DÓNDE se vino, para que «volver»
  *     diga y lleve al sitio de verdad (`vueltaDesde`, en
  *     `lib/avisos/destinos.ts`, es quien lo traduce a un rótulo y un sitio).
- *     Sin ella se vino del Calendario, que es lo de siempre.
+ *     Sin ella se vino del mes del Calendario, que es lo de siempre.
  *
  * Los ids son los de la asignación (uuid): no llevan nada del atleta.
  */
 
 /** De dónde se abrió la ficha. El Calendario no se dice: es el origen por defecto. */
-export type OrigenDeLaFicha = "hoy" | "avisos" | "chat";
+export type OrigenDeLaFicha = "hoy" | "semana" | "avisos" | "chat";
 
 /** `?desde=` tal cual llega de la dirección → un origen conocido, o `null`. */
 export function origenDeLaFicha(valor: string | readonly string[] | null | undefined): OrigenDeLaFicha | null {
-  return valor === "hoy" || valor === "avisos" || valor === "chat" ? valor : null;
+  return valor === "hoy" || valor === "semana" || valor === "avisos" || valor === "chat" ? valor : null;
 }
 
 /** La dirección de la ficha de `sesion` el día `fecha`, viniendo de `desde`. */

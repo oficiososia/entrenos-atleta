@@ -17,7 +17,8 @@
  * que ya usaba la ficha de la sesión, `lib/detalle-sesion/enlace.ts`),
  * «mensajes» (la lista de conversaciones de Grupo, `lib/chat/conversaciones.ts`),
  * «grupo», «chat» (la tarjeta de una sesión citada en la conversación con el
- * entrenador) y «calendario» (una actividad abierta desde la ficha del día).
+ * entrenador), «calendario» (una actividad abierta desde la ficha del día) y
+ * «semana» (una sesión abierta desde la Semana del Calendario).
  * Lo usan la ficha de la sesión, la de la actividad, los dos chats (`/coach`,
  * `/grupo/chat`) y «Preparar carrera». Un origen nuevo se añade en `VUELTAS`.
  */
@@ -61,6 +62,12 @@ export const DESDE_CALENDARIO = "calendario";
 /** La vuelta al Calendario. La ficha de la actividad le pone su día (`vueltaDeLaFicha`). */
 export const VUELTA_A_CALENDARIO = { href: "/calendario", texto: "Calendario" } as const;
 
+/** El valor de `?desde=` que dice «vengo de la Semana del Calendario» (la ficha de la sesión). */
+export const DESDE_SEMANA = "semana";
+
+/** La vuelta a la Semana. La ficha de la sesión le pone la suya (`hrefSemanaDeLaAgenda`). */
+export const VUELTA_A_SEMANA = { href: "/calendario?vista=semana", texto: "Calendario" } as const;
+
 /** Lo que pinta un botón de volver: a dónde lleva y qué dice. */
 export interface Vuelta {
   readonly href: string;
@@ -78,6 +85,7 @@ const VUELTAS: Readonly<Record<string, Vuelta>> = {
   [DESDE_GRUPO]: VUELTA_A_GRUPO,
   [DESDE_CHAT]: VUELTA_A_CHAT,
   [DESDE_CALENDARIO]: VUELTA_A_CALENDARIO,
+  [DESDE_SEMANA]: VUELTA_A_SEMANA,
 };
 
 /**

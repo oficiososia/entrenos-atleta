@@ -1,8 +1,10 @@
 "use client";
 
 import { Clock } from "lucide-react";
-import { useCallback, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 
+import { PUNTO_CON_LUPA, ValorBajoElDedo } from "@/components/ui/valor-bajo-el-dedo";
+import { useLupa } from "@/components/ui/usar-lupa";
 import { formatPace, formatSpeed, formatSwimPace, formatTimePrecise } from "@/lib/actividades/format";
 import { SIN_DATO_EN_LA_FICHA, type SeriesDeLaFicha } from "@/lib/actividades/ficha";
 
@@ -18,6 +20,9 @@ import s from "./ficha.module.css";
  *    (`indiceInicialDelCursor`) y la lectura dice el minuto y cada valor.
  *  · Se arrastra con el dedo en horizontal (`touch-action: pan-y`: en
  *    vertical la página sigue desplazándose) o se pasa el ratón.
+ *  · Bajo el dedo, el punto de cada serie crece y lleva al lado su valor
+ *    (`components/ui/usar-lupa.ts`); al soltar vuelve a su tamaño y el cursor
+ *    se queda donde estaba.
  *  · Con el teclado: es un `slider`; ← → mueven un punto, con Mayús diez,
  *    Inicio y Fin van a los extremos y Escape lo devuelve a su sitio.
  *  · El mismo cursor mueve el punto del mapa (`cursor.tsx`).
@@ -123,7 +128,7 @@ export function GraficasDeLaFicha({ series, disciplina, conPotencia }: { series:
   const indice = useIndiceDelCursor();
   const inicio = useInicioDelCursor();
   const poner = usePonerCursor();
-  const lienzo = useRef<HTMLDivElement>(null);
+  const lienzo = useLupa();
   const id = useId();
   // ¿Lo último fue un dedo o el ratón? Entonces el foco no lleva marco.
   const [conPuntero, setConPuntero] = useState(false);
@@ -139,9 +144,9 @@ export function GraficasDeLaFicha({ series, disciplina, conPotencia }: { series:
   }, [series, disciplina, conPotencia]);
 
   const indiceEn = useCallback(
-    (clientX: number) => {
-      const caja = lienzo.current?.getBoundingClientRect();
-      if (!caja || caja.width <= 0) return null;
+    (clientX: number, el: HTMLElement) => {
+      const caja = el.getBoundingClientRect();
+      if (caja.width <= 0) return null;
       const r = Math.min(1, Math.max(0, (clientX - caja.left) / caja.width));
       return Math.round(r * (n - 1));
     },
@@ -151,7 +156,7 @@ export function GraficasDeLaFicha({ series, disciplina, conPotencia }: { series:
   const alMover = (e: PointerEvent<HTMLDivElement>) => {
     // Con el ratón basta pasar por encima; con el dedo, mientras toca.
     if (e.pointerType !== "mouse" && e.buttons === 0 && e.type !== "pointerdown") return;
-    poner(indiceEn(e.clientX));
+    poner(indiceEn(e.clientX, e.currentTarget));
   };
 
   const alTeclear = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -243,7 +248,12 @@ export function GraficasDeLaFicha({ series, disciplina, conPotencia }: { series:
                   <path d={g.area} className={s.area} fill={`url(#${id}-${g.clave})`} data-trazo="area" />
                   <path d={g.linea} className={s.linea} data-trazo="linea" />
                 </svg>
-                {xPct != null && yPct != null ? <i className={s.punto} style={{ left: `${xPct}%`, top: `${yPct}%` }} /> : null}
+                {xPct != null && yPct != null ? (
+                  <>
+                    <i className={`${s.punto} ${PUNTO_CON_LUPA}`} style={{ left: `${xPct}%`, top: `${yPct}%` }} />
+                    <ValorBajoElDedo x={xPct / 100} y={yPct / 100} filas={[{ texto: g.texto(v) }]} />
+                  </>
+                ) : null}
               </div>
             </div>
           );

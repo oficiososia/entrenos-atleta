@@ -9,14 +9,14 @@ import { getCurrentAthlete } from "@/lib/auth";
 import { leerActividades } from "@/lib/actividades/leer";
 import { aTarjetaDeActividad } from "@/lib/actividades/cached-queries";
 import { todayIso } from "@/lib/athlete/agenda";
-import { hrefDia } from "@/components/calendario/agenda-url";
+import { hrefDia, hrefSemanaDeLaAgenda } from "@/components/calendario/agenda-url";
 import { leerMiLesion, type MiLesionLeida } from "@/lib/lesiones/mi-lesion-queries";
 import { dolorPorSesion, lesionesParaElDolor, pideDolor } from "@/lib/lesiones/dolor-del-atleta";
 import { Pantalla } from "@/components/layout/transiciones";
 import { ActividadesDelDia, FichaDeLoHecho } from "@/components/detalle-sesion/actividades-del-dia";
 import { FichaDeDescanso, FichaDeSesion } from "@/components/detalle-sesion/ficha-de-sesion";
 import { SeccionDeFicha } from "@/components/detalle/piezas";
-import { VUELTA_A_HOY, vueltaDesde } from "@/lib/avisos/destinos";
+import { VUELTA_A_HOY, VUELTA_A_SEMANA, vueltaDesde } from "@/lib/avisos/destinos";
 import { origenDeLaFicha, volverAHoy } from "@/lib/detalle-sesion/enlace";
 import { filaDeActividad } from "@/lib/detalle-sesion/actividades-del-dia";
 import { entradaElegida, entradasDelDia } from "@/lib/detalle-sesion/ficha";
@@ -151,14 +151,17 @@ export default async function DayPage({
   const pedida = typeof sesion === "string" ? sesion : null;
   const entrada = entradaElegida(entradas, pedida);
   // La vuelta lleva el nombre del origen y va a él (`vueltaDesde`): «Hoy» (y
-  // el día que se miraba allí) con `?desde=hoy`, «Avisos» con `?desde=avisos`,
+  // el día que se miraba allí) con `?desde=hoy`, la Semana de ese día con
+  // `?desde=semana`, «Avisos» con `?desde=avisos`,
   // «Chat» con `?desde=chat` (una sesión citada); si no, el Calendario.
   const origen = origenDeLaFicha(desde);
   const conocida = vueltaDesde(desde);
   const volver =
     conocida === VUELTA_A_HOY
       ? { href: volverAHoy(date, hoy), texto: conocida.texto }
-      : (conocida ?? { href: hrefDia(date), texto: "Calendario" });
+      : conocida === VUELTA_A_SEMANA
+        ? { href: hrefSemanaDeLaAgenda(date), texto: conocida.texto }
+        : (conocida ?? { href: hrefDia(date), texto: "Calendario" });
 
   // Lo que es del DÍA y no de la sesión. Con sesión: el tiempo, lo que además
   // hizo por su cuenta (es suyo: va antes que lo del grupo) y el grupo. Sin

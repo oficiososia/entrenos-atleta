@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { comparar } from "./dias";
+import type { CalendarDay } from "@/lib/athlete/calendar";
+
+import { comparar, etiquetaDelDiaConVarias } from "./dias";
 
 describe("comparar: lo hecho frente a lo planificado, medida a medida", () => {
   it("hecho delante, plan detrás, y la unidad una vez", () => {
@@ -38,5 +40,19 @@ describe("comparar: lo hecho frente a lo planificado, medida a medida", () => {
       { hecho: "0:58", plan: "1:00" },
       { hecho: "30,0 km", plan: null },
     ]);
+  });
+});
+
+describe("etiquetaDelDiaConVarias: el enlace del día cuando cada sesión tiene el suyo", () => {
+  const dia = (sesiones: number, sueltas: number) =>
+    ({ assignments: Array(sesiones).fill({}), loose_activities: Array(sueltas).fill({}) }) as unknown as CalendarDay;
+
+  it("la fecha y cuántas sesiones, sin repetir lo que ya dice cada enlace", () => {
+    expect(etiquetaDelDiaConVarias("2027-01-03", "Dom", dia(2, 0))).toBe("Dom 3 de enero · 2 sesiones");
+  });
+
+  it("y lo hecho sin plan, que no tiene enlace propio", () => {
+    expect(etiquetaDelDiaConVarias("2027-01-03", "Dom", dia(3, 1))).toBe("Dom 3 de enero · 3 sesiones · 1 actividad sin plan");
+    expect(etiquetaDelDiaConVarias("2027-01-03", "Dom", dia(2, 2))).toBe("Dom 3 de enero · 2 sesiones · 2 actividades sin plan");
   });
 });

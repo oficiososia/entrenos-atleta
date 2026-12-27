@@ -304,6 +304,35 @@
   }
 }
 
+/*
+ * Un día con varias sesiones: la fecha es el enlace del día, extendido por
+ * todo el renglón, y cada sesión, el suyo encima. Se toque donde se toque, hay
+ * destino, y ninguno baja de 44.
+ */
+.dia:has(> .enlaceDelDia) {
+  position: relative;
+}
+
+.enlaceDelDia {
+  color: inherit;
+  text-decoration: none;
+}
+
+.enlaceDelDia::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.enlaceDeSesion {
+  position: relative;
+  z-index: 1;
+  display: block;
+  min-height: var(--touch);
+  color: inherit;
+  text-decoration: none;
+}
+
 /* La fila de hoy (handoff: #FBFAF7 en claro). */
 .diaHoy {
   background: var(--color-hoy-fila);

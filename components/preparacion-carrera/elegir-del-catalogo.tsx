@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import { IR_AL_DETALLE } from "@/components/layout/transiciones";
+import { EnlaceQueViaja } from "@/components/layout/titulo-que-viaja";
+import { Compartido, IR_AL_DETALLE, nombreCompartido } from "@/components/layout/transiciones";
 import { CampoDeBusqueda } from "@/components/ui/campo-de-busqueda";
 import { Casilla } from "@/components/ui/casilla";
 import { DesplazableHorizontal } from "@/components/ui/desplazable-horizontal";
@@ -59,14 +59,21 @@ export function ElegirDelCatalogo({ carreras }: { carreras: CarreraDelCatalogo[]
         <ul className={cn("vidrio", s.lista)}>
           {visibles.map((c) => (
             <li key={c.id}>
-              <Link href={`/preparar-carrera/nuevo?catalogo=${c.id}`} transitionTypes={IR_AL_DETALLE} className={cn(s.fila, "pulsable")}>
-                <span className={s.filaNombre}>{c.nombre}</span>
+              <EnlaceQueViaja
+                viaja={{ nombre: nombreCompartido.carrera(c.id), texto: c.nombre }}
+                href={`/preparar-carrera/nuevo?catalogo=${c.id}`}
+                transitionTypes={IR_AL_DETALLE}
+                className={cn(s.fila, "pulsable")}
+              >
+                <Compartido nombre={nombreCompartido.carrera(c.id)}>
+                  <span className={s.filaNombre}>{c.nombre}</span>
+                </Compartido>
                 <span className={s.meta}>
                   {c.fechaLegible}
                   {c.ciudad ? ` · ${c.ciudad}` : ""}
                   {c.pais !== "España" ? ` (${c.pais})` : ""}
                 </span>
-              </Link>
+              </EnlaceQueViaja>
             </li>
           ))}
         </ul>
