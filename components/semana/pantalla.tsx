@@ -126,7 +126,9 @@ export function ContenidoDeLaSemana({
 }) {
   const faltan = sinLeer || r.datos.tipo !== "al-dia";
   const frases = sinLeer ? ["No hemos podido leer tus actividades. Esto es solo lo previsto; vuelve a abrir la semana en un rato."] : frasesDeLaSemana(r, hoy);
-  const hayDias = r.dias.some((d) => d.plan > 0 || (d.hecho ?? 0) > 0);
+  const hayHecho = r.dias.some((d) => (d.hecho ?? 0) > 0);
+  const cifras = cifrasDeLaSemana(r, faltan);
+  const hayDias = hayHecho || r.dias.some((d) => d.plan > 0);
   return (
     <>
       <div className={s.frases}>
@@ -134,17 +136,19 @@ export function ContenidoDeLaSemana({
           <p key={f}>{f}</p>
         ))}
       </div>
-      <CifrasDeCabecera cifras={cifrasDeLaSemana(r, faltan)} />
+      {cifras.length > 0 ? <CifrasDeCabecera cifras={cifras} /> : null}
 
       {hayDias ? (
         <SeccionDeFicha titulo="Día a día" id="semana-dias">
           <TarjetaDeFicha className={s.grafica}>
             {r.conPlan ? (
               <p className={s.leyenda} aria-hidden>
-                <span>
-                  <i data-hecho />
-                  Hecho
-                </span>
+                {hayHecho ? (
+                  <span>
+                    <i data-hecho />
+                    Hecho
+                  </span>
+                ) : null}
                 <span>
                   <i />
                   Previsto
@@ -166,7 +170,7 @@ export function ContenidoDeLaSemana({
           <TarjetaDeFicha>
             <ul className={s.deportes}>
               {r.deportes.map((d) => (
-                <Deporte key={d.clave} d={d} />
+                <Deporte key={d.clave} d={d} faltan={faltan} />
               ))}
             </ul>
           </TarjetaDeFicha>
@@ -175,7 +179,7 @@ export function ContenidoDeLaSemana({
 
       <TarjetaDeFicha className={s.salidas}>
         <Link href={hrefSemanaDeLaAgenda(r.enCurso ? hoy : r.lunes)} transitionTypes={IR_AL_DETALLE} className={s.salida}>
-          Ver las sesiones en el calendario
+          Ver la semana en el calendario
           <ChevronRight aria-hidden />
         </Link>
         {faltan || r.actividades === 0 ? (
@@ -192,10 +196,12 @@ export function ContenidoDeLaSemana({
 /**
  * Tiempo, sesiones y carga. Con datos que pueden faltar y nada hecho, el
  * tiempo es el previsto y se llama así: un «0 min» diría lo que no se sabe.
+ * Sin plan y sin nada, ninguna: ya lo dicen las frases.
  */
 export function cifrasDeLaSemana(r: ResumenSemanal, faltan: boolean): CifraDeCabecera[] {
   const nada = r.tiempo.hecho === 0 && r.sesiones.hechas === 0;
   const cifras: CifraDeCabecera[] = [];
+  if (nada && !r.conPlan) return cifras;
   const tiempo = (etiqueta: string, segundos: number) => cifras.push({ etiqueta, ...partesDeDuracion(segundos, true) });
   if (nada && faltan) {
     if (r.tiempo.plan > 0) tiempo("Previsto", r.tiempo.plan);
@@ -216,9 +222,11 @@ export function cifrasDeLaSemana(r: ResumenSemanal, faltan: boolean): CifraDeCab
   return cifras;
 }
 
-function Deporte({ d }: { d: DeporteDeLaSemana }) {
+function Deporte({ d, faltan }: { d: DeporteDeLaSemana; faltan: boolean }) {
   const color = d.clave === "otros" ? "var(--color-fg-subtle)" : disciplineColor(d.clave);
   const { plan, hecho } = d.tiempo;
+  // Nada registrado y pueden faltar datos: lo previsto, no un cero.
+  const soloPrevisto = faltan && hecho === 0 && plan > 0;
   return (
     <li className={s.deporte} style={{ "--c": color } as CSSProperties}>
       <span className={s.icono} aria-hidden>
@@ -235,11 +243,17 @@ function Deporte({ d }: { d: DeporteDeLaSemana }) {
       <div className={s.fila}>
         <span>{d.nombre}</span>
         <span className={s.tiempo}>
-          <b>{duracion(hecho)}</b>
-          {plan > 0 ? ` de ${duracion(plan)}` : null}
+          {soloPrevisto ? (
+            <>{`${duracion(plan)} ${duracion(plan).endsWith("h") ? "previstas" : "previstos"}`}</>
+          ) : (
+            <>
+              <b>{duracion(hecho)}</b>
+              {plan > 0 ? ` de ${duracion(plan)}` : null}
+            </>
+          )}
         </span>
       </div>
-      {plan > 0 ? (
+      {plan > 0 && !soloPrevisto ? (
         <EntradaDeTrazos como="div" className={s.raya} aria-hidden>
           {hecho > 0 ? <i data-trazo="barra" style={{ width: `${Math.min(100, (hecho / plan) * 100)}%` }} /> : null}
         </EntradaDeTrazos>

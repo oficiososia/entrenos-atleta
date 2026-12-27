@@ -852,6 +852,11 @@
   color: var(--color-fg);
 }
 
+/* Sin nada encima (la semana sin plan), el título se alinea con el margen. */
+.calma h3:first-child {
+  margin-top: -4px;
+}
+
 .calma p {
   font-size: 15px;
   line-height: 1.45;

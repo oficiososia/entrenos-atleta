@@ -42,7 +42,7 @@ describe("la tarjeta «Tu semana»", () => {
 
   it("sin plan: se compara con lo suyo, salvo que falten datos", () => {
     const sinPlan = { conPlan: false, tiempo: { plan: 0, hecho: 5400 }, actividades: 1, media: { segundos: 10_800, semanas: 4, hastaElMismoDia: true } };
-    expect(tarjeta(sinPlan)).toEqual({ cifra: "1:30 h", detalle: "en 1 actividad", derecha: null, nota: "A estas alturas, tu media es de 3:00 h" });
+    expect(tarjeta(sinPlan)).toEqual({ cifra: "1:30 h", detalle: "en 1 actividad", derecha: null, nota: "A estas alturas, tu media de 4 semanas es de 3:00 h" });
     expect(tarjeta({ ...sinPlan, datos: CALLADO }).nota).toBe("Sin actividades desde el 21 dic");
     expect(tarjeta({ ...sinPlan, media: null }).nota).toBeNull();
     expect(tarjeta({ ...sinPlan, tiempo: { plan: 0, hecho: 0 }, actividades: 0 }, true).cifra).toBe("Sin datos");
@@ -58,6 +58,9 @@ describe("las cifras de la pantalla", () => {
     expect(cifras({ carga: null })).toHaveLength(2);
     expect(cifras({ conPlan: false, carga: { plan: 0, hecho: 90 } })[1]).toEqual(["Actividades", "3", null]);
     expect(cifras({ conPlan: false, carga: { plan: 0, hecho: 90 } })[2]).toEqual(["Carga", "90", "TSS"]);
+  });
+  it("sin plan y sin nada, ninguna", () => {
+    expect(cifras({ conPlan: false, tiempo: { plan: 0, hecho: 0 }, sesiones: { previstas: 0, hechas: 0, porHacer: 0, marcadasSinDatos: 0 }, actividades: 0 })).toEqual([]);
   });
   it("nada hecho y datos que faltan: lo previsto, con su nombre", () => {
     expect(cifras(SIN_NADA, true)).toEqual([["Previsto", "8:10", "h"], ["Sesiones", "5", null], ["Carga prevista", "400", "TSS"]]);

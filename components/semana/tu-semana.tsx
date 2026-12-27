@@ -86,8 +86,8 @@ export function textosDeLaTarjeta(r: ResumenSemanal, sinLeer = false): TextosDeL
         nota ??
         (r.media
           ? r.media.hastaElMismoDia
-            ? `A estas alturas, tu media es de ${duracion(r.media.segundos)}`
-            : `Tu media es de ${duracion(r.media.segundos)}`
+            ? `A estas alturas, tu media de ${r.media.semanas} semanas es de ${duracion(r.media.segundos)}`
+            : `Tu media de las ${r.media.semanas} semanas anteriores: ${duracion(r.media.segundos)}`
           : null),
     };
   }

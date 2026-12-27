@@ -8,14 +8,11 @@ import { cn } from "@/lib/utils";
 
 import s from "./semana.module.css";
 
-/** Menos exceso que este (del alto de la gráfica) no deja sitio a la muesca. */
-const SE_VE = 0.05;
-
 /**
  * LOS SIETE DÍAS: lo previsto, la pista neutra; lo hecho, la barra llena
  * encima. Una escala (el tiempo) y un solo color: aquí se compara, no se
  * identifica el deporte. Si se hizo más de lo previsto, una muesca en la barra
- * marca hasta dónde llegaba el plan.
+ * marca hasta dónde llegaba el plan (si el exceso le deja sitio).
  *
  * Se dibujan enteras de entrada (`data-trazo`, `graficas-en-reposo.spec.ts`);
  * que crezcan es un añadido de `EntradaDeTrazos`. Cada columna lleva
@@ -38,7 +35,7 @@ export function BarrasDeLaSemana({ dias, grande = false }: { dias: readonly DiaD
             <span className={s.pista}>
               {d.plan > 0 ? <i className={s.previsto} style={{ height: alto(d.plan) }} /> : null}
               {hecho > 0 ? <i className={s.hecho} data-trazo="barra" style={{ height: alto(hecho) }} /> : null}
-              {d.plan > 0 && (hecho - d.plan) / max > SE_VE ? <i className={s.muesca} style={{ "--y": alto(d.plan) } as CSSProperties} /> : null}
+              {d.plan > 0 && (hecho - d.plan) / max > (grande ? 0.05 : 0.12) ? <i className={s.muesca} style={{ "--y": alto(d.plan) } as CSSProperties} /> : null}
             </span>
             <span className={s.inicial}>{INICIALES[i]}</span>
           </span>

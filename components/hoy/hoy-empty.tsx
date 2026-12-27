@@ -69,7 +69,7 @@ export function VacioDeHoy({
       ) : (
         <p>
           Tu entrenador aún no te ha preparado esta semana.{" "}
-          {haEntrenado ? "Lo que hagas por tu cuenta cuenta en tu forma." : "Si has entrenado por tu cuenta, súbelo y contará en tu forma."}
+          {haEntrenado ? "Lo que entrenes suma igual en tu forma." : "Si has entrenado por tu cuenta, súbelo y contará en tu forma."}
         </p>
       )}
       <div className={s.calmaAcciones}>
