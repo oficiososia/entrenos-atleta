@@ -3,6 +3,7 @@
 import { useId, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { Repeat } from "lucide-react";
 
+import { useBarrasConLupa } from "@/components/ui/usar-lupa";
 import { zoneColor, zoneTextColor } from "@/lib/design/tokens";
 import { pasoPorClave, type FilaDePasos, type PasoDeLaFicha, type PasosDeLaFicha } from "@/lib/detalle-sesion/pasos";
 
@@ -16,6 +17,9 @@ import s from "./ficha.module.css";
  *    él y arriba se lee el bloque de debajo; con el teclado, las flechas. Así
  *    hay una sola diana, ancha y de la altura de la gráfica, aunque la sesión
  *    tenga treinta bloques de ocho píxeles.
+ *  · Bajo el dedo, el bloque se ensancha y sus vecinos algo menos, como el
+ *    Dock (`components/ui/usar-lupa.ts`): en treinta bloques de ocho píxeles se
+ *    ve cuál se toca.
  *  · El color de zona nunca va solo: cada bloque con sitio lleva su «Z4»
  *    escrito dentro, la lectura lo dice con letras y cada fila de la lista
  *    empieza por la zona en texto.
@@ -33,6 +37,7 @@ export function PerfilConPasos({
 }) {
   const [elegido, setElegido] = useState<number | null>(null);
   const idLectura = useId();
+  const barras = useBarrasConLupa();
   const { bloques, eje } = pasos.perfil;
   const bloque = elegido != null ? (bloques[elegido] ?? null) : null;
   const paso = bloque ? pasoPorClave(pasos.filas, bloque.paso) : null;
@@ -93,6 +98,7 @@ export function PerfilConPasos({
             )}
           </p>
           <div
+            ref={barras}
             className={s.barras}
             role="slider"
             tabIndex={0}
@@ -116,6 +122,7 @@ export function PerfilConPasos({
               <span
                 key={b.clave}
                 className={s.barra}
+                data-barra
                 data-activo={i === elegido || undefined}
                 data-apagado={(elegido != null && i !== elegido) || undefined}
                 data-descanso={b.descanso || undefined}

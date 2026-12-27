@@ -102,7 +102,27 @@
   border-radius: 4px 4px 0 0;
   background: var(--z);
   transform-origin: bottom;
-  transition: transform 0.25s var(--ease-spring, var(--curva));
+  transition:
+    transform 0.25s var(--ease-spring, var(--curva)),
+    translate 0.25s var(--curva),
+    scale 0.25s var(--curva);
+}
+
+/* Bajo el dedo, el Dock (`useBarrasConLupa`): el bloque se ensancha, los de al
+ * lado algo menos y ninguno pisa a otro. El rótulo solo acompaña: no se estira. */
+.barras[data-lupa] .barra i {
+  translate: var(--lx, 0) 0;
+  scale: var(--lz, 1) 1;
+  transition-duration: 0.12s;
+}
+
+.barra em {
+  transition: translate 0.25s var(--curva);
+}
+
+.barras[data-lupa] .barra em {
+  translate: var(--lx, 0) 0;
+  transition-duration: 0.12s;
 }
 
 .barra em {
@@ -136,6 +156,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .barra,
+  .barra em,
   .barra i {
     transition: none;
   }
@@ -773,13 +794,6 @@
   justify-content: space-between;
   height: 44px;
   padding: 0 var(--margen);
-}
-
-.esqTitular {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
 }
 
 .esqFilas {

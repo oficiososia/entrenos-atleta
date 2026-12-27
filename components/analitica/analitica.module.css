@@ -143,6 +143,9 @@
 .filaTitulo {
   grid-area: titulo;
   align-self: end;
+  /* Lo que mide su texto: viaja al título de su pantalla sin estirarse. */
+  justify-self: start;
+  max-width: 100%;
   overflow: hidden;
   font-size: 17px;
   line-height: 22px;
@@ -644,11 +647,26 @@
   height: 100%;
   justify-content: flex-start;
   transform-origin: bottom;
-  transition: scale 0.25s var(--curva);
+  transition:
+    scale 0.25s var(--curva),
+    translate 0.25s var(--curva);
 }
 
 .columna[data-elegida] {
   scale: 1.12 1;
+}
+
+/* Bajo el dedo, el Dock (`useBarrasConLupa`): cada barra se aparta y se
+ * ensancha lo suyo sin pisar a otra. El alto no se toca: es el dato. La marca
+ * de la elegida se aparta: la barra bajo el dedo ya se distingue. */
+.lienzo[data-lupa] .columna {
+  translate: var(--lx, 0) 0;
+  scale: var(--lz, 1) 1;
+  transition-duration: 0.12s;
+}
+
+.lienzo[data-lupa] .marca {
+  opacity: 0;
 }
 
 .tramo {
@@ -693,7 +711,9 @@
   background: var(--color-fg);
   /* Un paso es su ancho más el hueco entre columnas: se mueve en el compositor. */
   translate: calc(var(--i) * (100% + 6px)) 0;
-  transition: translate 0.25s var(--curva);
+  transition:
+    translate 0.25s var(--curva),
+    opacity 0.16s var(--curva);
   pointer-events: none;
 }
 
