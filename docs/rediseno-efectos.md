@@ -54,7 +54,11 @@ Reglas comunes a los cuatro:
 
 ## Las barras de acciones del detalle son opacas
 
-Decidido el 26-dic y confirmado el 27. Debajo pasa texto denso (la lista de series), la barra lleva la acción principal y justo debajo está la de pestañas. Con desenfoque, las letras se seguían adivinando: 1,27:1 con el tinte al 82 % y 1,08:1 al 94 %. Las medidas, en `components/detalle/detalle.module.css`.
+Siguen opacas, pero **no por lectura**. El 26-dic se midió que las letras de debajo se adivinaban a través del desenfoque (1,27:1 y 1,08:1); el 27 se vio que era un fallo de las capturas del Chromium sin ventana de Playwright a densidad 2 o más. En un Chrome normal, a densidad 3, el desenfoque de 20 px no deja leer nada.
+
+El motivo es que no se nota: el botón tapa 48 de los 69 px de la barra y, con el tinte al 82 %, el material solo varía 1,05:1 en claro y 1,07:1 en oscuro. A cambio habría que componer un desenfoque en cada fotograma del desplazamiento. Si se quiere vidrio por aspecto, la lectura no lo impide. Falta verlo en un iPhone.
+
+**Para medir un desenfoque**, `chromium.launch({ channel: "chrome" })`, no el Chromium sin ventana que Playwright usa por defecto.
 
 ## Un elemento compartido hacia una pantalla que aún carga (27-dic-2026)
 
