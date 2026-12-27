@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import s from "@/components/cuenta/ajustes.module.css";
 import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
+import { TituloDeAjustesEnEspera } from "@/components/cuenta/titulo-en-espera";
 import { Cielo } from "@/components/layout/cielo";
 import { Page } from "@/components/layout/layouts";
 import { Pantalla } from "@/components/layout/transiciones";
@@ -69,13 +70,16 @@ export function CabeceraDeRuta({
   titulo,
   descripcion,
   extra,
+  viaja,
 }: {
   titulo: string | null;
   descripcion?: ReactNode;
   extra?: ReactNode;
+  /** El nombre compartido con su fila de la lista (`nombreCompartido.ruta`). */
+  viaja?: string;
 }) {
   if (titulo === null) return <CabeceraDeRutaEsqueleto />;
-  return <CabeceraDeAjustes vuelta={VUELTA_A_MIS_RUTAS} titulo={titulo} descripcion={descripcion} extra={extra} />;
+  return <CabeceraDeAjustes vuelta={VUELTA_A_MIS_RUTAS} titulo={titulo} descripcion={descripcion} extra={extra} viaja={viaja} />;
 }
 
 export function MarcoDeRuta({
@@ -112,9 +116,7 @@ function CabeceraDeRutaEsqueleto() {
         <div className={s.barraDer} />
       </div>
       <div className={s.cabecera} aria-hidden>
-        <div className={`${s.titulo} flex h-[41px] items-center`}>
-          <Skeleton className="h-6 w-3/5" />
-        </div>
+        <TituloDeAjustesEnEspera de="ruta" />
         <div className={`${s.descripcion} flex h-5 items-center`}>
           <Skeleton className="h-[11px] w-44" />
         </div>

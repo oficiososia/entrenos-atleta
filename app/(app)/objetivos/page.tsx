@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Page } from "@/components/layout/layouts";
 import { Cielo } from "@/components/layout/cielo";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
-import { IR_AL_DETALLE, Pantalla } from "@/components/layout/transiciones";
+import { Compartido, IR_AL_DETALLE, nombreCompartido, Pantalla } from "@/components/layout/transiciones";
 import ajustes from "@/components/cuenta/ajustes.module.css";
 import { CabeceraDeAjustes } from "@/components/cuenta/cabecera-de-ajustes";
 import {
@@ -154,13 +154,16 @@ export default async function ObjetivosPage({
                 <div className={f.acciones}>
                   {delHero || lecturaFallida ? <NuevoObjetivo abiertoAlEntrar={abrirAlta} /> : null}
                   {!lecturaFallida ? (
-                    <Link
-                      href="/preparar-carrera"
-                      transitionTypes={IR_AL_DETALLE}
-                      className={buttonClassName({ variant: "outline", size: "grande" })}
-                    >
-                      Preparar una carrera
-                    </Link>
+                    // El botón se abre en la cabecera de la pantalla a la que lleva.
+                    <Compartido nombre={nombreCompartido.prepararCarrera} seAbre>
+                      <Link
+                        href="/preparar-carrera"
+                        transitionTypes={IR_AL_DETALLE}
+                        className={buttonClassName({ variant: "outline", size: "grande" })}
+                      >
+                        Preparar una carrera
+                      </Link>
+                    </Compartido>
                   ) : null}
                   <AvisoDeObjetivos />
                 </div>

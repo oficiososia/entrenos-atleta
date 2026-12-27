@@ -178,6 +178,13 @@
   line-height: 34px;
 }
 
+/* El que viaja desde su fila mide lo que su texto: así crece con la misma
+ * proporción que la letra y no se estira por el camino. */
+.titulo[data-viaja] {
+  width: fit-content;
+  max-width: 100%;
+}
+
 .descripcion {
   margin-top: 2px;
   max-width: var(--layout-measure-desc);

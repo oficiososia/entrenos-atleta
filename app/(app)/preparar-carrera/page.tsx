@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Cielo } from "@/components/layout/cielo";
 import { Page } from "@/components/layout/layouts";
 import { EntradaEscalonada } from "@/components/layout/entrada-escalonada";
-import { IR_AL_DETALLE, Pantalla, VOLVER } from "@/components/layout/transiciones";
+import { EnlaceQueViaja } from "@/components/layout/titulo-que-viaja";
+import { Compartido, IR_AL_DETALLE, nombreCompartido, Pantalla, VOLVER } from "@/components/layout/transiciones";
 import { ElegirDelCatalogo, type CarreraDelCatalogo } from "@/components/preparacion-carrera/elegir-del-catalogo";
 import s from "@/components/preparacion-carrera/preparar-carrera.module.css";
 import { Badge } from "@/components/ui/badge";
@@ -77,18 +78,20 @@ export default async function PrepararCarreraPage({ searchParams }: { searchPara
       <Cielo>
         <Page>
           <EntradaEscalonada className={s.pantalla}>
-            <header className={`cabecera-marca ${s.cabecera}`}>
-              <Link
-                href={vuelta.href}
-                transitionTypes={VOLVER}
-                className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radio-pildora)] pr-3 pl-1 text-[length:var(--fs-4)] font-medium text-[color:var(--cielo-tx)] pulsable"
-              >
-                <Icon name="atras" className="size-5" aria-hidden />
-                {vuelta.texto}
-              </Link>
-              <h1 className={s.titulo}>Preparar carrera</h1>
-              <p className={s.descripcion}>Tu informe para el día, preparado por tu entrenador: comer y beber, ritmo, avituallamientos y los días previos.</p>
-            </header>
+            <Compartido nombre={nombreCompartido.prepararCarrera} seAbre>
+              <header className={`cabecera-marca ${s.cabecera}`}>
+                <Link
+                  href={vuelta.href}
+                  transitionTypes={VOLVER}
+                  className="-mt-3 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-[var(--radio-pildora)] pr-3 pl-1 text-[length:var(--fs-4)] font-medium text-[color:var(--cielo-tx)] pulsable"
+                >
+                  <Icon name="atras" className="size-5" aria-hidden />
+                  {vuelta.texto}
+                </Link>
+                <h1 className={s.titulo}>Preparar carrera</h1>
+                <p className={s.descripcion}>Tu informe para el día, preparado por tu entrenador: comer y beber, ritmo, avituallamientos y los días previos.</p>
+              </header>
+            </Compartido>
 
             {sinActivar ? (
               <LecturaFallida titulo="Aún no está disponible" descripcion="Preparar carrera llega en breve. Cuando esté, aparecerán aquí las carreras del catálogo." />
@@ -110,16 +113,24 @@ export default async function PrepararCarreraPage({ searchParams }: { searchPara
                           {vivos.map((i) => {
                             const e = estadoParaElAtleta(i);
                             const motivo = "motivo" in e ? e.motivo : null;
+                            const nombre = i.entradas.carrera?.nombre ?? (i.catalogo_id ? nombres.get(i.catalogo_id) : null) ?? "Carrera";
                             return (
                               <li key={i.id}>
-                                <Link href={`/informe-carrera/${i.id}`} transitionTypes={IR_AL_DETALLE} className={cn(s.fila, "pulsable")}>
-                                  <span className={s.filaNombre}>{i.entradas.carrera?.nombre ?? (i.catalogo_id ? nombres.get(i.catalogo_id) : null) ?? "Carrera"}</span>
+                                <EnlaceQueViaja
+                                  viaja={{ nombre: nombreCompartido.informe(i.id), texto: nombre }}
+                                  href={`/informe-carrera/${i.id}`}
+                                  transitionTypes={IR_AL_DETALLE}
+                                  className={cn(s.fila, "pulsable")}
+                                >
+                                  <Compartido nombre={nombreCompartido.informe(i.id)}>
+                                    <span className={s.filaNombre}>{nombre}</span>
+                                  </Compartido>
                                   <span className={s.meta}>{fmtFecha(i.fecha_carrera, true, false)}</span>
                                   {motivo ? <span className={s.meta}>{motivo}</span> : null}
                                   <span className={s.estado}>
                                     <EstadoDelInforme e={e} />
                                   </span>
-                                </Link>
+                                </EnlaceQueViaja>
                               </li>
                             );
                           })}
@@ -134,13 +145,20 @@ export default async function PrepararCarreraPage({ searchParams }: { searchPara
                         <ul className={cn("vidrio", s.lista)}>
                           {carreras.datos.objetivos.map((o) => (
                             <li key={o.carreraId}>
-                              <Link href={`/preparar-carrera/nuevo?catalogo=${o.catalogoId}&carrera=${o.carreraId}`} transitionTypes={IR_AL_DETALLE} className={cn(s.fila, "pulsable")}>
-                                <span className={s.filaNombre}>{o.nombre}</span>
+                              <EnlaceQueViaja
+                                viaja={{ nombre: nombreCompartido.carrera(o.carreraId), texto: o.nombre }}
+                                href={`/preparar-carrera/nuevo?catalogo=${o.catalogoId}&carrera=${o.carreraId}`}
+                                transitionTypes={IR_AL_DETALLE}
+                                className={cn(s.fila, "pulsable")}
+                              >
+                                <Compartido nombre={nombreCompartido.carrera(o.carreraId)}>
+                                  <span className={s.filaNombre}>{o.nombre}</span>
+                                </Compartido>
                                 <span className={s.meta}>{fmtFecha(o.fecha, true, false)}</span>
                                 <span className={s.estado}>
                                   <Badge tone="brand">{o.prioridad}</Badge>
                                 </span>
-                              </Link>
+                              </EnlaceQueViaja>
                             </li>
                           ))}
                         </ul>

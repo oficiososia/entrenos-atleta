@@ -27,8 +27,9 @@ import type { ColorDeFila } from "./lista-de-ajustes";
  * lugar (la ayuda del reloj vuelve a su sesión). `accion`: lo que va a la
  * derecha de la barra; un formulario de más abajo pone ahí su «Guardar» con
  * `<GuardarEnLaBarra>` (`accion-de-barra.tsx`). `icono`: el cuadrado de su fila en grande, sobre el
- * título; con `compartido`, viaja desde la fila al entrar (Zonas). `extra`: lo
- * que va bajo la descripción.
+ * título; con `compartido`, viaja desde la fila al entrar (Zonas). `viaja`: lo
+ * mismo con el título, desde el nombre de su fila (una ruta, un segmento).
+ * `extra`: lo que va bajo la descripción.
  */
 export function CabeceraDeAjustes({
   titulo,
@@ -39,6 +40,7 @@ export function CabeceraDeAjustes({
   icono,
   color = "noche",
   compartido,
+  viaja,
   extra,
 }: {
   titulo: string;
@@ -49,6 +51,7 @@ export function CabeceraDeAjustes({
   icono?: ReactNode;
   color?: ColorDeFila;
   compartido?: string;
+  viaja?: string;
   extra?: ReactNode;
 }) {
   const h1 = useRef<HTMLHeadingElement>(null);
@@ -73,6 +76,12 @@ export function CabeceraDeAjustes({
     </div>
   ) : null;
 
+  const titular = (
+    <h1 ref={h1} className={s.titulo} data-largo={titulo.length > 20 ? "" : undefined} data-viaja={viaja ? "" : undefined}>
+      {titulo}
+    </h1>
+  );
+
   return (
     <>
       <div className={s.barra} data-plegada={plegada || undefined}>
@@ -86,9 +95,7 @@ export function CabeceraDeAjustes({
       </div>
       <header className={s.cabecera}>
         {cuadrado && compartido ? <Compartido nombre={compartido}>{cuadrado}</Compartido> : cuadrado}
-        <h1 ref={h1} className={s.titulo} data-largo={titulo.length > 20 ? "" : undefined}>
-          {titulo}
-        </h1>
+        {viaja ? <Compartido nombre={viaja}>{titular}</Compartido> : titular}
         {descripcion ? typeof descripcion === "string" ? <p className={s.descripcion}>{descripcion}</p> : <div className={s.descripcion}>{descripcion}</div> : null}
         {extra ? <div className={s.extra}>{extra}</div> : null}
       </header>
