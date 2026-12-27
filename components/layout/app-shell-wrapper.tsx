@@ -25,7 +25,7 @@
 
 import type { EstadoDelReloj } from "@/lib/intervals-icu/reloj-automatico";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { AppShell } from "@/components/ui/app-shell";
@@ -34,6 +34,7 @@ import { TUTORIAL_ACTIVO } from "@/components/bienvenida/tutorial-estado";
 import { DesktopSidebar } from "./desktop-sidebar";
 import { RefrescarAlVolver } from "./refrescar-al-volver";
 import { CAMBIAR_DE_PESTANA } from "./transiciones";
+import { useLupaDePestanas } from "./usar-lupa-de-pestanas";
 import {
   NAV_AJUSTES,
   NAV_PESTANAS,
@@ -121,6 +122,17 @@ export function AppShellWrapper({
   const [tocada, setTocada] = useState<{ tab: ShellTabId; desde: string } | null>(null);
   const activeTab = tocada && tocada.desde === pathname ? tocada.tab : activeTabFromPath(pathname);
 
+  // Deslizando el dedo por la barra: se abre la pestaña sobre la que se suelta,
+  // con la misma transición que un toque. Sin `click` de por medio, tampoco hay
+  // toque háptico (`activar-pulsado.tsx` lo da en los clics).
+  const router = useRouter();
+  const barra = useLupaDePestanas((href) => {
+    if (href === pathname) return;
+    const tab = NAV_PESTANAS.find((item) => item.href === href);
+    if (tab) setTocada({ tab: tab.id as ShellTabId, desde: pathname });
+    router.push(href, { transitionTypes: CAMBIAR_DE_PESTANA });
+  });
+
   return (
     // h-dvh asegura que el shell llene el viewport en móvil incluso cuando el
     // browser chrome (barra URL de Safari) aparece/desaparece; overflow-hidden
@@ -134,6 +146,7 @@ export function AppShellWrapper({
       <AppShell
         tabs={SHELL_TABS}
         activeTab={activeTab}
+        refPestanas={barra}
         // Sin `renderTab` el shell pinta `<button>`; aquí lo sustituimos por
         // `<Link>`. Ver el comentario de `renderTab` en app-shell.tsx: es lo
         // que le devuelve a Next la precarga de la ruta destino.

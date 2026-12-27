@@ -870,4 +870,43 @@
   .tab:active .tabIcon {
     scale: 1.1;
   }
+
+  /* Con el dedo (27-dic-2026): al deslizarlo por la barra, el icono de debajo
+   * sube y crece y los de al lado algo menos; `--z` lo pone
+   * `components/layout/usar-lupa-de-pestanas.ts`. */
+  .tabIcon.tabIcon,
+  .tab .tabBoton {
+    transition:
+      scale var(--dur-slow) var(--ease-spring),
+      translate var(--dur-slow) var(--ease-spring);
+  }
+
+  .tabs.tabs[data-lupa] .tab.tab :is(.tabIcon, .tabBoton) {
+    transform-origin: 50% 100%;
+    scale: var(--z, 1);
+    translate: 0 calc((1 - var(--z, 1)) * 5px);
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease-out);
+  }
+}
+
+/* El dedo que recorre la barra es de la barra: ni desplaza, ni saca el menú del
+ * enlace, ni lo arrastra. La pestaña de debajo se enciende: es la que se abre. */
+.tabs {
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tab {
+  -webkit-user-drag: none;
+}
+
+.tabs.tabs[data-lupa] .tab.tab.tab {
+  color: var(--color-fg-muted);
+}
+
+.tabs.tabs[data-lupa] .tab.tab.tab[data-bajo-el-dedo] {
+  color: var(--color-acento-texto);
 }
